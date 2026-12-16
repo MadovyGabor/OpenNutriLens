@@ -37,7 +37,7 @@
 
 ## Feature-Based Roadmap
 
-- [ ] **Setup & Design System** (Branch: `feat/project-setup`)
+- [x] **Setup & Design System** (Branch: `feat/project-setup`)
   * KMP dependencies (`libs.versions.toml`, `:shared`, `:androidApp`), package rename to `com.mgdevlab.opennutrilens`, `minSdk` 26 for Health Connect
   * Navigation 3, Koin DI, and SQLDelight baseline setup
   * CI workflow (`.github/workflows/ci.yml`)

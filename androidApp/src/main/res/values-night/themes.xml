@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.OpenNutriLens.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#141312</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.OpenNutriLens</item>
+    </style>
+</resources>
