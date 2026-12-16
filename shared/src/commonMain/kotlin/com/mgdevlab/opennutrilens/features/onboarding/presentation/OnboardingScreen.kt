@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Female
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Male
@@ -296,12 +297,9 @@ fun OnboardingScreen(
                         Alignment.Start
                     },
                 ) {
-                    if (!isWelcomeStep && !isPickerStep) {
-                        Spacer(
-                            modifier = Modifier.height(
-                                if (isGenderStep) spacing.xl else spacing.xs,
-                            ),
-                        )
+                    val isCenteredStep = isPickerStep || isGenderStep
+                    if (!isWelcomeStep && !isCenteredStep) {
+                        Spacer(modifier = Modifier.height(spacing.xs))
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(spacing.sm),
@@ -325,13 +323,9 @@ fun OnboardingScreen(
                                 )
                             }
                         }
-                        Spacer(
-                            modifier = Modifier.height(
-                                if (isGenderStep) spacing.xl else spacing.lg,
-                            ),
-                        )
-                    } else if (isPickerStep) {
-                        Spacer(modifier = Modifier.height(spacing.xxl))
+                        Spacer(modifier = Modifier.height(spacing.lg))
+                    } else if (isCenteredStep) {
+                        Spacer(modifier = Modifier.height(spacing.xxl + spacing.lg))
                         Text(
                             text = stepTitleFor(step),
                             style = MaterialTheme.typography.headlineMedium,
@@ -414,16 +408,10 @@ fun OnboardingScreen(
                         )
                     }
 
-                    if (isPickerStep) {
+                    if (isCenteredStep) {
                         stepSubtitleFor(step)?.let { subtitle ->
-                            Spacer(modifier = Modifier.height(spacing.lg))
-                            Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Start,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            Spacer(modifier = Modifier.height(spacing.xl))
+                            OnboardingInfoTipBox(text = subtitle)
                         }
                     }
 
@@ -956,6 +944,41 @@ private fun ApiKeyStep(
             ),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         )
+    }
+}
+
+@Composable
+private fun OnboardingInfoTipBox(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.lg, vertical = spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

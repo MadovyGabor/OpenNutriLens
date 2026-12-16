@@ -53,6 +53,7 @@ import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.macro_carbs
 import com.mgdevlab.opennutrilens.resources.macro_fat
 import com.mgdevlab.opennutrilens.resources.macro_protein
+import com.mgdevlab.opennutrilens.resources.onboarding_plan_bmr_tdee
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_creatine_toggle
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_daily_target
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_goal_context_gain
@@ -263,6 +264,27 @@ fun AnimatedPlanSummaryCard(
                 CreatineTogglePill(
                     checked = isTakingCreatine,
                     onClick = onToggleCreatine,
+                )
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Text(
+                    text = stringResource(
+                        Res.string.onboarding_plan_bmr_tdee,
+                        plan.bmrKcal,
+                        plan.tdeeKcal,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.md, vertical = spacing.sm),
                 )
             }
         }
