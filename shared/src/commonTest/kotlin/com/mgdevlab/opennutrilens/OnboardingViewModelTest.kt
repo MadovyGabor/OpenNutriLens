@@ -325,6 +325,109 @@ class OnboardingViewModelTest {
         assertTrue(prefsRepo.current.isOnboardingCompleted)
     }
 
+    @Test
+    fun creatineToggleAddsFiveHundredMlWaterOnGainMuscleAndBodyRecompAndPersistsBonus() = runTest(testDispatcher) {
+        val prefsRepo = FakeAppPreferencesRepository()
+        val profileRepo = FakeProfileRepository()
+        val keyStore = FakeSecureKeyStore()
+        val fixedClock = FixedClock(Instant.fromEpochMilliseconds(1_770_000_000_000L))
+
+        val viewModel = createViewModel(prefsRepo, profileRepo, keyStore, fixedClock)
+
+        // BODY_RECOMP supports creatine toggle
+        viewModel.onIntent(OnboardingIntent.NextStep) // GOAL
+        viewModel.onIntent(OnboardingIntent.SelectGoal(NutritionGoalType.BODY_RECOMP))
+        assertTrue(viewModel.state.value.supportsCreatineToggle)
+        viewModel.onIntent(OnboardingIntent.NextStep) // GENDER
+        viewModel.onIntent(OnboardingIntent.SelectSex(BiologicalSex.MALE))
+        viewModel.onIntent(OnboardingIntent.NextStep) // AGE
+        viewModel.onIntent(OnboardingIntent.UpdateAge(30))
+        viewModel.onIntent(OnboardingIntent.NextStep) // HEIGHT
+        viewModel.onIntent(OnboardingIntent.UpdateHeight(180))
+        viewModel.onIntent(OnboardingIntent.NextStep) // WEIGHT
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(80.0))
+        viewModel.onIntent(OnboardingIntent.NextStep) // ACTIVITY
+        viewModel.onIntent(OnboardingIntent.SelectActivityLevel(ActivityLevel.MODERATELY_ACTIVE))
+        viewModel.onIntent(OnboardingIntent.NextStep) // PLAN_SUMMARY
+
+        assertEquals(2800, viewModel.state.value.calculatedPlan?.waterGoalMl)
+        viewModel.onIntent(OnboardingIntent.ToggleCreatine)
+        assertTrue(viewModel.state.value.isTakingCreatine)
+        assertEquals(3300, viewModel.state.value.calculatedPlan?.waterGoalMl)
+
+        // Toggling off restores base water goal
+        viewModel.onIntent(OnboardingIntent.ToggleCreatine)
+        assertFalse(viewModel.state.value.isTakingCreatine)
+        assertEquals(2800, viewModel.state.value.calculatedPlan?.waterGoalMl)
+
+        // Switch to GAIN_MUSCLE, re-calculate, enable creatine, and persist
+        viewModel.onIntent(OnboardingIntent.SelectGoal(NutritionGoalType.GAIN_MUSCLE))
+        assertTrue(viewModel.state.value.supportsCreatineToggle)
+        viewModel.onIntent(OnboardingIntent.PreviousStep) // ACTIVITY
+        viewModel.onIntent(OnboardingIntent.NextStep) // PLAN_SUMMARY
+        assertEquals(2800, viewModel.state.value.calculatedPlan?.waterGoalMl)
+        viewModel.onIntent(OnboardingIntent.ToggleCreatine)
+        assertTrue(viewModel.state.value.isTakingCreatine)
+        assertEquals(3300, viewModel.state.value.calculatedPlan?.waterGoalMl)
+
+        viewModel.onIntent(OnboardingIntent.NextStep) // API_KEY
+        viewModel.onIntent(OnboardingIntent.SkipApiKey)
+        advanceUntilIdle()
+
+        assertEquals(OnboardingEffect.OnboardingCompleted, viewModel.effects.first())
+        assertEquals(3300, profileRepo.savedGoals?.waterGoalMl)
+    }
+
+    @Test
+    fun switchingGoalToLoseWeightOrMaintainResetsCreatineAndIgnoresToggle() = runTest(testDispatcher) {
+        val prefsRepo = FakeAppPreferencesRepository()
+        val profileRepo = FakeProfileRepository()
+        val keyStore = FakeSecureKeyStore()
+        val fixedClock = FixedClock(Instant.fromEpochMilliseconds(1_770_000_000_000L))
+
+        val viewModel = createViewModel(prefsRepo, profileRepo, keyStore, fixedClock)
+
+        viewModel.onIntent(OnboardingIntent.NextStep) // GOAL
+        viewModel.onIntent(OnboardingIntent.SelectGoal(NutritionGoalType.GAIN_MUSCLE))
+        viewModel.onIntent(OnboardingIntent.NextStep) // GENDER
+        viewModel.onIntent(OnboardingIntent.NextStep) // AGE
+        viewModel.onIntent(OnboardingIntent.UpdateAge(30))
+        viewModel.onIntent(OnboardingIntent.NextStep) // HEIGHT
+        viewModel.onIntent(OnboardingIntent.UpdateHeight(180))
+        viewModel.onIntent(OnboardingIntent.NextStep) // WEIGHT
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(80.0))
+        viewModel.onIntent(OnboardingIntent.NextStep) // ACTIVITY
+        viewModel.onIntent(OnboardingIntent.NextStep) // PLAN_SUMMARY
+        viewModel.onIntent(OnboardingIntent.ToggleCreatine)
+        assertTrue(viewModel.state.value.isTakingCreatine)
+        assertEquals(3300, viewModel.state.value.calculatedPlan?.waterGoalMl)
+
+        // Switching back to LOSE_WEIGHT clears creatine and blocks ToggleCreatine
+        viewModel.onIntent(OnboardingIntent.SelectGoal(NutritionGoalType.LOSE_WEIGHT))
+        assertFalse(viewModel.state.value.isTakingCreatine)
+        assertFalse(viewModel.state.value.supportsCreatineToggle)
+        viewModel.onIntent(OnboardingIntent.ToggleCreatine)
+        assertFalse(viewModel.state.value.isTakingCreatine)
+
+        // Switching to MAINTAIN also disallows creatine and saves base 2800 ml
+        viewModel.onIntent(OnboardingIntent.SelectGoal(NutritionGoalType.MAINTAIN))
+        assertFalse(viewModel.state.value.isTakingCreatine)
+        assertFalse(viewModel.state.value.supportsCreatineToggle)
+        viewModel.onIntent(OnboardingIntent.ToggleCreatine)
+        assertFalse(viewModel.state.value.isTakingCreatine)
+
+        viewModel.onIntent(OnboardingIntent.PreviousStep) // ACTIVITY
+        viewModel.onIntent(OnboardingIntent.NextStep) // PLAN_SUMMARY
+        assertEquals(2800, viewModel.state.value.calculatedPlan?.waterGoalMl)
+
+        viewModel.onIntent(OnboardingIntent.NextStep) // API_KEY
+        viewModel.onIntent(OnboardingIntent.SkipApiKey)
+        advanceUntilIdle()
+
+        assertEquals(OnboardingEffect.OnboardingCompleted, viewModel.effects.first())
+        assertEquals(2800, profileRepo.savedGoals?.waterGoalMl)
+    }
+
     private fun createViewModel(
         prefsRepo: FakeAppPreferencesRepository,
         profileRepo: FakeProfileRepository,

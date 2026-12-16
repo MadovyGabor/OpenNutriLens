@@ -9,6 +9,7 @@ import com.mgdevlab.opennutrilens.features.onboarding.domain.CompleteOnboardingU
 import com.mgdevlab.opennutrilens.features.onboarding.domain.NutritionPlan
 import com.mgdevlab.opennutrilens.features.onboarding.domain.OnboardingValidator
 import com.mgdevlab.opennutrilens.features.onboarding.domain.TdeeCalculator
+import com.mgdevlab.opennutrilens.features.profile.domain.NutritionGoalType
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.onboarding_error_api_key_empty
 import com.mgdevlab.opennutrilens.resources.onboarding_error_save_failed
@@ -40,7 +41,16 @@ class OnboardingViewModel(
 
     fun onIntent(intent: OnboardingIntent) {
         when (intent) {
-            is OnboardingIntent.SelectGoal -> _state.update { it.copy(selectedGoalType = intent.goalType) }
+            is OnboardingIntent.SelectGoal -> _state.update {
+                it.copy(
+                    selectedGoalType = intent.goalType,
+                    isTakingCreatine = if (supportsCreatine(intent.goalType)) {
+                        it.isTakingCreatine
+                    } else {
+                        false
+                    },
+                )
+            }
             is OnboardingIntent.SelectSex -> _state.update { it.copy(selectedSex = intent.sex) }
             is OnboardingIntent.UpdateAge -> updateAge(intent.ageYears)
             is OnboardingIntent.UpdateHeight -> updateHeight(intent.heightCm)
@@ -48,6 +58,7 @@ class OnboardingViewModel(
             is OnboardingIntent.SelectActivityLevel -> _state.update {
                 it.copy(selectedActivityLevel = intent.activityLevel)
             }
+            OnboardingIntent.ToggleCreatine -> toggleCreatine()
             OnboardingIntent.ToggleApiGuide -> _state.update {
                 it.copy(isApiGuideExpanded = !it.isApiGuideExpanded)
             }
@@ -64,6 +75,21 @@ class OnboardingViewModel(
             OnboardingIntent.PreviousStep -> handlePreviousStep()
             OnboardingIntent.CompleteWithApiKey -> handleCompleteWithApiKey()
             OnboardingIntent.SkipApiKey -> handleSkipApiKey()
+        }
+    }
+
+    private fun toggleCreatine() {
+        _state.update { current ->
+            if (!supportsCreatine(current.selectedGoalType)) {
+                current.copy(isTakingCreatine = false)
+            } else {
+                val updated = current.copy(isTakingCreatine = !current.isTakingCreatine)
+                if (updated.calculatedPlan != null) {
+                    updated.copy(calculatedPlan = calculatePlan(updated))
+                } else {
+                    updated
+                }
+            }
         }
     }
 
@@ -179,7 +205,7 @@ class OnboardingViewModel(
             return
         }
 
-        val plan = tdeeCalculator.calculate(
+        val basePlan = tdeeCalculator.calculate(
             sex = current.selectedSex,
             ageYears = age,
             heightCm = height,
@@ -187,6 +213,12 @@ class OnboardingViewModel(
             activityLevel = current.selectedActivityLevel,
             goalType = current.selectedGoalType,
         )
+        val bonusWaterMl = if (current.isTakingCreatine && supportsCreatine(current.selectedGoalType)) {
+            CREATINE_WATER_BONUS_ML
+        } else {
+            0
+        }
+        val plan = basePlan.copy(waterGoalMl = basePlan.waterGoalMl + bonusWaterMl)
 
         viewModelScope.launch {
             _state.update { it.copy(isSubmitting = true) }
@@ -222,21 +254,36 @@ class OnboardingViewModel(
         }
     }
 
-    private fun calculatePlan(state: OnboardingState): NutritionPlan = tdeeCalculator.calculate(
-        sex = state.selectedSex,
-        ageYears = state.ageYears.coerceIn(
-            OnboardingValidator.MIN_AGE_YEARS,
-            OnboardingValidator.MAX_AGE_YEARS,
-        ),
-        heightCm = state.heightCm.toDouble().coerceIn(
-            OnboardingValidator.MIN_HEIGHT_CM,
-            OnboardingValidator.MAX_HEIGHT_CM,
-        ),
-        weightKg = state.weightKg.coerceIn(
-            OnboardingValidator.MIN_WEIGHT_KG,
-            OnboardingValidator.MAX_WEIGHT_KG,
-        ),
-        activityLevel = state.selectedActivityLevel,
-        goalType = state.selectedGoalType,
-    )
+    private fun calculatePlan(state: OnboardingState): NutritionPlan {
+        val basePlan = tdeeCalculator.calculate(
+            sex = state.selectedSex,
+            ageYears = state.ageYears.coerceIn(
+                OnboardingValidator.MIN_AGE_YEARS,
+                OnboardingValidator.MAX_AGE_YEARS,
+            ),
+            heightCm = state.heightCm.toDouble().coerceIn(
+                OnboardingValidator.MIN_HEIGHT_CM,
+                OnboardingValidator.MAX_HEIGHT_CM,
+            ),
+            weightKg = state.weightKg.coerceIn(
+                OnboardingValidator.MIN_WEIGHT_KG,
+                OnboardingValidator.MAX_WEIGHT_KG,
+            ),
+            activityLevel = state.selectedActivityLevel,
+            goalType = state.selectedGoalType,
+        )
+        val bonusWaterMl = if (state.isTakingCreatine && supportsCreatine(state.selectedGoalType)) {
+            CREATINE_WATER_BONUS_ML
+        } else {
+            0
+        }
+        return basePlan.copy(waterGoalMl = basePlan.waterGoalMl + bonusWaterMl)
+    }
+
+    private fun supportsCreatine(goalType: NutritionGoalType): Boolean =
+        goalType == NutritionGoalType.GAIN_MUSCLE || goalType == NutritionGoalType.BODY_RECOMP
+
+    private companion object {
+        const val CREATINE_WATER_BONUS_ML = 500
+    }
 }

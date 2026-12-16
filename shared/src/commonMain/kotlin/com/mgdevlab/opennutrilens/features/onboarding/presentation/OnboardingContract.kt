@@ -32,6 +32,7 @@ data class OnboardingState(
     val heightCm: Int = DEFAULT_HEIGHT_CM,
     val weightKg: Double = DEFAULT_WEIGHT_KG,
     val selectedActivityLevel: ActivityLevel = ActivityLevel.MODERATELY_ACTIVE,
+    val isTakingCreatine: Boolean = false,
     val calculatedPlan: NutritionPlan? = null,
     val apiKeyInput: String = "",
     val isApiKeyVisible: Boolean = false,
@@ -51,6 +52,10 @@ data class OnboardingState(
     val canGoBack: Boolean
         get() = currentStep != OnboardingStep.WELCOME && !isSubmitting
 
+    val supportsCreatineToggle: Boolean
+        get() = selectedGoalType == NutritionGoalType.GAIN_MUSCLE ||
+            selectedGoalType == NutritionGoalType.BODY_RECOMP
+
     companion object {
         const val DEFAULT_AGE_YEARS = 28
         const val DEFAULT_HEIGHT_CM = 175
@@ -68,6 +73,7 @@ sealed interface OnboardingIntent {
     data class UpdateHeight(val heightCm: Int) : OnboardingIntent
     data class UpdateWeight(val weightKg: Double) : OnboardingIntent
     data class SelectActivityLevel(val activityLevel: ActivityLevel) : OnboardingIntent
+    data object ToggleCreatine : OnboardingIntent
     data object ToggleApiGuide : OnboardingIntent
     data class UpdateApiKey(val value: String) : OnboardingIntent
     data object ToggleApiKeyVisibility : OnboardingIntent
