@@ -4,14 +4,16 @@
 
 ---
 
-## Project Vision
+## Project Vision & Core Purpose
 
 **OpenNutriLens** (`com.mgdevlab.opennutrilens`, MGDevLab) is an open-source (MIT), zero-subscription, **BYOK (Bring Your Own Key)** calorie and macro tracker (*"Not Another Fitness App"*).
 
-* **Zero Lock-in & Zero Subscription:** Users bring their own AI API key (stored locally with hardware-backed encryption) and keep full ownership of their nutrition history.
+> **Core Purpose:** The fastest, ad-free, subscription-free macro & calorie log tailored for Central Europe, where your own AI key does the heavy lifting and your data stays 100% yours.
+
+* **Zero Lock-in & Zero Subscription:** Users bring their own Gemini API key (stored locally with hardware-backed encryption) and keep full ownership of their nutrition history—no backend server, no paywalls, no data mining.
+* **Honest AI Meal Breakdown & Hidden Fats:** Multimodal photo and voice logging breaks meals down into editable ingredient rows plus a separate hidden fat/oil row so users stay in control of portion and cooking-fat estimates.
 * **Central European Focus (EN / HU / SK):** Full localization in English (default), Hungarian (`hu`), and Slovak (`sk`), paired with Open Food Facts v2 lookup and a self-learning AI nutrition-table photo fallback for local products.
-* **Honest AI Meal Breakdown:** Multimodal photo and voice logging breaks meals down into editable ingredient rows plus a separate hidden fat/oil row so users stay in control of portion and cooking-fat estimates.
-* **Native Speech-to-Text:** Fast hands-free logging via native speech recognition (`RecognizerIntent` on Android).
+* **10-Second Frictionless Logging:** Native speech-to-text (`RecognizerIntent` on Android), 1024px photo compression, and 1-tap offline meal templates.
 * **3-Tier Data Safety:**
   1. **Bidirectional Health Connect `NutritionRecord` sync** with `clientRecordId` deduplication.
   2. **Android Auto Backup** (excluding encrypted API keys).
@@ -37,42 +39,98 @@
 
 ## Feature-Based Roadmap
 
-- [x] **Setup & Design System** (Branch: `feat/project-setup`)
-  * KMP dependencies (`libs.versions.toml`, `:shared`, `:androidApp`), package rename to `com.mgdevlab.opennutrilens`, `minSdk` 26 for Health Connect
-  * Navigation 3, Koin DI, and SQLDelight baseline setup
-  * CI workflow (`.github/workflows/ci.yml`)
-  * *Terracotta & Sage* Material 3 theme (`core/designsystem/`) with tabular figures (`tnum`) and EN/HU/SK baseline strings
-  * `core/platform/` `expect`/`actual` interfaces (`SecureKeyStore`, `SpeechRecognizerBridge`, `BarcodeScannerBridge`, `HealthConnectBridge`, `BackupFileBridge`)
-  * `AndroidManifest.xml` Auto Backup rules & Health Connect permissions/rationale setup
+### v1.0 — Must-Have MVP & Release
 
-- [ ] **Dashboard & Offline Meal Log** (Branch: `feat/dashboard`)
-  * SQLDelight database schema & queries (meals, meal items, daily goals, quick templates)
-  * `dashboard` feature (`domain/`, `data/`, `presentation/` MVI)
-  * `< Ma >` date switcher, 4 macro progress bars (`KCAL` / `P` / `C` / `F`) with tabular figures
-  * Manual meal entry, edit/delete items, and 1-tap meal templates
+- [x] **0. Setup & Design System** (Branch: `feat/project-setup`)
+  - [x] KMP dependencies (`libs.versions.toml`, `:shared`, `:androidApp`), package rename to `com.mgdevlab.opennutrilens`, `minSdk` 26 for Health Connect
+  - [x] Navigation 3, Koin DI, and SQLDelight baseline setup
+  - [x] CI workflow (`.github/workflows/ci.yml`)
+  - [x] *Terracotta & Sage* Material 3 theme (`core/designsystem/`) with tabular figures (`tnum`) and EN/HU/SK baseline strings
+  - [x] `core/platform/` `expect`/`actual` interfaces (`SecureKeyStore`, `SpeechRecognizerBridge`, `BarcodeScannerBridge`, `HealthConnectBridge`, `BackupFileBridge`)
+  - [x] `AndroidManifest.xml` Auto Backup rules & Health Connect permissions/rationale setup
 
-- [ ] **BYOK AI Logger – Photo & Speech** (Branch: `feat/ai-logger`)
-  * `settings` feature: encrypted API key storage, fast vs. complex model selector, API key test button, daily macro goals
-  * `logger` BottomSheet: 1024px image compression, `RecognizerIntent` mic dictation, Gemini Structured Output
-  * Live editable AI Preview Card (editable ingredients + separate hidden fat/oil row)
+- [ ] **1. Database & Domain Core** (Branch: `feat/database-schema`)
+  - [ ] SQLDelight `.sq` schema & queries (`user_profile`, `daily_goals`, `logged_meals` with `meal_slot` & stable UUID, `meal_items`, `saved_templates`, `cached_barcodes` with serving/package weights, `app_preferences`)
+  - [ ] Pure Kotlin `domain/` models and repository interfaces + unit tests (`sqlite-driver`)
 
-- [ ] **Barcode Scanner & Self-Learning Label Reader** (Branch: `feat/barcode-scanner`)
-  * `GmsBarcodeScanner` integration behind `core/platform/`
-  * Local `cached_barcodes` SQLDelight table for instant offline/repeat hits
-  * Open Food Facts v2 API client
-  * Self-learning AI nutrition-label photo fallback that parses labels and caches the barcode locally
+- [ ] **2. Onboarding** (Branch: `feat/onboarding`)
+  - [ ] Full profile wizard (`onboarding_completed` flag): language selection (EN / HU / SK), body metrics & activity level (sex, age, height, weight, activity, goal) with automatic TDEE & macro calculator, plus optional Gemini API key setup ("Skip for now")
+  - [ ] Navigation routing from `Onboarding` to `Dashboard`
 
-- [ ] **Bidirectional Health Connect & Backup – v1.0 Release** (Branch: `feat/health-sync`)
-  * Bidirectional Health Connect `NutritionRecord` sync with `clientRecordId` deduplication
-  * 1-tap JSON / CSV Export & Import
-  * Complete EN / HU / SK localization pass
-  * Production `README.md` & `LICENSE` (MIT)
+- [ ] **3. Dashboard — Daily Overview** (Branch: `feat/dashboard`)
+  - [ ] Replace `SetupHome` with production Dashboard (`domain/`, `data/`, `presentation/` MVI)
+  - [ ] `< Ma >` date switcher for reviewing past days and logging retroactively
+  - [ ] 4 macro progress bars (`KCAL` / `P` / `C` / `F`) with tabular figures (`tnum`)
+  - [ ] 4 fixed meal sections (*Breakfast / Lunch / Dinner / Snack*) with per-section subtotals, per-section `+` buttons, meal cards (source icon, name, grams, kcal), proportional gram editing (with manual macro override), and delete
+  - [ ] Floating `+` FAB (opens logger on AI tab) and Settings top bar action
 
-- [ ] **Wear OS & Galaxy Watch Tile – v1.1** (Branch: `feat/wear-os`)
-  * `:wear` Compose for Wear OS app (voice dictation + quick templates)
-  * Galaxy Watch swipeable macro summary Tile
-  * Wearable Data Layer sync with phone app
+- [ ] **4. Manual Meal Log & 1-Tap Templates** (Branch: `feat/manual-meal-log`)
+  - [ ] Tabbed logging `BottomSheet` shell (`AI Photo & Voice | Barcode | Templates | Manual`), defaulting to AI tab and pre-selecting the chosen meal slot
+  - [ ] Manual meal/ingredient entry (name, grams, kcal, P/C/F)
+  - [ ] Save logged meal as a favorite template + **1-tap Templates** tab (100% offline, 0 API calls)
 
-- [ ] **Multi-Provider AI & iOS – v2.0** (Branch: `feat/multi-provider-ios`)
-  * OpenRouter, Claude, OpenAI, and DeepSeek provider adapters
-  * `iosMain` platform implementations (HealthKit, VisionKit, Apple Speech)
+- [ ] **5. Settings** (Branch: `feat/settings`)
+  - [ ] Encrypted BYOK Gemini API key management (`SecureKeyStore`) + **"Test Key"** button
+  - [ ] 2-way model toggle (*Fast* vs. *Complex* with model IDs managed in code)
+  - [ ] Daily calorie & macro goal editor (plus profile/TDEE recalculation), language selector (EN / HU / SK), and light/dark theme toggle
+
+- [ ] **6. AI Logger — Photo & Speech** (Branch: `feat/ai-logger`)
+  - [ ] Photo capture / gallery picker with 1024px max-width JPEG (80%) compression
+  - [ ] Native `RecognizerIntent` microphone dictation button alongside text input
+  - [ ] Gemini API Structured Output (`kotlinx.serialization` JSON schema)
+  - [ ] Live editable AI Preview Card (editable ingredient rows + separate hidden fat/oil row + confidence badge + proportional gram scaling with manual macro override)
+
+- [ ] **7. Barcode Scanner & Self-Learning Label Reader** (Branch: `feat/barcode-scanner`)
+  - [ ] `GmsBarcodeScanner` integration via `BarcodeScannerBridge`
+  - [ ] Lookup order: local `cached_barcodes` SQLDelight table → Open Food Facts v2 API
+  - [ ] Portion quick-chips on log: `100g` / `1 serving` / `Whole package` / custom grams
+  - [ ] Self-learning AI nutrition-label photo fallback that parses 100g values (plus serving/package weight when present) and caches the barcode locally
+
+- [ ] **8. Backup Export & Import** (Branch: `feat/backup-export`)
+  - [ ] 1-tap JSON Export & Import via `BackupFileBridge` (meals, templates, goals, cached barcodes) with **Merge (by UUID) vs. Full Overwrite** option
+  - [ ] 1-tap CSV Export for spreadsheet analysis
+
+- [ ] **9. Bidirectional Health Connect Sync** (Branch: `feat/health-connect`)
+  - [ ] Health Connect permission check & request flow in Settings
+  - [ ] Write `NutritionRecord` on meal save
+  - [ ] Bidirectional read (`readRecords`) with `clientRecordId` deduplication; external-app records shown as read-only with a source badge and included in daily totals
+
+- [ ] **10. QA, Bugfix & Localization Pass** (Branch: `feat/qa-localization`)
+  - [ ] End-to-end emulator & physical device QA pass (offline states, invalid API key, empty days, edge-case inputs)
+  - [ ] Bugfixes discovered during QA
+  - [ ] Complete EN / HU / SK localization audit across all screens and AI system prompts
+
+- [ ] **11. Legal, Privacy & EULA** (Branch: `feat/legal-privacy`)
+  - [ ] `LICENSE` (MIT)
+  - [ ] `PRIVACY_POLICY.md` (Play Store required: BYOK architecture, local-only storage, direct Google Gemini API & Health Connect usage)
+  - [ ] `DISCLAIMER.md` / EULA & Health Disclaimer (not medical advice, ±15–20% AI estimation tolerance) + in-app link in Onboarding & Settings
+
+- [ ] **12. Store & Marketing Assets + v1.0 Release** (Branch: `feat/release-assets`)
+  - [ ] Finalize app icon (*Terracotta & Sage* lens/plate concept) & Play Store Feature Graphic (`1024×500`)
+  - [ ] Store screenshots (Light & Dark mode, EN / HU / SK)
+  - [ ] Production `README.md` (features, screenshots, BYOK setup guide, architecture)
+  - [ ] Signed Release AAB / APK verification & ProGuard/R8 + `backup_rules.xml` check
+
+---
+
+### v1.1 — Post-Launch Polish & Companion
+
+- [ ] **BYOK Cost & Reliability Enhancements** (Branch: `feat/v1-1-enhancements`)
+  - [ ] Local monthly token & estimated cost counter (from `usageMetadata`)
+  - [ ] Automatic model fallback when fast model returns `confidence: low`
+  - [ ] Offline AI queue (save photo/text offline, analyze when back online)
+  - [ ] Optional Open Food Facts community upload (`/cgi/product_jqm2.pl`)
+  - [ ] Restaurant menu / receipt photo item & macro extraction
+
+- [ ] **Wear OS & Galaxy Watch Tile** (Branch: `feat/wear-os`)
+  - [ ] `:wear` Compose for Wear OS app (voice dictation + 1-tap templates)
+  - [ ] Galaxy Watch swipeable macro summary Tile
+  - [ ] Wearable Data Layer sync with phone app
+
+---
+
+### v2.0 — Ecosystem Expansion
+
+- [ ] **Multi-Provider AI & iOS** (Branch: `feat/multi-provider-ios`)
+  - [ ] OpenRouter, Claude, OpenAI, and DeepSeek provider adapters
+  - [ ] `iosMain` platform implementations (HealthKit, VisionKit, Apple Speech)
