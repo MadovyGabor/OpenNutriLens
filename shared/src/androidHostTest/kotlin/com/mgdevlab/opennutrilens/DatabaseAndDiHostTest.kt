@@ -7,7 +7,9 @@ import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
 import com.mgdevlab.opennutrilens.core.di.coreModule
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
 import com.mgdevlab.opennutrilens.core.platform.MealPhotoStorage
+import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
+import com.mgdevlab.opennutrilens.core.presentation.DashboardPlaceholderViewModel
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
 import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
@@ -16,6 +18,8 @@ import com.mgdevlab.opennutrilens.features.hydration.domain.WaterRepository
 import com.mgdevlab.opennutrilens.features.meals.di.mealsModule
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
+import com.mgdevlab.opennutrilens.features.onboarding.di.onboardingModule
+import com.mgdevlab.opennutrilens.features.onboarding.presentation.OnboardingViewModel
 import com.mgdevlab.opennutrilens.features.profile.di.profileModule
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import io.ktor.client.HttpClient
@@ -72,6 +76,18 @@ class DatabaseAndDiHostTest {
                     override suspend fun deleteIfExists(relativePath: String) = Unit
                 }
             }
+            single<SecureKeyStore> {
+                object : SecureKeyStore {
+                    private val store = mutableMapOf<String, String>()
+                    override fun getString(key: String): String? = store[key]
+                    override fun putString(key: String, value: String) {
+                        store[key] = value
+                    }
+                    override fun remove(key: String) {
+                        store.remove(key)
+                    }
+                }
+            }
         }
 
         val koinApp = startKoin {
@@ -82,6 +98,7 @@ class DatabaseAndDiHostTest {
                 mealsModule,
                 barcodeModule,
                 hydrationModule,
+                onboardingModule,
             )
         }
 
@@ -95,6 +112,8 @@ class DatabaseAndDiHostTest {
         val barcodeCacheRepository = koinApp.koin.get<BarcodeCacheRepository>()
         val waterRepository = koinApp.koin.get<WaterRepository>()
         val appViewModel = koinApp.koin.get<AppViewModel>()
+        val onboardingViewModel = koinApp.koin.get<OnboardingViewModel>()
+        val dashboardPlaceholderViewModel = koinApp.koin.get<DashboardPlaceholderViewModel>()
         assertNotNull(database)
         assertNotNull(httpClient)
         assertNotNull(snackbarController)
@@ -105,6 +124,8 @@ class DatabaseAndDiHostTest {
         assertNotNull(barcodeCacheRepository)
         assertNotNull(waterRepository)
         assertNotNull(appViewModel)
+        assertNotNull(onboardingViewModel)
+        assertNotNull(dashboardPlaceholderViewModel)
         httpClient.close()
     }
 }

@@ -14,14 +14,17 @@ fun OpenNutriLensTheme(
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val macroColors = if (darkTheme) DarkMacroColors else LightMacroColors
     val statusColors = if (darkTheme) DarkStatusColors else LightStatusColors
+    val spacing = AppSpacing()
 
     CompositionLocalProvider(
         LocalMacroColors provides macroColors,
         LocalStatusColors provides statusColors,
+        LocalAppSpacing provides spacing,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = OpenNutriLensTypography,
+            shapes = OpenNutriLensShapes,
             content = content,
         )
     }
@@ -37,4 +40,9 @@ object OpenNutriLensTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalStatusColors.current
+
+    val spacing: AppSpacing
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalAppSpacing.current
 }

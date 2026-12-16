@@ -82,6 +82,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         )
 
         OpenNutriLensDatabase.Schema.migrate(driver, 1, 2)
+        OpenNutriLensDatabase.Schema.migrate(driver, 2, 3)
         val database = OpenNutriLensDatabase(driver)
         val prefsRepo = LocalAppPreferencesRepository(database)
 
@@ -95,6 +96,53 @@ class DatabaseSchemaAndRepositoriesHostTest {
         assertNull(database.appMetadataQueries.selectValueByKey("language_tag").executeAsOneOrNull())
         assertNull(database.appMetadataQueries.selectValueByKey("onboarding_completed").executeAsOneOrNull())
         assertEquals("mgdevlab", database.appMetadataQueries.selectValueByKey("schema_owner").executeAsOneOrNull())
+
+        driver.close()
+    }
+
+    @Test
+    fun migrationFromV2ToV3AddsFirstNameColumnToUserProfile() = runTest {
+        val driver = JdbcSqliteDriver(
+            url = JdbcSqliteDriver.IN_MEMORY,
+            properties = Properties().apply { put("foreign_keys", "true") },
+        )
+        driver.execute(
+            identifier = null,
+            sql = """
+                CREATE TABLE app_metadata (
+                    meta_key TEXT NOT NULL PRIMARY KEY,
+                    meta_value TEXT NOT NULL
+                );
+            """.trimIndent(),
+            parameters = 0,
+        )
+        OpenNutriLensDatabase.Schema.migrate(driver, 1, 2)
+
+        driver.execute(
+            identifier = null,
+            sql = """
+                INSERT INTO user_profile (
+                    id, sex, age_years, height_cm, weight_kg, activity_level, goal_type, updated_at_epoch_ms
+                ) VALUES (1, 'FEMALE', 28, 168.0, 62.0, 'LIGHTLY_ACTIVE', 'LOSE_WEIGHT', 12345);
+            """.trimIndent(),
+            parameters = 0,
+        )
+
+        OpenNutriLensDatabase.Schema.migrate(driver, 2, 3)
+        val database = OpenNutriLensDatabase(driver)
+        val repo = LocalProfileRepository(database)
+
+        val migratedProfile = repo.observeProfile().first()
+        assertNotNull(migratedProfile)
+        assertNull(migratedProfile.firstName)
+        assertEquals(BiologicalSex.FEMALE, migratedProfile.sex)
+        assertEquals(28, migratedProfile.ageYears)
+        assertEquals(168.0, migratedProfile.heightCm, 0.001)
+        assertEquals(62.0, migratedProfile.weightKg, 0.001)
+
+        val updated = migratedProfile.copy(firstName = "  Anna  ", updatedAtEpochMs = 99_999L)
+        assertTrue(repo.saveProfile(updated) is OperationResult.Success)
+        assertEquals("Anna", repo.observeProfile().first()?.firstName)
 
         driver.close()
     }
@@ -133,6 +181,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
             activityLevel = ActivityLevel.MODERATELY_ACTIVE,
             goalType = NutritionGoalType.MAINTAIN,
             updatedAtEpochMs = 1_000L,
+            firstName = "Gábor",
         )
         assertTrue(repo.saveProfile(profile) is OperationResult.Success)
         assertEquals(profile, repo.observeProfile().first())

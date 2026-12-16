@@ -54,6 +54,7 @@ class LocalProfileRepository(
                 activity_level = profile.activityLevel.name,
                 goal_type = profile.goalType.name,
                 updated_at_epoch_ms = profile.updatedAtEpochMs,
+                first_name = profile.firstName?.trim()?.ifEmpty { null },
             )
         }
     }
@@ -138,6 +139,7 @@ class LocalProfileRepository(
         activityLevel = enumValueOrDefault(activity_level, ActivityLevel.MODERATELY_ACTIVE),
         goalType = enumValueOrDefault(goal_type, NutritionGoalType.MAINTAIN),
         updatedAtEpochMs = updated_at_epoch_ms,
+        firstName = first_name,
     )
 
     private fun Daily_goals.toDomain(): DailyGoals = DailyGoals(

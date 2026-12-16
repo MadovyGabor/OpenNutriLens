@@ -7,4 +7,8 @@ interface SecureKeyStore {
     fun getString(key: String): String?
     fun putString(key: String, value: String)
     fun remove(key: String)
+
+    companion object {
+        const val GEMINI_API_KEY = "gemini_api_key"
+    }
 }

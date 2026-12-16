@@ -9,6 +9,7 @@ import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarContr
 import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
 import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
 import com.mgdevlab.opennutrilens.features.meals.di.mealsModule
+import com.mgdevlab.opennutrilens.features.onboarding.di.onboardingModule
 import com.mgdevlab.opennutrilens.features.profile.di.profileModule
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -59,4 +60,5 @@ fun appModules(): List<Module> = listOf(
     mealsModule,
     barcodeModule,
     hydrationModule,
+    onboardingModule,
 )

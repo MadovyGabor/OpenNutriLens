@@ -53,9 +53,9 @@
   - [x] SQLDelight `.sq` schema & queries (`user_profile`, `daily_goals`, `logged_meals` with `meal_slot` & stable UUID, `meal_items`, `saved_templates`, `cached_barcodes` with serving/package weights, `app_preferences`)
   - [x] Pure Kotlin `domain/` models and repository interfaces + unit tests (`sqlite-driver`)
 
-- [ ] **2. Onboarding** (Branch: `feat/onboarding`)
-  - [ ] Full profile wizard (`onboarding_completed` flag): language selection (EN / HU / SK), body metrics & activity level (sex, age, height, weight, activity, goal) with automatic TDEE & macro calculator, plus optional Gemini API key setup ("Skip for now")
-  - [ ] Navigation routing from `Onboarding` to `Dashboard`
+- [x] **2. Onboarding** (Branch: `feat/onboarding`)
+  - [x] Full profile wizard (`onboarding_completed` flag): language selection (EN / HU / SK), body metrics & activity level (sex, age, height, weight, activity, goal) with automatic TDEE & macro calculator, plus optional Gemini API key setup ("Skip for now")
+  - [x] Navigation routing from `Onboarding` to `Dashboard`
 
 - [ ] **3. Dashboard — Daily Overview** (Branch: `feat/dashboard`)
   - [ ] Replace `SetupHome` with production Dashboard (`domain/`, `data/`, `presentation/` MVI)

@@ -1,9 +1,13 @@
 package com.mgdevlab.opennutrilens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import com.mgdevlab.opennutrilens.core.designsystem.AppSpacing
 import com.mgdevlab.opennutrilens.core.designsystem.CharcoalBackground
 import com.mgdevlab.opennutrilens.core.designsystem.CreamBackground
 import com.mgdevlab.opennutrilens.core.designsystem.MacroDisplayStyle
 import com.mgdevlab.opennutrilens.core.designsystem.MacroValueStyle
+import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensShapes
 import com.mgdevlab.opennutrilens.core.designsystem.SageSecondary
 import com.mgdevlab.opennutrilens.core.designsystem.TABULAR_FIGURES_FEATURE
 import com.mgdevlab.opennutrilens.core.designsystem.TerracottaPrimary
@@ -29,12 +33,33 @@ class DesignSystemAndRoutingTest {
     }
 
     @Test
+    fun spacingAndShapesFollowDesignSystemSpec() {
+        val spacing = AppSpacing()
+        assertEquals(4.dp, spacing.xs)
+        assertEquals(8.dp, spacing.sm)
+        assertEquals(12.dp, spacing.md)
+        assertEquals(16.dp, spacing.lg)
+        assertEquals(20.dp, spacing.section)
+        assertEquals(24.dp, spacing.xl)
+        assertEquals(32.dp, spacing.xxl)
+        assertEquals(48.dp, spacing.touchTargetMin)
+        assertEquals(52.dp, spacing.buttonHeight)
+
+        assertEquals(RoundedCornerShape(12.dp), OpenNutriLensShapes.small)
+        assertEquals(RoundedCornerShape(16.dp), OpenNutriLensShapes.medium)
+        assertEquals(RoundedCornerShape(24.dp), OpenNutriLensShapes.large)
+        assertEquals(RoundedCornerShape(28.dp), OpenNutriLensShapes.extraLarge)
+    }
+
+    @Test
     fun appRouteSerializationRoundTrip() {
         val json = Json
-        val homeEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.SetupHome)
+        val onboardingEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.Onboarding)
+        val dashboardEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.Dashboard)
         val diagEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.Diagnostics)
 
-        assertEquals(AppRoute.SetupHome, json.decodeFromString(AppRoute.serializer(), homeEncoded))
+        assertEquals(AppRoute.Onboarding, json.decodeFromString(AppRoute.serializer(), onboardingEncoded))
+        assertEquals(AppRoute.Dashboard, json.decodeFromString(AppRoute.serializer(), dashboardEncoded))
         assertEquals(AppRoute.Diagnostics, json.decodeFromString(AppRoute.serializer(), diagEncoded))
     }
 }

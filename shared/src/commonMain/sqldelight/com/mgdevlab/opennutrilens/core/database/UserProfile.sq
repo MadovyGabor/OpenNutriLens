@@ -6,7 +6,8 @@ CREATE TABLE user_profile (
     weight_kg REAL NOT NULL,
     activity_level TEXT NOT NULL,
     goal_type TEXT NOT NULL,
-    updated_at_epoch_ms INTEGER NOT NULL
+    updated_at_epoch_ms INTEGER NOT NULL,
+    first_name TEXT
 );
 
 selectProfile:
@@ -23,9 +24,10 @@ INSERT OR REPLACE INTO user_profile (
     weight_kg,
     activity_level,
     goal_type,
-    updated_at_epoch_ms
+    updated_at_epoch_ms,
+    first_name
 )
-VALUES (1, ?, ?, ?, ?, ?, ?, ?);
+VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?);
 
 deleteProfile:
 DELETE FROM user_profile

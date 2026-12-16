@@ -47,8 +47,10 @@ This document defines the strict, non-negotiable engineering, architectural, and
 
 ## 5. Design System (*Terracotta & Sage* – Material 3) & Localization
 
+* **Design System Recipe (`.ai/DESIGN_SYSTEM.md`):** Follow the rules in `.ai/DESIGN_SYSTEM.md` (8dp spatial grid, 60–30–10 color rule, Fitts's Law `48.dp+` touch targets, Hick's Law progressive disclosure).
+* **Reuse Shared Tokens & Components:** Always use `OpenNutriLensTheme.spacing`, `OpenNutriLensTheme.macroColors`, `OpenNutriLensTheme.statusColors`, `MaterialTheme.shapes`, and shared components in `core/designsystem/components/` (`NutriPrimaryButton`, `NutriSecondaryButton`, `NutriTextAction`, `NutriSelectionCard`, `NutriHeroCard`, `NutriMacroSummaryRow`, `NutriMacroPill`, `NutriStepHeader`, `NutriNumberField`) instead of inventing ad-hoc buttons, cards, padding, or corner radii.
 * **Theme Tokens Only:** Use ONLY theme tokens from `core/designsystem/` (`#E76F51` Terracotta primary, `#2A9D8F` Sage secondary, `#FAF7F2` Cream light background, `#141312` Charcoal dark background). **Never** hardcode hex colors inside feature UI files.
-* **Tabular Figures:** Apply tabular figures (`fontFeatureSettings = "tnum"`) to all calorie, macro, and gram numbers.
+* **Tabular Figures:** Apply tabular figures (`fontFeatureSettings = "tnum"`) to all calorie, macro, gram, water, and counter numbers.
 * **Multi-Language Resources:** All user-facing strings must use multi-language resources (EN default, HU, SK)—no hardcoded UI strings.
 
 ---

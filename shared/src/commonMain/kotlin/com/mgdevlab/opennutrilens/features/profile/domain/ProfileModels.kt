@@ -37,6 +37,7 @@ data class UserProfile(
     val activityLevel: ActivityLevel,
     val goalType: NutritionGoalType,
     val updatedAtEpochMs: Long,
+    val firstName: String? = null,
 )
 
 /**
