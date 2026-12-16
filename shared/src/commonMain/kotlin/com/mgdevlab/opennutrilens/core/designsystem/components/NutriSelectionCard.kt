@@ -45,6 +45,7 @@ fun NutriSelectionCard(
     subtitle: String? = null,
     badge: String? = null,
     supportingBadge: String? = null,
+    supportingBadgeIcon: ImageVector? = null,
     leadingIcon: ImageVector? = null,
     compact: Boolean = false,
     enabled: Boolean = true,
@@ -169,6 +170,7 @@ fun NutriSelectionCard(
                         text = supportingBadge,
                         selected = selected,
                         verticalPadding = spacing.xs,
+                        leadingIcon = supportingBadgeIcon,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
@@ -184,7 +186,7 @@ fun NutriSelectionCard(
             } else if (!compact) {
                 Box(
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(22.dp)
                         .border(
                             width = 1.5.dp,
                             color = MaterialTheme.colorScheme.outlineVariant,
@@ -202,8 +204,14 @@ private fun SelectionBadgePill(
     selected: Boolean,
     verticalPadding: Dp,
     modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
 ) {
     val spacing = OpenNutriLensTheme.spacing
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraSmall,
@@ -213,18 +221,27 @@ private fun SelectionBadgePill(
             MaterialTheme.colorScheme.surfaceContainerHighest
         },
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium.withTabularFigures(),
-            color = if (selected) {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+        Row(
             modifier = Modifier.padding(
                 horizontal = spacing.sm,
                 vertical = verticalPadding,
             ),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium.withTabularFigures(),
+                color = contentColor,
+            )
+        }
     }
 }
