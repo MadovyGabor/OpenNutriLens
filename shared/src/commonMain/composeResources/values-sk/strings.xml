@@ -25,4 +25,23 @@
     <string name="status_not_installed">Vyžaduje inštaláciu alebo aktualizáciu</string>
     <string name="status_not_supported">Nepodporované</string>
     <string name="status_ready">Pripravené</string>
+    <string name="app_load_error_title">Nepodarilo sa načítať nastavenia</string>
+    <string name="app_load_error_message">Skúste to znova. Vaše údaje o výžive zostávajú bezpečne uložené lokálne.</string>
+    <string name="retry_button">Skúsiť znova</string>
+    <string name="error_preferences_read">Nepodarilo sa načítať uložené nastavenia.</string>
+    <string name="error_preferences_write">Nepodarilo sa uložiť nastavenia.</string>
+    <string name="language_section_title">Jazyk aplikácie</string>
+    <string name="language_system">Systém</string>
+    <string name="language_en">EN</string>
+    <string name="language_hu">HU</string>
+    <string name="language_sk">SK</string>
+    <string name="language_updated">Jazyk aktualizovaný</string>
+    <string name="snackbar_section_title">Náhľad globálneho Snackbaru</string>
+    <string name="snackbar_info_btn">Info</string>
+    <string name="snackbar_success_btn">Úspech</string>
+    <string name="snackbar_error_btn">Chyba</string>
+    <string name="snackbar_info_msg">Offline lokálne úložisko aktívne</string>
+    <string name="snackbar_success_msg">Jedlo uložené do denníka</string>
+    <string name="snackbar_error_msg">Nepodarilo sa spojiť s AI</string>
+    <string name="snackbar_undo">Späť</string>
 </resources>

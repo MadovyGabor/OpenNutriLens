@@ -25,4 +25,23 @@
     <string name="status_not_installed">Telepítés vagy frissítés szükséges</string>
     <string name="status_not_supported">Nem támogatott</string>
     <string name="status_ready">Kész</string>
+    <string name="app_load_error_title">Nem sikerült betölteni a beállításokat</string>
+    <string name="app_load_error_message">Próbáld újra. A táplálkozási adataid biztonságban vannak a helyi tárhelyen.</string>
+    <string name="retry_button">Újra</string>
+    <string name="error_preferences_read">A mentett beállítások beolvasása sikertelen.</string>
+    <string name="error_preferences_write">A beállítások mentése sikertelen.</string>
+    <string name="language_section_title">Alkalmazás nyelve</string>
+    <string name="language_system">Rendszer</string>
+    <string name="language_en">EN</string>
+    <string name="language_hu">HU</string>
+    <string name="language_sk">SK</string>
+    <string name="language_updated">Nyelv frissítve</string>
+    <string name="snackbar_section_title">Globális Snackbar előnézet</string>
+    <string name="snackbar_info_btn">Infó</string>
+    <string name="snackbar_success_btn">Siker</string>
+    <string name="snackbar_error_btn">Hiba</string>
+    <string name="snackbar_info_msg">Offline helyi adattárolás aktív</string>
+    <string name="snackbar_success_msg">Étkezés elmentve a naplóba</string>
+    <string name="snackbar_error_msg">Az AI szolgáltató nem érhető el</string>
+    <string name="snackbar_undo">Vissza</string>
 </resources>

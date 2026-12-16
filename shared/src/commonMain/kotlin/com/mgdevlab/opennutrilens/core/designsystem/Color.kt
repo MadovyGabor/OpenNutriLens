@@ -146,3 +146,42 @@ val DarkMacroColors = MacroColors(
 )
 
 val LocalMacroColors = staticCompositionLocalOf { LightMacroColors }
+
+@Immutable
+data class StatusColors(
+    val infoContainer: Color,
+    val onInfoContainer: Color,
+    val infoAccent: Color,
+    val successContainer: Color,
+    val onSuccessContainer: Color,
+    val successAccent: Color,
+    val errorContainer: Color,
+    val onErrorContainer: Color,
+    val errorAccent: Color,
+)
+
+val LightStatusColors = StatusColors(
+    infoContainer = LightSurfaceContainerHighest,
+    onInfoContainer = LightOnBackground,
+    infoAccent = TerracottaPrimary,
+    successContainer = LightSecondaryContainer,
+    onSuccessContainer = LightOnSecondaryContainer,
+    successAccent = SageSecondary,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    errorAccent = LightError,
+)
+
+val DarkStatusColors = StatusColors(
+    infoContainer = DarkSurfaceContainerHigh,
+    onInfoContainer = DarkOnBackground,
+    infoAccent = DarkPrimary,
+    successContainer = DarkSecondaryContainer,
+    onSuccessContainer = DarkOnSecondaryContainer,
+    successAccent = DarkSecondary,
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    errorAccent = DarkError,
+)
+
+val LocalStatusColors = staticCompositionLocalOf { LightStatusColors }

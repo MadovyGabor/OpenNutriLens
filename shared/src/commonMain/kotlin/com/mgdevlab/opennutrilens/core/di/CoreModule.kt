@@ -1,12 +1,18 @@
 package com.mgdevlab.opennutrilens.core.di
 
+import com.mgdevlab.opennutrilens.core.data.preferences.LocalAppPreferencesRepository
 import com.mgdevlab.opennutrilens.core.database.DatabaseDriverFactory
 import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
+import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
+import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
+import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val coreModule: Module = module {
@@ -28,6 +34,15 @@ val coreModule: Module = module {
 
     single {
         OpenNutriLensDatabase(driver = get<DatabaseDriverFactory>().createDriver())
+    }
+
+    singleOf(::SnackbarController)
+    single<AppPreferencesRepository> { LocalAppPreferencesRepository(get()) }
+    viewModel {
+        AppViewModel(
+            appPreferencesRepository = get(),
+            snackbarController = get(),
+        )
     }
 }
 

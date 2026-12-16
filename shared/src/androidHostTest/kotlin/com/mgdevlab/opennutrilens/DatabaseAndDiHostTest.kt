@@ -5,6 +5,9 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.mgdevlab.opennutrilens.core.database.DatabaseDriverFactory
 import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
 import com.mgdevlab.opennutrilens.core.di.coreModule
+import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
+import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
+import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
 import io.ktor.client.HttpClient
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -58,8 +61,14 @@ class DatabaseAndDiHostTest {
 
         val database = koinApp.koin.get<OpenNutriLensDatabase>()
         val httpClient = koinApp.koin.get<HttpClient>()
+        val snackbarController = koinApp.koin.get<SnackbarController>()
+        val prefsRepository = koinApp.koin.get<AppPreferencesRepository>()
+        val appViewModel = koinApp.koin.get<AppViewModel>()
         assertNotNull(database)
         assertNotNull(httpClient)
+        assertNotNull(snackbarController)
+        assertNotNull(prefsRepository)
+        assertNotNull(appViewModel)
         httpClient.close()
     }
 }

@@ -13,8 +13,12 @@ fun OpenNutriLensTheme(
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val macroColors = if (darkTheme) DarkMacroColors else LightMacroColors
+    val statusColors = if (darkTheme) DarkStatusColors else LightStatusColors
 
-    CompositionLocalProvider(LocalMacroColors provides macroColors) {
+    CompositionLocalProvider(
+        LocalMacroColors provides macroColors,
+        LocalStatusColors provides statusColors,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = OpenNutriLensTypography,
@@ -28,4 +32,9 @@ object OpenNutriLensTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalMacroColors.current
+
+    val statusColors: StatusColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalStatusColors.current
 }
