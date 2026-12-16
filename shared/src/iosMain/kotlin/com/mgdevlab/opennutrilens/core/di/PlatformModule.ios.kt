@@ -1,0 +1,25 @@
+package com.mgdevlab.opennutrilens.core.di
+
+import com.mgdevlab.opennutrilens.core.database.DatabaseDriverFactory
+import com.mgdevlab.opennutrilens.core.database.IosDatabaseDriverFactory
+import com.mgdevlab.opennutrilens.core.platform.BackupFileBridge
+import com.mgdevlab.opennutrilens.core.platform.BarcodeScannerBridge
+import com.mgdevlab.opennutrilens.core.platform.HealthConnectBridge
+import com.mgdevlab.opennutrilens.core.platform.IosBackupFileBridge
+import com.mgdevlab.opennutrilens.core.platform.IosBarcodeScannerBridge
+import com.mgdevlab.opennutrilens.core.platform.IosHealthConnectBridge
+import com.mgdevlab.opennutrilens.core.platform.IosSecureKeyStore
+import com.mgdevlab.opennutrilens.core.platform.IosSpeechRecognizerBridge
+import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
+import com.mgdevlab.opennutrilens.core.platform.SpeechRecognizerBridge
+import org.koin.core.module.Module
+import org.koin.dsl.module
+
+actual fun platformModule(): Module = module {
+    single<DatabaseDriverFactory> { IosDatabaseDriverFactory() }
+    single<SecureKeyStore> { IosSecureKeyStore() }
+    single<SpeechRecognizerBridge> { IosSpeechRecognizerBridge() }
+    single<BarcodeScannerBridge> { IosBarcodeScannerBridge() }
+    single<HealthConnectBridge> { IosHealthConnectBridge() }
+    single<BackupFileBridge> { IosBackupFileBridge() }
+}

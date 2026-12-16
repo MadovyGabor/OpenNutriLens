@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">OpenNutriLens</string>
+    <string name="app_tagline">Zero-subscription BYOK macro &amp; calorie tracker</string>
+    <string name="setup_card_title">Terracotta &amp; Sage Design System</string>
+    <string name="setup_card_subtitle">Package: com.mgdevlab.opennutrilens</string>
+    <string name="toggle_dark_mode">Dark Mode</string>
+    <string name="toggle_light_mode">Light Mode</string>
+    <string name="swatch_primary">Terracotta Primary</string>
+    <string name="swatch_secondary">Sage Secondary</string>
+    <string name="swatch_background">Surface Background</string>
+    <string name="macro_preview_title">Daily Macro Preview (Tabular Figures)</string>
+    <string name="macro_kcal">KCAL</string>
+    <string name="macro_protein">PROTEIN</string>
+    <string name="macro_carbs">CARBS</string>
+    <string name="macro_fat">FAT</string>
+    <string name="open_diagnostics">Open Platform Diagnostics</string>
+    <string name="diagnostics_title">Platform Diagnostics</string>
+    <string name="back_label">Back</string>
+    <string name="diag_platform">Platform</string>
+    <string name="diag_health_connect">Health Connect</string>
+    <string name="diag_speech">Speech Dictation</string>
+    <string name="diag_barcode">Barcode Scanner</string>
+    <string name="diag_database">SQLDelight Database</string>
+    <string name="status_available">Available</string>
+    <string name="status_not_installed">Update or Install Required</string>
+    <string name="status_not_supported">Not Supported</string>
+    <string name="status_ready">Ready</string>
+</resources>

@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">OpenNutriLens</string>
+    <string name="app_tagline">BYOK sledovanie kalórií a makier bez predplatného</string>
+    <string name="setup_card_title">Dizajnový systém Terracotta &amp; Sage</string>
+    <string name="setup_card_subtitle">Balík: com.mgdevlab.opennutrilens</string>
+    <string name="toggle_dark_mode">Tmavý režim</string>
+    <string name="toggle_light_mode">Svetlý režim</string>
+    <string name="swatch_primary">Terracotta Primárna</string>
+    <string name="swatch_secondary">Sage Sekundárna</string>
+    <string name="swatch_background">Pozadie plochy</string>
+    <string name="macro_preview_title">Denný náhľad makier (Tabuľkové číslice)</string>
+    <string name="macro_kcal">KCAL</string>
+    <string name="macro_protein">BIELKOVINY</string>
+    <string name="macro_carbs">SACHARIDY</string>
+    <string name="macro_fat">TUKY</string>
+    <string name="open_diagnostics">Diagnostika platformy</string>
+    <string name="diagnostics_title">Diagnostika platformy</string>
+    <string name="back_label">Späť</string>
+    <string name="diag_platform">Platforma</string>
+    <string name="diag_health_connect">Health Connect</string>
+    <string name="diag_speech">Hlasové diktovanie</string>
+    <string name="diag_barcode">Skener čiarových kódov</string>
+    <string name="diag_database">Databáza SQLDelight</string>
+    <string name="status_available">Dostupné</string>
+    <string name="status_not_installed">Vyžaduje inštaláciu alebo aktualizáciu</string>
+    <string name="status_not_supported">Nepodporované</string>
+    <string name="status_ready">Pripravené</string>
+</resources>

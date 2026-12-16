@@ -14,13 +14,16 @@ dependencies {
     implementation(project(":shared"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.koin.android)
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+
+    testImplementation(libs.kotlin.test.junit)
 }
 
 android {
-    namespace = "com.example.opennutrilens"
+    namespace = "com.mgdevlab.opennutrilens"
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
@@ -28,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.opennutrilens"
+        applicationId = "com.mgdevlab.opennutrilens"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
