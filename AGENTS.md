@@ -10,6 +10,10 @@ This document defines the strict, non-negotiable engineering, architectural, and
 * **Roadmap Traceability:** When preparing a PR description or handover summary, explicitly reference which milestone/section in `ROADMAP.md` was implemented.
 * **Autonomous Local Commits Allowed ONLY per Completed Feature:** You may create clean, atomic local commits on the active feature branch **ONLY** once a feature (or approved bugfix) is complete and verified.
 * **STRICT NO-PUSH RULE:** **NEVER run `git push` autonomously.** Wait until the user explicitly reviews/tests and commands you to push.
+* **Mandatory Pre-Push & Pre-PR Confirmation:** Before running `git push`, creating or merging a PR (`gh pr create` / `gh pr merge`), or deleting a branch, **ALWAYS** show the user:
+  1. Exactly which git/GitHub actions you are about to run (source/target branches, whether a branch will be deleted), and
+  2. The exact proposed commit message(s) and PR title/description text,
+  then explicitly ask if the text is good and if it can proceed — never execute without confirmation.
 * **Clean History & Zero Secrets:** Never leave corrupted/WIP garbage commits, and **NEVER commit `.env` files, API keys, tokens, or secrets** anywhere in code, commits, or PR descriptions. Keep any test API keys strictly inside gitignored `.env` or `local.properties`.
 
 ---
