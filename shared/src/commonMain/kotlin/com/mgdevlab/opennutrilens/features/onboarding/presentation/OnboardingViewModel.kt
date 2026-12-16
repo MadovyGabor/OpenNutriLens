@@ -52,7 +52,10 @@ class OnboardingViewModel(
                 it.copy(isApiGuideExpanded = !it.isApiGuideExpanded)
             }
             is OnboardingIntent.UpdateApiKey -> _state.update {
-                it.copy(apiKeyInput = intent.value, apiKeyError = null)
+                it.copy(
+                    apiKeyInput = intent.value.replace("\n", "").replace("\r", ""),
+                    apiKeyError = null,
+                )
             }
             OnboardingIntent.ToggleApiKeyVisibility -> _state.update {
                 it.copy(isApiKeyVisible = !it.isApiKeyVisible)

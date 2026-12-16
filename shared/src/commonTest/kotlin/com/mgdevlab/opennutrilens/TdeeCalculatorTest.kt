@@ -148,4 +148,46 @@ class TdeeCalculatorTest {
         )
         assertEquals(2550, roundedWaterPlan.waterGoalMl)
     }
+
+    @Test
+    fun bodyRecompAppliesFivePercentDeficitHighProteinCapAndFloor() {
+        // BMR = 1780, TDEE = 2759, Recomp (-5%) = 2621 kcal
+        // Protein = 2.0 * 80 = 160g; Fat = 2621 * 0.28 / 9 = 82g; Carbs = (2621 - 640 - 738) / 4 = 311g
+        val standardRecomp = calculator.calculate(
+            sex = BiologicalSex.MALE,
+            ageYears = 30,
+            heightCm = 180.0,
+            weightKg = 80.0,
+            activityLevel = ActivityLevel.MODERATELY_ACTIVE,
+            goalType = NutritionGoalType.BODY_RECOMP,
+        )
+        assertEquals(2621, standardRecomp.caloriesKcal)
+        assertEquals(160, standardRecomp.proteinG)
+        assertEquals(82, standardRecomp.fatG)
+        assertEquals(311, standardRecomp.carbsG)
+        assertEquals(2800, standardRecomp.waterGoalMl)
+
+        // Female calorie floor 1200 applies on BODY_RECOMP when 0.95 * TDEE falls below floor
+        val flooredRecomp = calculator.calculate(
+            sex = BiologicalSex.FEMALE,
+            ageYears = 60,
+            heightCm = 150.0,
+            weightKg = 45.0,
+            activityLevel = ActivityLevel.SEDENTARY,
+            goalType = NutritionGoalType.BODY_RECOMP,
+        )
+        assertEquals(1200, flooredRecomp.caloriesKcal)
+
+        // High-weight sedentary male hits 35% protein calorie cap on BODY_RECOMP
+        val cappedRecomp = calculator.calculate(
+            sex = BiologicalSex.MALE,
+            ageYears = 80,
+            heightCm = 150.0,
+            weightKg = 100.0,
+            activityLevel = ActivityLevel.SEDENTARY,
+            goalType = NutritionGoalType.BODY_RECOMP,
+        )
+        assertEquals(1758, cappedRecomp.caloriesKcal)
+        assertEquals(154, cappedRecomp.proteinG)
+    }
 }

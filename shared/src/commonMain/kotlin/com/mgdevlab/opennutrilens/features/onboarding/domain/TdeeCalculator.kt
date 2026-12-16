@@ -48,21 +48,25 @@ class TdeeCalculator {
         val tdee = bmr * activityMultiplier(activityLevel)
 
         val caloriesKcal = when (goalType) {
-            NutritionGoalType.LOSE_WEIGHT -> {
-                val floorKcal = when (sex) {
-                    BiologicalSex.FEMALE -> FEMALE_LOSE_FLOOR_KCAL
-                    BiologicalSex.MALE -> MALE_LOSE_FLOOR_KCAL
-                    BiologicalSex.OTHER -> OTHER_LOSE_FLOOR_KCAL
-                }
-                maxOf((tdee * LOSE_MULTIPLIER).roundToInt(), floorKcal)
-            }
+            NutritionGoalType.LOSE_WEIGHT -> maxOf(
+                (tdee * LOSE_MULTIPLIER).roundToInt(),
+                calorieFloor(sex),
+            )
+
+            NutritionGoalType.BODY_RECOMP -> maxOf(
+                (tdee * RECOMP_MULTIPLIER).roundToInt(),
+                calorieFloor(sex),
+            )
 
             NutritionGoalType.MAINTAIN -> maxOf(tdee.roundToInt(), 1)
             NutritionGoalType.GAIN_MUSCLE -> maxOf((tdee * GAIN_MULTIPLIER).roundToInt(), 1)
         }
 
-        val proteinFactorGPerKg = if (goalType == NutritionGoalType.LOSE_WEIGHT) {
-            PROTEIN_G_PER_KG_LOSE
+        val proteinFactorGPerKg = if (
+            goalType == NutritionGoalType.LOSE_WEIGHT ||
+            goalType == NutritionGoalType.BODY_RECOMP
+        ) {
+            PROTEIN_G_PER_KG_HIGH
         } else {
             PROTEIN_G_PER_KG_DEFAULT
         }
@@ -92,14 +96,21 @@ class TdeeCalculator {
         )
     }
 
+    private fun calorieFloor(sex: BiologicalSex): Int = when (sex) {
+        BiologicalSex.FEMALE -> FEMALE_LOSE_FLOOR_KCAL
+        BiologicalSex.MALE -> MALE_LOSE_FLOOR_KCAL
+        BiologicalSex.OTHER -> OTHER_LOSE_FLOOR_KCAL
+    }
+
     private companion object {
         const val LOSE_MULTIPLIER = 0.80
+        const val RECOMP_MULTIPLIER = 0.95
         const val GAIN_MULTIPLIER = 1.12
         const val FEMALE_LOSE_FLOOR_KCAL = 1200
         const val MALE_LOSE_FLOOR_KCAL = 1500
         const val OTHER_LOSE_FLOOR_KCAL = 1350
 
-        const val PROTEIN_G_PER_KG_LOSE = 2.0
+        const val PROTEIN_G_PER_KG_HIGH = 2.0
         const val PROTEIN_G_PER_KG_DEFAULT = 1.8
         const val MAX_PROTEIN_CALORIE_SHARE = 0.35
         const val FAT_CALORIE_SHARE = 0.28

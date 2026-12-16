@@ -35,8 +35,8 @@ fun NutriStepHeader(
     currentStep: Int,
     totalSteps: Int,
     stepCounterText: String,
-    title: String,
     modifier: Modifier = Modifier,
+    title: String? = null,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     backContentDescription: String? = null,
@@ -93,18 +93,20 @@ fun NutriStepHeader(
             )
         }
 
-        Spacer(modifier = Modifier.height(spacing.xs))
+        if (title != null) {
+            Spacer(modifier = Modifier.height(spacing.xs))
 
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
 
         if (subtitle != null) {
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

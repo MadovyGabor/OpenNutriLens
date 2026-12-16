@@ -22,6 +22,7 @@ enum class ActivityLevel {
 /** Primary nutrition objective determining calorie adjustment relative to TDEE. */
 enum class NutritionGoalType {
     LOSE_WEIGHT,
+    BODY_RECOMP,
     MAINTAIN,
     GAIN_MUSCLE,
 }

@@ -79,6 +79,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -104,21 +105,21 @@ import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.app_logo
 import com.mgdevlab.opennutrilens.resources.app_name
 import com.mgdevlab.opennutrilens.resources.back_label
-import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_badge
+import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_steps
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_title
-import com.mgdevlab.opennutrilens.resources.onboarding_activity_light_badge
+import com.mgdevlab.opennutrilens.resources.onboarding_activity_light_steps
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_light_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_light_title
-import com.mgdevlab.opennutrilens.resources.onboarding_activity_moderate_badge
+import com.mgdevlab.opennutrilens.resources.onboarding_activity_moderate_steps
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_moderate_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_moderate_title
-import com.mgdevlab.opennutrilens.resources.onboarding_activity_sedentary_badge
+import com.mgdevlab.opennutrilens.resources.onboarding_activity_sedentary_steps
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_sedentary_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_sedentary_title
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_title
-import com.mgdevlab.opennutrilens.resources.onboarding_activity_very_badge
+import com.mgdevlab.opennutrilens.resources.onboarding_activity_very_steps
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_very_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_very_title
 import com.mgdevlab.opennutrilens.resources.onboarding_age_subtitle
@@ -146,6 +147,9 @@ import com.mgdevlab.opennutrilens.resources.onboarding_goal_lose_title
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_maintain_badge
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_maintain_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_maintain_title
+import com.mgdevlab.opennutrilens.resources.onboarding_goal_recomp_badge
+import com.mgdevlab.opennutrilens.resources.onboarding_goal_recomp_subtitle
+import com.mgdevlab.opennutrilens.resources.onboarding_goal_recomp_title
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_title
 import com.mgdevlab.opennutrilens.resources.onboarding_height_subtitle
@@ -236,8 +240,6 @@ fun OnboardingScreen(
                         state.progressStepIndex,
                         state.progressTotalSteps,
                     ),
-                    title = stepTitleFor(state.currentStep),
-                    subtitle = stepSubtitleFor(state.currentStep),
                     onBack = if (state.canGoBack) {
                         { onIntent(OnboardingIntent.PreviousStep) }
                     } else {
@@ -246,7 +248,7 @@ fun OnboardingScreen(
                     backContentDescription = stringResource(Res.string.back_label),
                     modifier = Modifier
                         .statusBarsPadding()
-                        .padding(horizontal = spacing.lg, vertical = spacing.md),
+                        .padding(horizontal = spacing.lg, vertical = spacing.sm),
                 )
             }
         },
@@ -270,8 +272,8 @@ fun OnboardingScreen(
                 .padding(innerPadding),
         ) { step ->
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val centeredStep = step in setOf(
-                    OnboardingStep.WELCOME,
+                val isWelcomeStep = step == OnboardingStep.WELCOME
+                val isFocusedInputStep = step in setOf(
                     OnboardingStep.GENDER,
                     OnboardingStep.AGE,
                     OnboardingStep.HEIGHT,
@@ -284,17 +286,47 @@ fun OnboardingScreen(
                         .defaultMinSize(minHeight = maxHeight)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = spacing.lg, vertical = spacing.sm),
-                    verticalArrangement = if (centeredStep) {
-                        Arrangement.spacedBy(spacing.md, Alignment.CenterVertically)
+                    verticalArrangement = if (isWelcomeStep) {
+                        Arrangement.spacedBy(spacing.lg, Alignment.CenterVertically)
                     } else {
-                        Arrangement.spacedBy(spacing.md)
+                        Arrangement.Top
                     },
-                    horizontalAlignment = if (step == OnboardingStep.WELCOME) {
+                    horizontalAlignment = if (isWelcomeStep) {
                         Alignment.CenterHorizontally
                     } else {
                         Alignment.Start
                     },
                 ) {
+                    if (!isWelcomeStep) {
+                        Spacer(
+                            modifier = Modifier.height(
+                                if (isFocusedInputStep) spacing.xl else spacing.xs,
+                            ),
+                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                        ) {
+                            Text(
+                                text = stepTitleFor(step),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                            stepSubtitleFor(step)?.let { subtitle ->
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Spacer(
+                            modifier = Modifier.height(
+                                if (isFocusedInputStep) spacing.xl else spacing.lg,
+                            ),
+                        )
+                    }
+
                     when (step) {
                         OnboardingStep.WELCOME -> WelcomeStep()
 
@@ -351,7 +383,10 @@ fun OnboardingScreen(
 
                         OnboardingStep.PLAN_SUMMARY -> {
                             state.calculatedPlan?.let { plan ->
-                                AnimatedPlanSummaryCard(plan = plan)
+                                AnimatedPlanSummaryCard(
+                                    plan = plan,
+                                    goalType = state.selectedGoalType,
+                                )
                             }
                         }
 
@@ -496,6 +531,7 @@ private fun GoalStep(
     selectedGoalType: NutritionGoalType,
     onSelectGoal: (NutritionGoalType) -> Unit,
 ) {
+    val spacing = OpenNutriLensTheme.spacing
     val goals = listOf(
         GoalOption(
             type = NutritionGoalType.LOSE_WEIGHT,
@@ -503,6 +539,13 @@ private fun GoalStep(
             subtitle = stringResource(Res.string.onboarding_goal_lose_subtitle),
             badge = stringResource(Res.string.onboarding_goal_lose_badge),
             icon = Icons.AutoMirrored.Rounded.TrendingDown,
+        ),
+        GoalOption(
+            type = NutritionGoalType.BODY_RECOMP,
+            title = stringResource(Res.string.onboarding_goal_recomp_title),
+            subtitle = stringResource(Res.string.onboarding_goal_recomp_subtitle),
+            badge = stringResource(Res.string.onboarding_goal_recomp_badge),
+            icon = Icons.Rounded.Bolt,
         ),
         GoalOption(
             type = NutritionGoalType.MAINTAIN,
@@ -520,15 +563,20 @@ private fun GoalStep(
         ),
     )
 
-    goals.forEach { option ->
-        NutriSelectionCard(
-            title = option.title,
-            subtitle = option.subtitle,
-            badge = option.badge,
-            leadingIcon = option.icon,
-            selected = selectedGoalType == option.type,
-            onClick = { onSelectGoal(option.type) },
-        )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        goals.forEach { option ->
+            NutriSelectionCard(
+                title = option.title,
+                subtitle = option.subtitle,
+                badge = option.badge,
+                leadingIcon = option.icon,
+                selected = selectedGoalType == option.type,
+                onClick = { onSelectGoal(option.type) },
+            )
+        }
     }
 }
 
@@ -667,53 +715,59 @@ private fun ActivityStep(
     selectedActivityLevel: ActivityLevel,
     onSelectActivity: (ActivityLevel) -> Unit,
 ) {
+    val spacing = OpenNutriLensTheme.spacing
     val options = listOf(
         ActivityOption(
             level = ActivityLevel.SEDENTARY,
             title = stringResource(Res.string.onboarding_activity_sedentary_title),
             subtitle = stringResource(Res.string.onboarding_activity_sedentary_subtitle),
-            badge = stringResource(Res.string.onboarding_activity_sedentary_badge),
+            stepsBadge = stringResource(Res.string.onboarding_activity_sedentary_steps),
             icon = Icons.Rounded.Weekend,
         ),
         ActivityOption(
             level = ActivityLevel.LIGHTLY_ACTIVE,
             title = stringResource(Res.string.onboarding_activity_light_title),
             subtitle = stringResource(Res.string.onboarding_activity_light_subtitle),
-            badge = stringResource(Res.string.onboarding_activity_light_badge),
+            stepsBadge = stringResource(Res.string.onboarding_activity_light_steps),
             icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
         ),
         ActivityOption(
             level = ActivityLevel.MODERATELY_ACTIVE,
             title = stringResource(Res.string.onboarding_activity_moderate_title),
             subtitle = stringResource(Res.string.onboarding_activity_moderate_subtitle),
-            badge = stringResource(Res.string.onboarding_activity_moderate_badge),
+            stepsBadge = stringResource(Res.string.onboarding_activity_moderate_steps),
             icon = Icons.AutoMirrored.Rounded.DirectionsRun,
         ),
         ActivityOption(
             level = ActivityLevel.VERY_ACTIVE,
             title = stringResource(Res.string.onboarding_activity_very_title),
             subtitle = stringResource(Res.string.onboarding_activity_very_subtitle),
-            badge = stringResource(Res.string.onboarding_activity_very_badge),
+            stepsBadge = stringResource(Res.string.onboarding_activity_very_steps),
             icon = Icons.Rounded.Bolt,
         ),
         ActivityOption(
             level = ActivityLevel.EXTRA_ACTIVE,
             title = stringResource(Res.string.onboarding_activity_extra_title),
             subtitle = stringResource(Res.string.onboarding_activity_extra_subtitle),
-            badge = stringResource(Res.string.onboarding_activity_extra_badge),
+            stepsBadge = stringResource(Res.string.onboarding_activity_extra_steps),
             icon = Icons.Rounded.LocalFireDepartment,
         ),
     )
 
-    options.forEach { option ->
-        NutriSelectionCard(
-            title = option.title,
-            subtitle = option.subtitle,
-            badge = option.badge,
-            leadingIcon = option.icon,
-            selected = selectedActivityLevel == option.level,
-            onClick = { onSelectActivity(option.level) },
-        )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        options.forEach { option ->
+            NutriSelectionCard(
+                title = option.title,
+                subtitle = option.subtitle,
+                supportingBadge = option.stepsBadge,
+                leadingIcon = option.icon,
+                selected = selectedActivityLevel == option.level,
+                onClick = { onSelectActivity(option.level) },
+            )
+        }
     }
 }
 
@@ -726,139 +780,150 @@ private fun ApiKeyStep(
     val focusManager = LocalFocusManager.current
     val uriHandler = LocalUriHandler.current
 
-    NutriSecondaryButton(
-        text = stringResource(Res.string.onboarding_open_ai_studio),
-        onClick = {
-            try {
-                uriHandler.openUri(AI_STUDIO_URL)
-            } catch (_: Throwable) {
-                // Ignore if no browser/handler is available on device.
-            }
-        },
-        leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
-        enabled = !state.isSubmitting,
+    Column(
         modifier = Modifier.fillMaxWidth(),
-    )
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable { onIntent(OnboardingIntent.ToggleApiGuide) },
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        Column(
+        NutriSecondaryButton(
+            text = stringResource(Res.string.onboarding_open_ai_studio),
+            onClick = {
+                try {
+                    uriHandler.openUri(AI_STUDIO_URL)
+                } catch (_: Throwable) {
+                    // Ignore if no browser/handler is available on device.
+                }
+            },
+            leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+            enabled = !state.isSubmitting,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = spacing.lg, vertical = spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                .clip(MaterialTheme.shapes.medium)
+                .clickable { onIntent(OnboardingIntent.ToggleApiGuide) },
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.md),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.lg, vertical = spacing.md),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Key,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = stringResource(Res.string.onboarding_api_guide_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector = if (state.isApiGuideExpanded) {
-                        Icons.Rounded.ExpandLess
-                    } else {
-                        Icons.Rounded.ExpandMore
-                    },
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            AnimatedVisibility(visible = state.isApiGuideExpanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.onboarding_api_guide_step1),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Icon(
+                        imageVector = Icons.Rounded.Key,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(20.dp),
                     )
                     Text(
-                        text = stringResource(Res.string.onboarding_api_guide_step2),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(Res.string.onboarding_api_guide_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
                     )
-                    Text(
-                        text = stringResource(Res.string.onboarding_api_guide_step3),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Icon(
+                        imageVector = if (state.isApiGuideExpanded) {
+                            Icons.Rounded.ExpandLess
+                        } else {
+                            Icons.Rounded.ExpandMore
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+
+                AnimatedVisibility(visible = state.isApiGuideExpanded) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.onboarding_api_guide_step1),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = stringResource(Res.string.onboarding_api_guide_step2),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = stringResource(Res.string.onboarding_api_guide_step3),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
-    }
 
-    val apiError = state.apiKeyError?.asString()
-    OutlinedTextField(
-        value = state.apiKeyInput,
-        onValueChange = { onIntent(OnboardingIntent.UpdateApiKey(it)) },
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !state.isSubmitting,
-        singleLine = true,
-        shape = MaterialTheme.shapes.medium,
-        textStyle = MaterialTheme.typography.bodyLarge.withTabularFigures(),
-        label = { Text(text = stringResource(Res.string.onboarding_api_key_label)) },
-        placeholder = { Text(text = stringResource(Res.string.onboarding_api_key_placeholder)) },
-        visualTransformation = if (state.isApiKeyVisible) {
-            VisualTransformation.None
-        } else {
-            PasswordVisualTransformation()
-        },
-        trailingIcon = {
-            IconButton(
-                onClick = { onIntent(OnboardingIntent.ToggleApiKeyVisibility) },
-                modifier = Modifier.size(spacing.touchTargetMin),
-            ) {
-                Icon(
-                    imageVector = if (state.isApiKeyVisible) {
-                        Icons.Rounded.VisibilityOff
+        val apiError = state.apiKeyError?.asString()
+        OutlinedTextField(
+            value = state.apiKeyInput,
+            onValueChange = { onIntent(OnboardingIntent.UpdateApiKey(it)) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.isSubmitting,
+            singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+            textStyle = MaterialTheme.typography.bodyLarge.withTabularFigures(),
+            label = { Text(text = stringResource(Res.string.onboarding_api_key_label)) },
+            placeholder = { Text(text = stringResource(Res.string.onboarding_api_key_placeholder)) },
+            visualTransformation = if (state.isApiKeyVisible) {
+                VisualTransformation.None
+            } else {
+                PasswordVisualTransformation()
+            },
+            trailingIcon = {
+                IconButton(
+                    onClick = { onIntent(OnboardingIntent.ToggleApiKeyVisibility) },
+                    modifier = Modifier.size(spacing.touchTargetMin),
+                ) {
+                    Icon(
+                        imageVector = if (state.isApiKeyVisible) {
+                            Icons.Rounded.VisibilityOff
+                        } else {
+                            Icons.Rounded.Visibility
+                        },
+                        contentDescription = stringResource(Res.string.onboarding_api_key_toggle_visibility),
+                    )
+                }
+            },
+            isError = apiError != null,
+            supportingText = {
+                Text(
+                    text = apiError ?: stringResource(Res.string.onboarding_api_key_helper),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (apiError != null) {
+                        MaterialTheme.colorScheme.error
                     } else {
-                        Icons.Rounded.Visibility
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    contentDescription = stringResource(Res.string.onboarding_api_key_toggle_visibility),
                 )
-            }
-        },
-        isError = apiError != null,
-        supportingText = {
-            Text(
-                text = apiError ?: stringResource(Res.string.onboarding_api_key_helper),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (apiError != null) {
-                    MaterialTheme.colorScheme.error
+            },
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                keyboardType = if (state.isApiKeyVisible) {
+                    KeyboardType.Ascii
                 } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                    KeyboardType.Password
                 },
-            )
-        },
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done,
-        ),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-    )
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        )
+    }
 }
 
 @Composable
@@ -899,6 +964,6 @@ private data class ActivityOption(
     val level: ActivityLevel,
     val title: String,
     val subtitle: String,
-    val badge: String,
+    val stepsBadge: String,
     val icon: ImageVector,
 )

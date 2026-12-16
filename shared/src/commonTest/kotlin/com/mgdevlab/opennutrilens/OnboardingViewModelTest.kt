@@ -280,6 +280,51 @@ class OnboardingViewModelTest {
         assertFalse(viewModel.state.value.isSubmitting)
     }
 
+    @Test
+    fun bodyRecompGoalCalculatesMildDeficitHighProteinPlanAndSanitizesApiKeyNewlines() = runTest(testDispatcher) {
+        val prefsRepo = FakeAppPreferencesRepository()
+        val profileRepo = FakeProfileRepository()
+        val keyStore = FakeSecureKeyStore()
+        val fixedClock = FixedClock(Instant.fromEpochMilliseconds(1_770_000_000_000L))
+
+        val viewModel = createViewModel(prefsRepo, profileRepo, keyStore, fixedClock)
+
+        viewModel.onIntent(OnboardingIntent.NextStep) // GOAL
+        viewModel.onIntent(OnboardingIntent.SelectGoal(NutritionGoalType.BODY_RECOMP))
+        viewModel.onIntent(OnboardingIntent.NextStep) // GENDER
+        viewModel.onIntent(OnboardingIntent.SelectSex(BiologicalSex.MALE))
+        viewModel.onIntent(OnboardingIntent.NextStep) // AGE
+        viewModel.onIntent(OnboardingIntent.UpdateAge(30))
+        viewModel.onIntent(OnboardingIntent.NextStep) // HEIGHT
+        viewModel.onIntent(OnboardingIntent.UpdateHeight(180))
+        viewModel.onIntent(OnboardingIntent.NextStep) // WEIGHT
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(80.0))
+        viewModel.onIntent(OnboardingIntent.NextStep) // ACTIVITY
+        viewModel.onIntent(OnboardingIntent.SelectActivityLevel(ActivityLevel.MODERATELY_ACTIVE))
+        viewModel.onIntent(OnboardingIntent.NextStep) // PLAN_SUMMARY
+
+        val plan = viewModel.state.value.calculatedPlan
+        assertNotNull(plan)
+        assertEquals(2621, plan.caloriesKcal)
+        assertEquals(160, plan.proteinG)
+        assertEquals(82, plan.fatG)
+        assertEquals(311, plan.carbsG)
+
+        viewModel.onIntent(OnboardingIntent.NextStep) // API_KEY
+        viewModel.onIntent(OnboardingIntent.UpdateApiKey("AIzaLine1\nLine2\r\nKey"))
+        assertEquals("AIzaLine1Line2Key", viewModel.state.value.apiKeyInput)
+
+        viewModel.onIntent(OnboardingIntent.CompleteWithApiKey)
+        advanceUntilIdle()
+
+        assertEquals(OnboardingEffect.OnboardingCompleted, viewModel.effects.first())
+        assertEquals(NutritionGoalType.BODY_RECOMP, profileRepo.savedProfile?.goalType)
+        assertEquals(2621, profileRepo.savedGoals?.caloriesKcal)
+        assertEquals(160, profileRepo.savedGoals?.proteinG)
+        assertEquals("AIzaLine1Line2Key", keyStore.getString(SecureKeyStore.GEMINI_API_KEY))
+        assertTrue(prefsRepo.current.isOnboardingCompleted)
+    }
+
     private fun createViewModel(
         prefsRepo: FakeAppPreferencesRepository,
         profileRepo: FakeProfileRepository,

@@ -37,10 +37,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -72,8 +72,18 @@ import com.mgdevlab.opennutrilens.resources.onboarding_picker_increase
 import com.mgdevlab.opennutrilens.resources.onboarding_picker_tap_to_type
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
+
+private const val RULER_PRE_JUMP_THRESHOLD = 30
+private const val RULER_PRE_JUMP_OFFSET = 15
+
+private data class RulerScrollSnapshot(
+    val centerIndex: Int,
+    val isScrolling: Boolean,
+    val isDragged: Boolean,
+    val programmaticTarget: Int?,
+)
 
 /**
  * 3-in-1 hybrid numeric input pairing a horizontal snap-scrolling tick ruler with a tappable
@@ -123,7 +133,7 @@ fun TactileRulerPicker(
 
     var isEditing by remember { mutableStateOf(false) }
     var hasGainedFocus by remember { mutableStateOf(false) }
-    var textFieldValue by remember(formattedValue) {
+    var textFieldValue by remember {
         mutableStateOf(
             TextFieldValue(
                 text = formattedValue,
@@ -133,18 +143,39 @@ fun TactileRulerPicker(
     }
     val focusRequester = remember { FocusRequester() }
 
-    fun commitDirectInput() {
+    LaunchedEffect(formattedValue, isEditing) {
+        if (!isEditing) {
+            textFieldValue = TextFieldValue(
+                text = formattedValue,
+                selection = TextRange(formattedValue.length),
+            )
+        }
+    }
+
+    fun parseDraftOrCurrent(): Double {
         val normalizedInput = textFieldValue.text.trim().replace(',', '.')
         val parsed = normalizedInput.toDoubleOrNull()?.takeIf { it.isFinite() }
-        if (parsed != null) {
-            val committed = normalizeValue(parsed)
-            if (committed != value) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onValueChange(committed)
-            }
+        return if (parsed != null) normalizeValue(parsed) else value
+    }
+
+    fun commitDirectInput() {
+        val committed = parseDraftOrCurrent()
+        if (committed != value) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onValueChange(committed)
         }
         isEditing = false
         hasGainedFocus = false
+    }
+
+    val currentIsEditing by rememberUpdatedState(isEditing)
+    val currentCommitDirectInput by rememberUpdatedState(::commitDirectInput)
+    DisposableEffect(Unit) {
+        onDispose {
+            if (currentIsEditing) {
+                currentCommitDirectInput()
+            }
+        }
     }
 
     LaunchedEffect(isEditing) {
@@ -168,13 +199,19 @@ fun TactileRulerPicker(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.md, Alignment.CenterHorizontally),
         ) {
-            val canDecrease = value > minValue + (step * 0.25)
-            val canIncrease = value < maxValue - (step * 0.25)
+            val stepperBase = if (isEditing) parseDraftOrCurrent() else value
+            val canDecrease = stepperBase > minValue + (step * 0.25)
+            val canIncrease = stepperBase < maxValue - (step * 0.25)
 
             FilledTonalIconButton(
                 onClick = {
-                    if (isEditing) commitDirectInput()
-                    val next = normalizeValue(value - step)
+                    val base = if (isEditing) parseDraftOrCurrent() else value
+                    if (isEditing) {
+                        isEditing = false
+                        hasGainedFocus = false
+                        focusManager.clearFocus()
+                    }
+                    val next = normalizeValue(base - step)
                     if (next != value) {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onValueChange(next)
@@ -233,7 +270,24 @@ fun TactileRulerPicker(
                                 value = textFieldValue,
                                 onValueChange = { updated ->
                                     val filtered = filterNumericInput(updated.text, allowDecimals)
-                                    textFieldValue = updated.copy(text = filtered)
+                                    textFieldValue = updated.copy(
+                                        text = filtered,
+                                        selection = TextRange(
+                                            start = updated.selection.start.coerceIn(0, filtered.length),
+                                            end = updated.selection.end.coerceIn(0, filtered.length),
+                                        ),
+                                    )
+                                    val parsed = filtered
+                                        .trim()
+                                        .replace(',', '.')
+                                        .toDoubleOrNull()
+                                        ?.takeIf { it.isFinite() }
+                                    if (parsed != null && parsed in minValue..maxValue) {
+                                        val liveValue = normalizeValue(parsed)
+                                        if (liveValue != value) {
+                                            onValueChange(liveValue)
+                                        }
+                                    }
                                 },
                                 singleLine = true,
                                 textStyle = numberStyle,
@@ -286,11 +340,11 @@ fun TactileRulerPicker(
                             imageVector = Icons.Rounded.Edit,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(12.dp),
+                            modifier = Modifier.size(14.dp),
                         )
                         Text(
                             text = stringResource(Res.string.onboarding_picker_tap_to_type),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -299,8 +353,13 @@ fun TactileRulerPicker(
 
             FilledTonalIconButton(
                 onClick = {
-                    if (isEditing) commitDirectInput()
-                    val next = normalizeValue(value + step)
+                    val base = if (isEditing) parseDraftOrCurrent() else value
+                    if (isEditing) {
+                        isEditing = false
+                        hasGainedFocus = false
+                        focusManager.clearFocus()
+                    }
+                    val next = normalizeValue(base + step)
                     if (next != value) {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onValueChange(next)
@@ -327,8 +386,7 @@ fun TactileRulerPicker(
             snapPosition = SnapPosition.Center,
         )
         val isDragged by listState.interactionSource.collectIsDraggedAsState()
-        var isProgrammaticScroll by remember { mutableStateOf(false) }
-        var lastReportedIndex by remember { mutableIntStateOf(initialIndex) }
+        var activeProgrammaticTarget by remember { mutableStateOf<Int?>(null) }
         val currentValue by rememberUpdatedState(value)
         val currentOnValueChange by rememberUpdatedState(onValueChange)
 
@@ -337,19 +395,19 @@ fun TactileRulerPicker(
                 val layoutInfo = listState.layoutInfo
                 val visibleItems = layoutInfo.visibleItemsInfo
                 if (visibleItems.isEmpty()) {
-                    lastReportedIndex
+                    initialIndex
                 } else {
                     val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
                     visibleItems.minByOrNull { item ->
                         abs((item.offset + item.size / 2) - viewportCenter)
-                    }?.index ?: lastReportedIndex
+                    }?.index ?: initialIndex
                 }
             }
         }
 
         LaunchedEffect(isDragged) {
             if (isDragged) {
-                isProgrammaticScroll = false
+                activeProgrammaticTarget = null
                 if (isEditing) {
                     commitDirectInput()
                     focusManager.clearFocus()
@@ -358,11 +416,18 @@ fun TactileRulerPicker(
         }
 
         LaunchedEffect(listState) {
-            snapshotFlow { Triple(centerIndex, listState.isScrollInProgress, isDragged) }
-                .collect { (index, scrolling, dragged) ->
-                    if (!isProgrammaticScroll && (scrolling || dragged) && index != lastReportedIndex) {
-                        lastReportedIndex = index
-                        val updatedValue = valueAtIndex(index)
+            snapshotFlow {
+                RulerScrollSnapshot(
+                    centerIndex = centerIndex,
+                    isScrolling = listState.isScrollInProgress,
+                    isDragged = isDragged,
+                    programmaticTarget = activeProgrammaticTarget,
+                )
+            }
+                .distinctUntilChanged()
+                .collect { snap ->
+                    if (snap.programmaticTarget == null && (snap.isScrolling || snap.isDragged)) {
+                        val updatedValue = valueAtIndex(snap.centerIndex)
                         if (updatedValue != currentValue) {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             currentOnValueChange(updatedValue)
@@ -373,21 +438,29 @@ fun TactileRulerPicker(
 
         val targetIndex = indexForValue(value)
         LaunchedEffect(targetIndex) {
-            if ((!listState.isScrollInProgress || isProgrammaticScroll) && !isDragged && targetIndex != centerIndex) {
-                isProgrammaticScroll = true
-                lastReportedIndex = targetIndex
-                try {
-                    listState.animateScrollToItem(targetIndex)
-                    lastReportedIndex = centerIndex
-                    isProgrammaticScroll = false
-                } catch (cancellation: CancellationException) {
-                    if (isDragged || !listState.isScrollInProgress) {
-                        isProgrammaticScroll = false
+            if (!isDragged && (!listState.isScrollInProgress || activeProgrammaticTarget != null)) {
+                val needsMove = targetIndex != centerIndex ||
+                    listState.firstVisibleItemIndex != targetIndex ||
+                    listState.firstVisibleItemScrollOffset != 0
+                if (needsMove) {
+                    activeProgrammaticTarget = targetIndex
+                    try {
+                        if (abs(targetIndex - centerIndex) > RULER_PRE_JUMP_THRESHOLD) {
+                            val preJump = if (targetIndex > centerIndex) {
+                                targetIndex - RULER_PRE_JUMP_OFFSET
+                            } else {
+                                targetIndex + RULER_PRE_JUMP_OFFSET
+                            }.coerceIn(0, totalSteps)
+                            listState.scrollToItem(index = preJump, scrollOffset = 0)
+                        }
+                        listState.animateScrollToItem(index = targetIndex, scrollOffset = 0)
+                        listState.scrollToItem(index = targetIndex, scrollOffset = 0)
+                    } finally {
+                        if (activeProgrammaticTarget == targetIndex) {
+                            activeProgrammaticTarget = null
+                        }
                     }
-                    throw cancellation
                 }
-            } else if (!listState.isScrollInProgress) {
-                lastReportedIndex = targetIndex
             }
         }
 

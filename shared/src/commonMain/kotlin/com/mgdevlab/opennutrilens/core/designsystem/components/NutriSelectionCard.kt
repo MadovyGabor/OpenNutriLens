@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
@@ -43,6 +44,7 @@ fun NutriSelectionCard(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     badge: String? = null,
+    supportingBadge: String? = null,
     leadingIcon: ImageVector? = null,
     compact: Boolean = false,
     enabled: Boolean = true,
@@ -146,28 +148,11 @@ fun NutriSelectionCard(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     if (badge != null) {
-                        Surface(
-                            shape = MaterialTheme.shapes.extraSmall,
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
-                            },
-                        ) {
-                            Text(
-                                text = badge,
-                                style = MaterialTheme.typography.labelMedium.withTabularFigures(),
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.padding(
-                                    horizontal = spacing.sm,
-                                    vertical = 2.dp,
-                                ),
-                            )
-                        }
+                        SelectionBadgePill(
+                            text = badge,
+                            selected = selected,
+                            verticalPadding = 2.dp,
+                        )
                     }
                 }
 
@@ -176,6 +161,15 @@ fun NutriSelectionCard(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = subtitleColor,
+                    )
+                }
+
+                if (supportingBadge != null) {
+                    SelectionBadgePill(
+                        text = supportingBadge,
+                        selected = selected,
+                        verticalPadding = spacing.xs,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
                 }
             }
@@ -199,5 +193,38 @@ fun NutriSelectionCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SelectionBadgePill(
+    text: String,
+    selected: Boolean,
+    verticalPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraSmall,
+        color = if (selected) {
+            MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        },
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium.withTabularFigures(),
+            color = if (selected) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.padding(
+                horizontal = spacing.sm,
+                vertical = verticalPadding,
+            ),
+        )
     }
 }

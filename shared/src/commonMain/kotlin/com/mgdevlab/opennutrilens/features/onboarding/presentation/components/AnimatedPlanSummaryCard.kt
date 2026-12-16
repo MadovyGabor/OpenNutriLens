@@ -41,13 +41,24 @@ import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriHeroCard
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
 import com.mgdevlab.opennutrilens.features.onboarding.domain.NutritionPlan
+import com.mgdevlab.opennutrilens.features.profile.domain.NutritionGoalType
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.macro_carbs
 import com.mgdevlab.opennutrilens.resources.macro_fat
 import com.mgdevlab.opennutrilens.resources.macro_protein
+import com.mgdevlab.opennutrilens.resources.onboarding_goal_gain_title
+import com.mgdevlab.opennutrilens.resources.onboarding_goal_lose_title
+import com.mgdevlab.opennutrilens.resources.onboarding_goal_maintain_title
+import com.mgdevlab.opennutrilens.resources.onboarding_goal_recomp_title
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_bmr_tdee
+import com.mgdevlab.opennutrilens.resources.onboarding_plan_calculation_note
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_daily_target
+import com.mgdevlab.opennutrilens.resources.onboarding_plan_goal_context_gain
+import com.mgdevlab.opennutrilens.resources.onboarding_plan_goal_context_lose
+import com.mgdevlab.opennutrilens.resources.onboarding_plan_goal_context_maintain
+import com.mgdevlab.opennutrilens.resources.onboarding_plan_goal_context_recomp
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_macro_grams_percent
+import com.mgdevlab.opennutrilens.resources.onboarding_plan_macro_split_heading
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_water_goal
 import com.mgdevlab.opennutrilens.resources.unit_grams
 import com.mgdevlab.opennutrilens.resources.unit_kcal
@@ -58,19 +69,20 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Animated visualization of the user's personalized daily nutrition targets featuring a
+ * Animated visualization of the user's personalized daily nutrition targets featuring a goal badge,
  * Terracotta calorie ring, animated P/C/F macro share bars, a Sage hydration pill, and BMR/TDEE context.
  */
 @Composable
 fun AnimatedPlanSummaryCard(
     plan: NutritionPlan,
+    goalType: NutritionGoalType,
     modifier: Modifier = Modifier,
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val macroColors = OpenNutriLensTheme.macroColors
     val progress = remember { Animatable(0f) }
 
-    LaunchedEffect(plan) {
+    LaunchedEffect(plan, goalType) {
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
@@ -81,6 +93,9 @@ fun AnimatedPlanSummaryCard(
     val kcalUnit = stringResource(Res.string.unit_kcal)
     val gramsUnit = stringResource(Res.string.unit_grams)
     val mlUnit = stringResource(Res.string.unit_ml)
+
+    val goalTitle = goalTitleFor(goalType)
+    val goalContextText = goalContextTextFor(goalType)
 
     val proteinCal = plan.proteinG * 4
     val carbsCal = plan.carbsG * 4
@@ -100,6 +115,18 @@ fun AnimatedPlanSummaryCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(spacing.lg),
         ) {
+            Surface(
+                shape = MaterialTheme.shapes.extraSmall,
+                color = MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Text(
+                    text = goalContextText,
+                    style = MaterialTheme.typography.labelMedium.withTabularFigures(),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs),
+                )
+            }
+
             // Circular Terracotta calorie ring
             Box(
                 modifier = Modifier.size(188.dp),
@@ -156,6 +183,11 @@ fun AnimatedPlanSummaryCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
+                Text(
+                    text = stringResource(Res.string.onboarding_plan_macro_split_heading),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 MacroBarRow(
                     label = stringResource(Res.string.macro_protein),
                     grams = plan.proteinG,
@@ -225,18 +257,46 @@ fun AnimatedPlanSummaryCard(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            Text(
-                text = stringResource(
-                    Res.string.onboarding_plan_bmr_tdee,
-                    plan.bmrKcal,
-                    plan.tdeeKcal,
-                ),
-                style = MaterialTheme.typography.bodySmall.withTabularFigures(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                Text(
+                    text = stringResource(
+                        Res.string.onboarding_plan_bmr_tdee,
+                        plan.bmrKcal,
+                        plan.tdeeKcal,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(Res.string.onboarding_plan_calculation_note, goalTitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun goalTitleFor(goalType: NutritionGoalType): String = when (goalType) {
+    NutritionGoalType.LOSE_WEIGHT -> stringResource(Res.string.onboarding_goal_lose_title)
+    NutritionGoalType.BODY_RECOMP -> stringResource(Res.string.onboarding_goal_recomp_title)
+    NutritionGoalType.MAINTAIN -> stringResource(Res.string.onboarding_goal_maintain_title)
+    NutritionGoalType.GAIN_MUSCLE -> stringResource(Res.string.onboarding_goal_gain_title)
+}
+
+@Composable
+private fun goalContextTextFor(goalType: NutritionGoalType): String = when (goalType) {
+    NutritionGoalType.LOSE_WEIGHT -> stringResource(Res.string.onboarding_plan_goal_context_lose)
+    NutritionGoalType.BODY_RECOMP -> stringResource(Res.string.onboarding_plan_goal_context_recomp)
+    NutritionGoalType.MAINTAIN -> stringResource(Res.string.onboarding_plan_goal_context_maintain)
+    NutritionGoalType.GAIN_MUSCLE -> stringResource(Res.string.onboarding_plan_goal_context_gain)
 }
 
 @Composable
