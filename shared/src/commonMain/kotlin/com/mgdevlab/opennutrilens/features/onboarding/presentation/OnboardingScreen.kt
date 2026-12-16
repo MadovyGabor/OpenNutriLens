@@ -155,7 +155,6 @@ import com.mgdevlab.opennutrilens.resources.onboarding_goal_title
 import com.mgdevlab.opennutrilens.resources.onboarding_height_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_height_title
 import com.mgdevlab.opennutrilens.resources.onboarding_open_ai_studio
-import com.mgdevlab.opennutrilens.resources.onboarding_plan_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_title
 import com.mgdevlab.opennutrilens.resources.onboarding_sex_female
 import com.mgdevlab.opennutrilens.resources.onboarding_sex_male
@@ -273,12 +272,12 @@ fun OnboardingScreen(
         ) { step ->
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val isWelcomeStep = step == OnboardingStep.WELCOME
-                val isFocusedInputStep = step in setOf(
-                    OnboardingStep.GENDER,
+                val isPickerStep = step in setOf(
                     OnboardingStep.AGE,
                     OnboardingStep.HEIGHT,
                     OnboardingStep.WEIGHT,
                 )
+                val isGenderStep = step == OnboardingStep.GENDER
 
                 Column(
                     modifier = Modifier
@@ -297,10 +296,10 @@ fun OnboardingScreen(
                         Alignment.Start
                     },
                 ) {
-                    if (!isWelcomeStep) {
+                    if (!isWelcomeStep && !isPickerStep) {
                         Spacer(
                             modifier = Modifier.height(
-                                if (isFocusedInputStep) spacing.xl else spacing.xs,
+                                if (isGenderStep) spacing.xl else spacing.xs,
                             ),
                         )
                         Column(
@@ -311,6 +310,12 @@ fun OnboardingScreen(
                                 text = stepTitleFor(step),
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = MaterialTheme.colorScheme.onBackground,
+                                textAlign = if (step == OnboardingStep.PLAN_SUMMARY) {
+                                    TextAlign.Center
+                                } else {
+                                    TextAlign.Start
+                                },
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             stepSubtitleFor(step)?.let { subtitle ->
                                 Text(
@@ -322,9 +327,19 @@ fun OnboardingScreen(
                         }
                         Spacer(
                             modifier = Modifier.height(
-                                if (isFocusedInputStep) spacing.xl else spacing.lg,
+                                if (isGenderStep) spacing.xl else spacing.lg,
                             ),
                         )
+                    } else if (isPickerStep) {
+                        Spacer(modifier = Modifier.height(spacing.xxl))
+                        Text(
+                            text = stepTitleFor(step),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(spacing.xl))
                     }
 
                     when (step) {
@@ -386,6 +401,9 @@ fun OnboardingScreen(
                                 AnimatedPlanSummaryCard(
                                     plan = plan,
                                     goalType = state.selectedGoalType,
+                                    showCreatineToggle = state.supportsCreatineToggle,
+                                    isTakingCreatine = state.isTakingCreatine,
+                                    onToggleCreatine = { onIntent(OnboardingIntent.ToggleCreatine) },
                                 )
                             }
                         }
@@ -395,6 +413,20 @@ fun OnboardingScreen(
                             onIntent = onIntent,
                         )
                     }
+
+                    if (isPickerStep) {
+                        stepSubtitleFor(step)?.let { subtitle ->
+                            Spacer(modifier = Modifier.height(spacing.lg))
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Start,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(spacing.md))
                 }
             }
@@ -763,6 +795,7 @@ private fun ActivityStep(
                 title = option.title,
                 subtitle = option.subtitle,
                 supportingBadge = option.stepsBadge,
+                supportingBadgeIcon = Icons.AutoMirrored.Rounded.DirectionsWalk,
                 leadingIcon = option.icon,
                 selected = selectedActivityLevel == option.level,
                 onClick = { onSelectActivity(option.level) },
@@ -948,7 +981,7 @@ private fun stepSubtitleFor(step: OnboardingStep): String? = when (step) {
     OnboardingStep.HEIGHT -> stringResource(Res.string.onboarding_height_subtitle)
     OnboardingStep.WEIGHT -> stringResource(Res.string.onboarding_weight_subtitle)
     OnboardingStep.ACTIVITY -> stringResource(Res.string.onboarding_activity_subtitle)
-    OnboardingStep.PLAN_SUMMARY -> stringResource(Res.string.onboarding_plan_subtitle)
+    OnboardingStep.PLAN_SUMMARY -> null
     OnboardingStep.API_KEY -> stringResource(Res.string.onboarding_api_subtitle)
 }
 

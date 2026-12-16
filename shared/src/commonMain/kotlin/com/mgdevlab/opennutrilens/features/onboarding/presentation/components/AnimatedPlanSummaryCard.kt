@@ -6,10 +6,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,8 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.WaterDrop
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +36,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,12 +53,7 @@ import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.macro_carbs
 import com.mgdevlab.opennutrilens.resources.macro_fat
 import com.mgdevlab.opennutrilens.resources.macro_protein
-import com.mgdevlab.opennutrilens.resources.onboarding_goal_gain_title
-import com.mgdevlab.opennutrilens.resources.onboarding_goal_lose_title
-import com.mgdevlab.opennutrilens.resources.onboarding_goal_maintain_title
-import com.mgdevlab.opennutrilens.resources.onboarding_goal_recomp_title
-import com.mgdevlab.opennutrilens.resources.onboarding_plan_bmr_tdee
-import com.mgdevlab.opennutrilens.resources.onboarding_plan_calculation_note
+import com.mgdevlab.opennutrilens.resources.onboarding_plan_creatine_toggle
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_daily_target
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_goal_context_gain
 import com.mgdevlab.opennutrilens.resources.onboarding_plan_goal_context_lose
@@ -77,12 +79,15 @@ fun AnimatedPlanSummaryCard(
     plan: NutritionPlan,
     goalType: NutritionGoalType,
     modifier: Modifier = Modifier,
+    showCreatineToggle: Boolean = false,
+    isTakingCreatine: Boolean = false,
+    onToggleCreatine: () -> Unit = {},
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val macroColors = OpenNutriLensTheme.macroColors
     val progress = remember { Animatable(0f) }
 
-    LaunchedEffect(plan, goalType) {
+    LaunchedEffect(plan.caloriesKcal, plan.proteinG, plan.carbsG, plan.fatG, goalType) {
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
@@ -94,7 +99,6 @@ fun AnimatedPlanSummaryCard(
     val gramsUnit = stringResource(Res.string.unit_grams)
     val mlUnit = stringResource(Res.string.unit_ml)
 
-    val goalTitle = goalTitleFor(goalType)
     val goalContextText = goalContextTextFor(goalType)
 
     val proteinCal = plan.proteinG * 4
@@ -255,28 +259,10 @@ fun AnimatedPlanSummaryCard(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                Text(
-                    text = stringResource(
-                        Res.string.onboarding_plan_bmr_tdee,
-                        plan.bmrKcal,
-                        plan.tdeeKcal,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(Res.string.onboarding_plan_calculation_note, goalTitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+            if (showCreatineToggle) {
+                CreatineTogglePill(
+                    checked = isTakingCreatine,
+                    onClick = onToggleCreatine,
                 )
             }
         }
@@ -284,11 +270,83 @@ fun AnimatedPlanSummaryCard(
 }
 
 @Composable
-private fun goalTitleFor(goalType: NutritionGoalType): String = when (goalType) {
-    NutritionGoalType.LOSE_WEIGHT -> stringResource(Res.string.onboarding_goal_lose_title)
-    NutritionGoalType.BODY_RECOMP -> stringResource(Res.string.onboarding_goal_recomp_title)
-    NutritionGoalType.MAINTAIN -> stringResource(Res.string.onboarding_goal_maintain_title)
-    NutritionGoalType.GAIN_MUSCLE -> stringResource(Res.string.onboarding_goal_gain_title)
+private fun CreatineTogglePill(
+    checked: Boolean,
+    onClick: () -> Unit,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+    val contentColor = if (checked) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        color = if (checked) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        border = BorderStroke(
+            width = if (checked) 2.dp else 1.dp,
+            color = if (checked) {
+                MaterialTheme.colorScheme.secondary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = spacing.touchTargetMin)
+            .semantics {
+                this.selected = checked
+                this.role = Role.Checkbox
+            },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.lg, vertical = spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Bolt,
+                contentDescription = null,
+                tint = if (checked) {
+                    MaterialTheme.colorScheme.secondary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(Res.string.onboarding_plan_creatine_toggle),
+                style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
+                color = contentColor,
+                modifier = Modifier.weight(1f),
+            )
+            if (checked) {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(20.dp),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .border(
+                            width = 1.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            shape = CircleShape,
+                        ),
+                )
+            }
+        }
+    }
 }
 
 @Composable
