@@ -49,9 +49,9 @@
   - [x] `core/platform/` `expect`/`actual` interfaces (`SecureKeyStore`, `SpeechRecognizerBridge`, `BarcodeScannerBridge`, `HealthConnectBridge`, `BackupFileBridge`)
   - [x] `AndroidManifest.xml` Auto Backup rules & Health Connect permissions/rationale setup
 
-- [ ] **1. Database & Domain Core** (Branch: `feat/database-schema`)
-  - [ ] SQLDelight `.sq` schema & queries (`user_profile`, `daily_goals`, `logged_meals` with `meal_slot` & stable UUID, `meal_items`, `saved_templates`, `cached_barcodes` with serving/package weights, `app_preferences`)
-  - [ ] Pure Kotlin `domain/` models and repository interfaces + unit tests (`sqlite-driver`)
+- [x] **1. Database & Domain Core** (Branch: `feat/database-schema`)
+  - [x] SQLDelight `.sq` schema & queries (`user_profile`, `daily_goals`, `logged_meals` with `meal_slot` & stable UUID, `meal_items`, `saved_templates`, `cached_barcodes` with serving/package weights, `app_preferences`)
+  - [x] Pure Kotlin `domain/` models and repository interfaces + unit tests (`sqlite-driver`)
 
 - [ ] **2. Onboarding** (Branch: `feat/onboarding`)
   - [ ] Full profile wizard (`onboarding_completed` flag): language selection (EN / HU / SK), body metrics & activity level (sex, age, height, weight, activity, goal) with automatic TDEE & macro calculator, plus optional Gemini API key setup ("Skip for now")

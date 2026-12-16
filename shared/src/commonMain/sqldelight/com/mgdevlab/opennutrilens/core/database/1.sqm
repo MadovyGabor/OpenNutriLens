@@ -1,0 +1,167 @@
+CREATE TABLE app_preferences (
+    id INTEGER NOT NULL PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    language_tag TEXT,
+    theme_mode TEXT NOT NULL DEFAULT 'SYSTEM',
+    ai_model_tier TEXT NOT NULL DEFAULT 'FAST',
+    onboarding_completed INTEGER NOT NULL DEFAULT 0,
+    health_connect_sync_enabled INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE user_profile (
+    id INTEGER NOT NULL PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    sex TEXT NOT NULL,
+    age_years INTEGER NOT NULL,
+    height_cm REAL NOT NULL,
+    weight_kg REAL NOT NULL,
+    activity_level TEXT NOT NULL,
+    goal_type TEXT NOT NULL,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE TABLE daily_goals (
+    effective_from_date TEXT NOT NULL PRIMARY KEY,
+    calories_kcal INTEGER NOT NULL,
+    protein_g INTEGER NOT NULL,
+    carbs_g INTEGER NOT NULL,
+    fat_g INTEGER NOT NULL,
+    water_goal_ml INTEGER,
+    is_custom_override INTEGER NOT NULL DEFAULT 0,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE TABLE logged_meals (
+    uuid TEXT NOT NULL PRIMARY KEY,
+    local_date TEXT NOT NULL,
+    meal_slot TEXT NOT NULL,
+    name TEXT NOT NULL,
+    source TEXT NOT NULL,
+    total_grams REAL NOT NULL DEFAULT 0.0,
+    total_calories_kcal REAL NOT NULL,
+    total_protein_g REAL NOT NULL,
+    total_carbs_g REAL NOT NULL,
+    total_fat_g REAL NOT NULL,
+    ai_confidence TEXT,
+    photo_uri TEXT,
+    health_connect_record_id TEXT,
+    external_source_app TEXT,
+    is_read_only INTEGER NOT NULL DEFAULT 0,
+    logged_at_epoch_ms INTEGER NOT NULL,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE INDEX idx_logged_meals_date_slot
+ON logged_meals (local_date, meal_slot, logged_at_epoch_ms);
+
+CREATE INDEX idx_logged_meals_recent
+ON logged_meals (is_read_only, logged_at_epoch_ms DESC);
+
+CREATE INDEX idx_logged_meals_hc_record_id
+ON logged_meals (health_connect_record_id);
+
+CREATE TABLE meal_items (
+    uuid TEXT NOT NULL PRIMARY KEY,
+    meal_uuid TEXT NOT NULL REFERENCES logged_meals(uuid) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    grams REAL NOT NULL,
+    calories_kcal REAL NOT NULL,
+    protein_g REAL NOT NULL,
+    carbs_g REAL NOT NULL,
+    fat_g REAL NOT NULL,
+    is_hidden_fat INTEGER NOT NULL DEFAULT 0,
+    is_macro_overridden INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_meal_items_meal_uuid
+ON meal_items (meal_uuid, sort_order);
+
+CREATE TABLE saved_templates (
+    uuid TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    default_meal_slot TEXT NOT NULL,
+    total_grams REAL NOT NULL,
+    total_calories_kcal REAL NOT NULL,
+    total_protein_g REAL NOT NULL,
+    total_carbs_g REAL NOT NULL,
+    total_fat_g REAL NOT NULL,
+    created_at_epoch_ms INTEGER NOT NULL,
+    updated_at_epoch_ms INTEGER NOT NULL,
+    last_used_at_epoch_ms INTEGER
+);
+
+CREATE INDEX idx_saved_templates_sort
+ON saved_templates (last_used_at_epoch_ms DESC, updated_at_epoch_ms DESC);
+
+CREATE TABLE template_items (
+    uuid TEXT NOT NULL PRIMARY KEY,
+    template_uuid TEXT NOT NULL REFERENCES saved_templates(uuid) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    grams REAL NOT NULL,
+    calories_kcal REAL NOT NULL,
+    protein_g REAL NOT NULL,
+    carbs_g REAL NOT NULL,
+    fat_g REAL NOT NULL,
+    is_hidden_fat INTEGER NOT NULL DEFAULT 0,
+    is_macro_overridden INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_template_items_template_uuid
+ON template_items (template_uuid, sort_order);
+
+CREATE TABLE cached_barcodes (
+    barcode TEXT NOT NULL PRIMARY KEY,
+    product_name TEXT NOT NULL,
+    brand TEXT,
+    calories_per_100g REAL NOT NULL,
+    protein_per_100g REAL NOT NULL,
+    carbs_per_100g REAL NOT NULL,
+    fat_per_100g REAL NOT NULL,
+    serving_weight_g REAL,
+    package_weight_g REAL,
+    source TEXT NOT NULL,
+    is_user_override INTEGER NOT NULL DEFAULT 0,
+    cached_at_epoch_ms INTEGER NOT NULL,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE TABLE water_logs (
+    uuid TEXT NOT NULL PRIMARY KEY,
+    local_date TEXT NOT NULL,
+    amount_ml INTEGER NOT NULL,
+    health_connect_record_id TEXT,
+    external_source_app TEXT,
+    is_read_only INTEGER NOT NULL DEFAULT 0,
+    logged_at_epoch_ms INTEGER NOT NULL,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE INDEX idx_water_logs_date
+ON water_logs (local_date, logged_at_epoch_ms);
+
+CREATE INDEX idx_water_logs_hc_record_id
+ON water_logs (health_connect_record_id);
+
+INSERT OR REPLACE INTO app_preferences (
+    id,
+    language_tag,
+    theme_mode,
+    ai_model_tier,
+    onboarding_completed,
+    health_connect_sync_enabled
+)
+VALUES (
+    1,
+    (SELECT meta_value FROM app_metadata WHERE meta_key = 'language_tag'),
+    'SYSTEM',
+    'FAST',
+    CASE
+        WHEN LOWER(COALESCE((SELECT meta_value FROM app_metadata WHERE meta_key = 'onboarding_completed'), '0')) IN ('1', 'true')
+            THEN 1
+        ELSE 0
+    END,
+    0
+);
+
+DELETE FROM app_metadata
+WHERE meta_key IN ('language_tag', 'onboarding_completed');

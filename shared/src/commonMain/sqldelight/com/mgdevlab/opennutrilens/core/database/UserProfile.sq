@@ -1,0 +1,32 @@
+CREATE TABLE user_profile (
+    id INTEGER NOT NULL PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    sex TEXT NOT NULL,
+    age_years INTEGER NOT NULL,
+    height_cm REAL NOT NULL,
+    weight_kg REAL NOT NULL,
+    activity_level TEXT NOT NULL,
+    goal_type TEXT NOT NULL,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+selectProfile:
+SELECT *
+FROM user_profile
+WHERE id = 1;
+
+upsertProfile:
+INSERT OR REPLACE INTO user_profile (
+    id,
+    sex,
+    age_years,
+    height_cm,
+    weight_kg,
+    activity_level,
+    goal_type,
+    updated_at_epoch_ms
+)
+VALUES (1, ?, ?, ?, ?, ?, ?, ?);
+
+deleteProfile:
+DELETE FROM user_profile
+WHERE id = 1;

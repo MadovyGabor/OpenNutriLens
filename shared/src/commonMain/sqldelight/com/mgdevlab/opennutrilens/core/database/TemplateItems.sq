@@ -1,0 +1,47 @@
+CREATE TABLE template_items (
+    uuid TEXT NOT NULL PRIMARY KEY,
+    template_uuid TEXT NOT NULL REFERENCES saved_templates(uuid) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    grams REAL NOT NULL,
+    calories_kcal REAL NOT NULL,
+    protein_g REAL NOT NULL,
+    carbs_g REAL NOT NULL,
+    fat_g REAL NOT NULL,
+    is_hidden_fat INTEGER NOT NULL DEFAULT 0,
+    is_macro_overridden INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_template_items_template_uuid
+ON template_items (template_uuid, sort_order);
+
+selectByTemplateUuid:
+SELECT *
+FROM template_items
+WHERE template_uuid = ?
+ORDER BY sort_order ASC;
+
+selectAll:
+SELECT *
+FROM template_items
+ORDER BY sort_order ASC;
+
+insertItem:
+INSERT OR REPLACE INTO template_items (
+    uuid,
+    template_uuid,
+    name,
+    grams,
+    calories_kcal,
+    protein_g,
+    carbs_g,
+    fat_g,
+    is_hidden_fat,
+    is_macro_overridden,
+    sort_order
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteByTemplateUuid:
+DELETE FROM template_items
+WHERE template_uuid = ?;

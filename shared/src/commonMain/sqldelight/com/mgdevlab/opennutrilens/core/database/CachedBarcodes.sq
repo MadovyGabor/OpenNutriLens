@@ -1,0 +1,50 @@
+CREATE TABLE cached_barcodes (
+    barcode TEXT NOT NULL PRIMARY KEY,
+    product_name TEXT NOT NULL,
+    brand TEXT,
+    calories_per_100g REAL NOT NULL,
+    protein_per_100g REAL NOT NULL,
+    carbs_per_100g REAL NOT NULL,
+    fat_per_100g REAL NOT NULL,
+    serving_weight_g REAL,
+    package_weight_g REAL,
+    source TEXT NOT NULL,
+    is_user_override INTEGER NOT NULL DEFAULT 0,
+    cached_at_epoch_ms INTEGER NOT NULL,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+selectByBarcode:
+SELECT *
+FROM cached_barcodes
+WHERE barcode = ?;
+
+selectAll:
+SELECT *
+FROM cached_barcodes
+ORDER BY updated_at_epoch_ms DESC;
+
+upsertBarcode:
+INSERT OR REPLACE INTO cached_barcodes (
+    barcode,
+    product_name,
+    brand,
+    calories_per_100g,
+    protein_per_100g,
+    carbs_per_100g,
+    fat_per_100g,
+    serving_weight_g,
+    package_weight_g,
+    source,
+    is_user_override,
+    cached_at_epoch_ms,
+    updated_at_epoch_ms
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteByBarcode:
+DELETE FROM cached_barcodes
+WHERE barcode = ?;
+
+deleteAll:
+DELETE FROM cached_barcodes;

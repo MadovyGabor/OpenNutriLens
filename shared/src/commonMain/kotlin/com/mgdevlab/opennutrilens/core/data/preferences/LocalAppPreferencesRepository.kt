@@ -1,71 +1,95 @@
 package com.mgdevlab.opennutrilens.core.data.preferences
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToOneOrNull
+import com.mgdevlab.opennutrilens.core.database.App_preferences
 import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferences
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesError
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
+import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
- * SQLDelight-backed [AppPreferencesRepository] storing startup preferences in `app_metadata`.
+ * SQLDelight-backed [AppPreferencesRepository] storing preferences in `app_preferences`.
  */
 class LocalAppPreferencesRepository(
     private val database: OpenNutriLensDatabase,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AppPreferencesRepository {
 
-    private val preferencesState = MutableStateFlow<AppPreferences?>(null)
+    private val queries = database.appPreferencesQueries
 
-    override fun observePreferences(): Flow<AppPreferences> = flow {
-        val current = preferencesState.value ?: loadFromDatabase().also {
-            preferencesState.value = it
-        }
-        emit(current)
-        preferencesState.asStateFlow().collect { latest ->
-            if (latest != null) {
-                emit(latest)
-            }
-        }
-    }
+    override fun observePreferences(): Flow<AppPreferences> =
+        queries.selectPreferences()
+            .asFlow()
+            .mapToOneOrNull(ioDispatcher)
+            .map { row -> row?.toDomain() ?: AppPreferences() }
+            .distinctUntilChanged()
 
     override suspend fun setLanguageTag(
         languageTag: String?,
-    ): OperationResult<Unit, AppPreferencesError> = try {
-        if (languageTag == null) {
-            database.appMetadataQueries.deleteByKey(KEY_LANGUAGE_TAG)
-        } else {
-            database.appMetadataQueries.upsertValue(KEY_LANGUAGE_TAG, languageTag)
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateLanguageTag(languageTag)
+    }
+
+    override suspend fun setThemeMode(
+        themeMode: ThemeMode,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateThemeMode(themeMode.name)
+    }
+
+    override suspend fun setAiModelTier(
+        aiModelTier: AiModelTier,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateAiModelTier(aiModelTier.name)
+    }
+
+    override suspend fun setOnboardingCompleted(
+        completed: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateOnboardingCompleted(if (completed) 1L else 0L)
+    }
+
+    override suspend fun setHealthConnectSyncEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateHealthConnectSyncEnabled(if (enabled) 1L else 0L)
+    }
+
+    private suspend fun writePreference(
+        block: () -> Unit,
+    ): OperationResult<Unit, AppPreferencesError> = withContext(ioDispatcher) {
+        try {
+            queries.transaction {
+                queries.insertDefaultIfMissing()
+                block()
+            }
+            OperationResult.Success(Unit)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            OperationResult.Error(AppPreferencesError.WRITE_FAILED)
         }
-        val updated = (preferencesState.value ?: loadFromDatabase()).copy(languageTag = languageTag)
-        preferencesState.value = updated
-        OperationResult.Success(Unit)
-    } catch (cancellation: CancellationException) {
-        throw cancellation
-    } catch (_: Exception) {
-        OperationResult.Error(AppPreferencesError.WRITE_FAILED)
     }
 
-    private fun loadFromDatabase(): AppPreferences {
-        val languageTag = database.appMetadataQueries
-            .selectValueByKey(KEY_LANGUAGE_TAG)
-            .executeAsOneOrNull()
-        val onboardingCompleted = database.appMetadataQueries
-            .selectValueByKey(KEY_ONBOARDING_COMPLETED)
-            .executeAsOneOrNull()
-            ?.toBooleanStrictOrNull()
-            ?: false
-        return AppPreferences(
-            languageTag = languageTag,
-            isOnboardingCompleted = onboardingCompleted,
-        )
-    }
+    private fun App_preferences.toDomain(): AppPreferences = AppPreferences(
+        languageTag = language_tag,
+        themeMode = enumValueOrDefault(theme_mode, ThemeMode.SYSTEM),
+        aiModelTier = enumValueOrDefault(ai_model_tier, AiModelTier.FAST),
+        isOnboardingCompleted = onboarding_completed != 0L,
+        healthConnectSyncEnabled = health_connect_sync_enabled != 0L,
+    )
 
-    private companion object {
-        const val KEY_LANGUAGE_TAG = "language_tag"
-        const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
-    }
+    private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String, default: T): T =
+        enumValues<T>().firstOrNull { it.name == value } ?: default
 }

@@ -4,9 +4,11 @@ import com.mgdevlab.opennutrilens.core.domain.error.Error
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
 import com.mgdevlab.opennutrilens.core.domain.error.readOrNull
 import com.mgdevlab.opennutrilens.core.domain.error.retryReads
+import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferences
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesError
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
+import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.utils.UiText
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarAction
@@ -151,6 +153,34 @@ class CoreFoundationTest {
                 languageTag: String?,
             ): OperationResult<Unit, AppPreferencesError> {
                 prefsFlow.value = prefsFlow.value.copy(languageTag = languageTag)
+                return OperationResult.Success(Unit)
+            }
+
+            override suspend fun setThemeMode(
+                themeMode: ThemeMode,
+            ): OperationResult<Unit, AppPreferencesError> {
+                prefsFlow.value = prefsFlow.value.copy(themeMode = themeMode)
+                return OperationResult.Success(Unit)
+            }
+
+            override suspend fun setAiModelTier(
+                aiModelTier: AiModelTier,
+            ): OperationResult<Unit, AppPreferencesError> {
+                prefsFlow.value = prefsFlow.value.copy(aiModelTier = aiModelTier)
+                return OperationResult.Success(Unit)
+            }
+
+            override suspend fun setOnboardingCompleted(
+                completed: Boolean,
+            ): OperationResult<Unit, AppPreferencesError> {
+                prefsFlow.value = prefsFlow.value.copy(isOnboardingCompleted = completed)
+                return OperationResult.Success(Unit)
+            }
+
+            override suspend fun setHealthConnectSyncEnabled(
+                enabled: Boolean,
+            ): OperationResult<Unit, AppPreferencesError> {
+                prefsFlow.value = prefsFlow.value.copy(healthConnectSyncEnabled = enabled)
                 return OperationResult.Success(Unit)
             }
         }
