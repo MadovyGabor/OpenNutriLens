@@ -279,6 +279,7 @@ fun OnboardingScreen(
                     OnboardingStep.WEIGHT,
                 )
                 val isGenderStep = step == OnboardingStep.GENDER
+                val isCenteredStep = isPickerStep || isGenderStep
 
                 Column(
                     modifier = Modifier
@@ -286,10 +287,10 @@ fun OnboardingScreen(
                         .defaultMinSize(minHeight = maxHeight)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = spacing.lg, vertical = spacing.sm),
-                    verticalArrangement = if (isWelcomeStep) {
-                        Arrangement.spacedBy(spacing.lg, Alignment.CenterVertically)
-                    } else {
-                        Arrangement.Top
+                    verticalArrangement = when {
+                        isWelcomeStep -> Arrangement.spacedBy(spacing.lg, Alignment.CenterVertically)
+                        isCenteredStep -> Arrangement.Center
+                        else -> Arrangement.Top
                     },
                     horizontalAlignment = if (isWelcomeStep) {
                         Alignment.CenterHorizontally
@@ -297,8 +298,7 @@ fun OnboardingScreen(
                         Alignment.Start
                     },
                 ) {
-                    val isCenteredStep = isPickerStep || isGenderStep
-                    if (!isWelcomeStep && !isCenteredStep) {
+                        if (!isWelcomeStep && !isCenteredStep) {
                         Spacer(modifier = Modifier.height(spacing.xs))
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -325,7 +325,6 @@ fun OnboardingScreen(
                         }
                         Spacer(modifier = Modifier.height(spacing.lg))
                     } else if (isCenteredStep) {
-                        Spacer(modifier = Modifier.height(spacing.xxl + spacing.lg))
                         Text(
                             text = stepTitleFor(step),
                             style = MaterialTheme.typography.headlineMedium,

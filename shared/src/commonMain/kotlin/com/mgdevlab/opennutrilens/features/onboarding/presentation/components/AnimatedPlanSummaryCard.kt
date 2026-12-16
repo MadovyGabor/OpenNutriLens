@@ -267,26 +267,17 @@ fun AnimatedPlanSummaryCard(
                 )
             }
 
-            Surface(
+            Text(
+                text = stringResource(
+                    Res.string.onboarding_plan_bmr_tdee,
+                    plan.bmrKcal,
+                    plan.tdeeKcal,
+                ),
+                style = MaterialTheme.typography.bodySmall.withTabularFigures(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Text(
-                    text = stringResource(
-                        Res.string.onboarding_plan_bmr_tdee,
-                        plan.bmrKcal,
-                        plan.tdeeKcal,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.md, vertical = spacing.sm),
-                )
-            }
+            )
         }
     }
 }
