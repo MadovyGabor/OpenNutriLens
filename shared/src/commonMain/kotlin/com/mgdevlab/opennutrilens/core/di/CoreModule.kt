@@ -6,6 +6,10 @@ import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
+import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
+import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
+import com.mgdevlab.opennutrilens.features.meals.di.mealsModule
+import com.mgdevlab.opennutrilens.features.profile.di.profileModule
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
@@ -51,4 +55,8 @@ expect fun platformModule(): Module
 fun appModules(): List<Module> = listOf(
     coreModule,
     platformModule(),
+    profileModule,
+    mealsModule,
+    barcodeModule,
+    hydrationModule,
 )

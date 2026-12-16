@@ -1,0 +1,57 @@
+CREATE TABLE water_logs (
+    uuid TEXT NOT NULL PRIMARY KEY,
+    local_date TEXT NOT NULL,
+    amount_ml INTEGER NOT NULL,
+    health_connect_record_id TEXT,
+    external_source_app TEXT,
+    is_read_only INTEGER NOT NULL DEFAULT 0,
+    logged_at_epoch_ms INTEGER NOT NULL,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE INDEX idx_water_logs_date
+ON water_logs (local_date, logged_at_epoch_ms);
+
+CREATE INDEX idx_water_logs_hc_record_id
+ON water_logs (health_connect_record_id);
+
+selectByDate:
+SELECT *
+FROM water_logs
+WHERE local_date = ?
+ORDER BY logged_at_epoch_ms ASC;
+
+selectByUuid:
+SELECT *
+FROM water_logs
+WHERE uuid = ?;
+
+selectByHealthConnectRecordId:
+SELECT *
+FROM water_logs
+WHERE health_connect_record_id = ?;
+
+selectAll:
+SELECT *
+FROM water_logs
+ORDER BY logged_at_epoch_ms DESC;
+
+upsertWaterLog:
+INSERT OR REPLACE INTO water_logs (
+    uuid,
+    local_date,
+    amount_ml,
+    health_connect_record_id,
+    external_source_app,
+    is_read_only,
+    logged_at_epoch_ms,
+    updated_at_epoch_ms
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteByUuid:
+DELETE FROM water_logs
+WHERE uuid = ?;
+
+deleteAll:
+DELETE FROM water_logs;

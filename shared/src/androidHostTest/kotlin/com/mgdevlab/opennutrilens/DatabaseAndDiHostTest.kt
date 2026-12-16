@@ -6,12 +6,23 @@ import com.mgdevlab.opennutrilens.core.database.DatabaseDriverFactory
 import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
 import com.mgdevlab.opennutrilens.core.di.coreModule
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
+import com.mgdevlab.opennutrilens.core.platform.MealPhotoStorage
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
+import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
+import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
+import com.mgdevlab.opennutrilens.features.hydration.domain.WaterRepository
+import com.mgdevlab.opennutrilens.features.meals.di.mealsModule
+import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
+import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
+import com.mgdevlab.opennutrilens.features.profile.di.profileModule
+import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import io.ktor.client.HttpClient
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import java.util.Properties
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,31 +54,56 @@ class DatabaseAndDiHostTest {
     }
 
     @Test
-    fun koinCoreModuleResolvesDatabaseAndHttpClient() {
+    fun koinCoreModuleResolvesDatabaseAndFeatureRepositories() {
         val testDriverModule = module {
             single<DatabaseDriverFactory> {
                 object : DatabaseDriverFactory {
                     override fun createDriver(): SqlDriver =
-                        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { driver ->
+                        JdbcSqliteDriver(
+                            url = JdbcSqliteDriver.IN_MEMORY,
+                            properties = Properties().apply { put("foreign_keys", "true") },
+                        ).also { driver ->
                             OpenNutriLensDatabase.Schema.create(driver)
                         }
+                }
+            }
+            single<MealPhotoStorage> {
+                object : MealPhotoStorage {
+                    override suspend fun deleteIfExists(relativePath: String) = Unit
                 }
             }
         }
 
         val koinApp = startKoin {
-            modules(coreModule, testDriverModule)
+            modules(
+                coreModule,
+                testDriverModule,
+                profileModule,
+                mealsModule,
+                barcodeModule,
+                hydrationModule,
+            )
         }
 
         val database = koinApp.koin.get<OpenNutriLensDatabase>()
         val httpClient = koinApp.koin.get<HttpClient>()
         val snackbarController = koinApp.koin.get<SnackbarController>()
         val prefsRepository = koinApp.koin.get<AppPreferencesRepository>()
+        val profileRepository = koinApp.koin.get<ProfileRepository>()
+        val mealRepository = koinApp.koin.get<MealRepository>()
+        val templateRepository = koinApp.koin.get<TemplateRepository>()
+        val barcodeCacheRepository = koinApp.koin.get<BarcodeCacheRepository>()
+        val waterRepository = koinApp.koin.get<WaterRepository>()
         val appViewModel = koinApp.koin.get<AppViewModel>()
         assertNotNull(database)
         assertNotNull(httpClient)
         assertNotNull(snackbarController)
         assertNotNull(prefsRepository)
+        assertNotNull(profileRepository)
+        assertNotNull(mealRepository)
+        assertNotNull(templateRepository)
+        assertNotNull(barcodeCacheRepository)
+        assertNotNull(waterRepository)
         assertNotNull(appViewModel)
         httpClient.close()
     }

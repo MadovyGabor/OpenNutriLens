@@ -5,11 +5,13 @@ import com.mgdevlab.opennutrilens.core.database.DatabaseDriverFactory
 import com.mgdevlab.opennutrilens.core.platform.AndroidBackupFileBridge
 import com.mgdevlab.opennutrilens.core.platform.AndroidBarcodeScannerBridge
 import com.mgdevlab.opennutrilens.core.platform.AndroidHealthConnectBridge
+import com.mgdevlab.opennutrilens.core.platform.AndroidMealPhotoStorage
 import com.mgdevlab.opennutrilens.core.platform.AndroidSecureKeyStore
 import com.mgdevlab.opennutrilens.core.platform.AndroidSpeechRecognizerBridge
 import com.mgdevlab.opennutrilens.core.platform.BackupFileBridge
 import com.mgdevlab.opennutrilens.core.platform.BarcodeScannerBridge
 import com.mgdevlab.opennutrilens.core.platform.HealthConnectBridge
+import com.mgdevlab.opennutrilens.core.platform.MealPhotoStorage
 import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
 import com.mgdevlab.opennutrilens.core.platform.SpeechRecognizerBridge
 import org.koin.android.ext.koin.androidContext
@@ -23,4 +25,5 @@ actual fun platformModule(): Module = module {
     single<BarcodeScannerBridge> { AndroidBarcodeScannerBridge(androidContext()) }
     single<HealthConnectBridge> { AndroidHealthConnectBridge(androidContext()) }
     single<BackupFileBridge> { AndroidBackupFileBridge(androidContext()) }
+    single<MealPhotoStorage> { AndroidMealPhotoStorage(androidContext()) }
 }

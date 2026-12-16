@@ -1,0 +1,149 @@
+package com.mgdevlab.opennutrilens.features.barcode.data
+
+import com.mgdevlab.opennutrilens.core.database.Cached_barcodes
+import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
+import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheError
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeSource
+import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
+
+/**
+ * SQLDelight-backed [BarcodeCacheRepository] storing products in `cached_barcodes` and
+ * protecting user overrides from silent background overwrites.
+ */
+class LocalBarcodeCacheRepository(
+    private val database: OpenNutriLensDatabase,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : BarcodeCacheRepository {
+
+    private val queries = database.cachedBarcodesQueries
+
+    override suspend fun getByBarcode(
+        barcode: String,
+    ): OperationResult<CachedProduct?, BarcodeCacheError> = runRead {
+        queries.selectByBarcode(barcode).executeAsOneOrNull()?.toDomain()
+    }
+
+    override suspend fun getAll(): OperationResult<List<CachedProduct>, BarcodeCacheError> = runRead {
+        queries.selectAll().executeAsList().map { it.toDomain() }
+    }
+
+    override suspend fun save(
+        product: CachedProduct,
+        forceOverwrite: Boolean,
+    ): OperationResult<Boolean, BarcodeCacheError> {
+        if (!isValidProduct(product)) {
+            return OperationResult.Error(BarcodeCacheError.INVALID_INPUT)
+        }
+        return withContext(ioDispatcher) {
+            try {
+                val saved = database.transactionWithResult {
+                    val existing = queries.selectByBarcode(product.barcode).executeAsOneOrNull()
+                    if (
+                        existing != null &&
+                        existing.is_user_override != 0L &&
+                        !product.isUserOverride &&
+                        !forceOverwrite
+                    ) {
+                        false
+                    } else {
+                        queries.upsertBarcode(
+                            barcode = product.barcode,
+                            product_name = product.productName,
+                            brand = product.brand,
+                            calories_per_100g = product.caloriesPer100g,
+                            protein_per_100g = product.proteinPer100g,
+                            carbs_per_100g = product.carbsPer100g,
+                            fat_per_100g = product.fatPer100g,
+                            serving_weight_g = product.servingWeightG,
+                            package_weight_g = product.packageWeightG,
+                            source = product.source.name,
+                            is_user_override = if (product.isUserOverride) 1L else 0L,
+                            cached_at_epoch_ms = product.cachedAtEpochMs,
+                            updated_at_epoch_ms = product.updatedAtEpochMs,
+                        )
+                        true
+                    }
+                }
+                OperationResult.Success(saved)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                OperationResult.Error(BarcodeCacheError.WRITE_FAILED)
+            }
+        }
+    }
+
+    override suspend fun deleteByBarcode(barcode: String): OperationResult<Unit, BarcodeCacheError> =
+        runWrite {
+            queries.deleteByBarcode(barcode)
+        }
+
+    override suspend fun clearAll(): OperationResult<Unit, BarcodeCacheError> =
+        runWrite {
+            queries.deleteAll()
+        }
+
+    private fun isValidProduct(product: CachedProduct): Boolean {
+        if (product.barcode.isBlank() || product.productName.isBlank()) return false
+        if (
+            product.caloriesPer100g < 0.0 ||
+            product.proteinPer100g < 0.0 ||
+            product.carbsPer100g < 0.0 ||
+            product.fatPer100g < 0.0
+        ) {
+            return false
+        }
+        val serving = product.servingWeightG
+        val pkg = product.packageWeightG
+        return (serving == null || serving > 0.0) && (pkg == null || pkg > 0.0)
+    }
+
+    private suspend fun <T> runRead(block: () -> T): OperationResult<T, BarcodeCacheError> =
+        withContext(ioDispatcher) {
+            try {
+                OperationResult.Success(block())
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                OperationResult.Error(BarcodeCacheError.READ_FAILED)
+            }
+        }
+
+    private suspend fun runWrite(block: () -> Unit): OperationResult<Unit, BarcodeCacheError> =
+        withContext(ioDispatcher) {
+            try {
+                block()
+                OperationResult.Success(Unit)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                OperationResult.Error(BarcodeCacheError.WRITE_FAILED)
+            }
+        }
+
+    private fun Cached_barcodes.toDomain(): CachedProduct = CachedProduct(
+        barcode = barcode,
+        productName = product_name,
+        brand = brand,
+        caloriesPer100g = calories_per_100g,
+        proteinPer100g = protein_per_100g,
+        carbsPer100g = carbs_per_100g,
+        fatPer100g = fat_per_100g,
+        servingWeightG = serving_weight_g,
+        packageWeightG = package_weight_g,
+        source = enumValueOrDefault(source, BarcodeSource.OPEN_FOOD_FACTS),
+        isUserOverride = is_user_override != 0L,
+        cachedAtEpochMs = cached_at_epoch_ms,
+        updatedAtEpochMs = updated_at_epoch_ms,
+    )
+
+    private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String, default: T): T =
+        enumValues<T>().firstOrNull { it.name == value } ?: default
+}

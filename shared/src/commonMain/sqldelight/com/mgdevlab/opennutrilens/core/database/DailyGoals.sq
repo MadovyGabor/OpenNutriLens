@@ -1,0 +1,40 @@
+CREATE TABLE daily_goals (
+    effective_from_date TEXT NOT NULL PRIMARY KEY,
+    calories_kcal INTEGER NOT NULL,
+    protein_g INTEGER NOT NULL,
+    carbs_g INTEGER NOT NULL,
+    fat_g INTEGER NOT NULL,
+    water_goal_ml INTEGER,
+    is_custom_override INTEGER NOT NULL DEFAULT 0,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+selectGoalForDate:
+SELECT *
+FROM daily_goals
+ORDER BY
+    CASE WHEN effective_from_date <= :targetDate THEN 0 ELSE 1 END ASC,
+    CASE WHEN effective_from_date <= :targetDate THEN effective_from_date END DESC,
+    effective_from_date ASC
+LIMIT 1;
+
+selectAllGoals:
+SELECT *
+FROM daily_goals
+ORDER BY effective_from_date DESC;
+
+upsertGoal:
+INSERT OR REPLACE INTO daily_goals (
+    effective_from_date,
+    calories_kcal,
+    protein_g,
+    carbs_g,
+    fat_g,
+    water_goal_ml,
+    is_custom_override,
+    updated_at_epoch_ms
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteAll:
+DELETE FROM daily_goals;

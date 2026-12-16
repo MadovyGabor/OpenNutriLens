@@ -12,4 +12,16 @@ interface AppPreferencesRepository {
 
     /** Persists [languageTag] (`null` resets to system default). */
     suspend fun setLanguageTag(languageTag: String?): OperationResult<Unit, AppPreferencesError>
+
+    /** Persists the user's preferred [themeMode]. */
+    suspend fun setThemeMode(themeMode: ThemeMode): OperationResult<Unit, AppPreferencesError>
+
+    /** Persists the selected [aiModelTier]. */
+    suspend fun setAiModelTier(aiModelTier: AiModelTier): OperationResult<Unit, AppPreferencesError>
+
+    /** Persists whether onboarding has been completed. */
+    suspend fun setOnboardingCompleted(completed: Boolean): OperationResult<Unit, AppPreferencesError>
+
+    /** Persists whether bidirectional Health Connect sync is enabled. */
+    suspend fun setHealthConnectSyncEnabled(enabled: Boolean): OperationResult<Unit, AppPreferencesError>
 }
