@@ -7,79 +7,54 @@ import com.mgdevlab.opennutrilens.features.profile.domain.BiologicalSex
 import com.mgdevlab.opennutrilens.features.profile.domain.NutritionGoalType
 
 /**
- * Steps in the 6-step initial onboarding wizard.
+ * Steps in the 9-step single-decision-per-screen onboarding wizard.
  */
 enum class OnboardingStep {
-    LANGUAGE,
+    WELCOME,
     GOAL,
-    BODY_METRICS,
+    GENDER,
+    AGE,
+    HEIGHT,
+    WEIGHT,
     ACTIVITY,
     PLAN_SUMMARY,
     API_KEY,
 }
 
 /**
- * Immutable MVI UI state for the Onboarding wizard.
+ * Immutable MVI UI state for the redesigned 9-step onboarding wizard.
  */
 data class OnboardingState(
-    val currentStep: OnboardingStep = OnboardingStep.LANGUAGE,
-    val selectedLanguageTag: String? = null,
-    val firstNameInput: String = "",
+    val currentStep: OnboardingStep = OnboardingStep.WELCOME,
     val selectedGoalType: NutritionGoalType = NutritionGoalType.MAINTAIN,
     val selectedSex: BiologicalSex = BiologicalSex.MALE,
-    val ageInput: String = "",
-    val heightInput: String = "",
-    val weightInput: String = "",
-    val ageError: UiText? = null,
-    val heightError: UiText? = null,
-    val weightError: UiText? = null,
+    val ageYears: Int = DEFAULT_AGE_YEARS,
+    val heightCm: Int = DEFAULT_HEIGHT_CM,
+    val weightKg: Double = DEFAULT_WEIGHT_KG,
     val selectedActivityLevel: ActivityLevel = ActivityLevel.MODERATELY_ACTIVE,
     val calculatedPlan: NutritionPlan? = null,
-    val isFineTuningExpanded: Boolean = false,
-    val isCustomOverride: Boolean = false,
-    val customCaloriesInput: String = "",
-    val customProteinInput: String = "",
-    val customCarbsInput: String = "",
-    val customFatInput: String = "",
-    val customWaterInput: String = "",
-    val customCaloriesError: UiText? = null,
-    val customProteinError: UiText? = null,
-    val customCarbsError: UiText? = null,
-    val customFatError: UiText? = null,
-    val customWaterError: UiText? = null,
     val apiKeyInput: String = "",
     val isApiKeyVisible: Boolean = false,
     val apiKeyError: UiText? = null,
+    val isApiGuideExpanded: Boolean = false,
     val isSubmitting: Boolean = false,
 ) {
-    val stepIndex: Int
-        get() = currentStep.ordinal + 1
+    val showStepHeader: Boolean
+        get() = currentStep != OnboardingStep.WELCOME
 
-    val totalSteps: Int
-        get() = OnboardingStep.entries.size
+    val progressStepIndex: Int
+        get() = currentStep.ordinal
+
+    val progressTotalSteps: Int
+        get() = OnboardingStep.entries.size - 1
 
     val canGoBack: Boolean
-        get() = currentStep != OnboardingStep.LANGUAGE && !isSubmitting
+        get() = currentStep != OnboardingStep.WELCOME && !isSubmitting
 
-    val displayCaloriesKcal: Int
-        get() = effectiveValue(customCaloriesInput, calculatedPlan?.caloriesKcal ?: 0)
-
-    val displayProteinG: Int
-        get() = effectiveValue(customProteinInput, calculatedPlan?.proteinG ?: 0)
-
-    val displayCarbsG: Int
-        get() = effectiveValue(customCarbsInput, calculatedPlan?.carbsG ?: 0)
-
-    val displayFatG: Int
-        get() = effectiveValue(customFatInput, calculatedPlan?.fatG ?: 0)
-
-    val displayWaterMl: Int
-        get() = effectiveValue(customWaterInput, calculatedPlan?.waterGoalMl ?: 0)
-
-    private fun effectiveValue(customRaw: String, fallback: Int): Int {
-        if (!isCustomOverride) return fallback
-        val parsed = customRaw.trim().toIntOrNull()
-        return if (parsed != null && parsed > 0) parsed else fallback
+    companion object {
+        const val DEFAULT_AGE_YEARS = 28
+        const val DEFAULT_HEIGHT_CM = 175
+        const val DEFAULT_WEIGHT_KG = 70.0
     }
 }
 
@@ -87,21 +62,13 @@ data class OnboardingState(
  * User intents handled by [OnboardingViewModel].
  */
 sealed interface OnboardingIntent {
-    data class SelectLanguage(val languageTag: String?) : OnboardingIntent
-    data class UpdateFirstName(val value: String) : OnboardingIntent
     data class SelectGoal(val goalType: NutritionGoalType) : OnboardingIntent
     data class SelectSex(val sex: BiologicalSex) : OnboardingIntent
-    data class UpdateAge(val value: String) : OnboardingIntent
-    data class UpdateHeight(val value: String) : OnboardingIntent
-    data class UpdateWeight(val value: String) : OnboardingIntent
+    data class UpdateAge(val ageYears: Int) : OnboardingIntent
+    data class UpdateHeight(val heightCm: Int) : OnboardingIntent
+    data class UpdateWeight(val weightKg: Double) : OnboardingIntent
     data class SelectActivityLevel(val activityLevel: ActivityLevel) : OnboardingIntent
-    data object ToggleFineTuning : OnboardingIntent
-    data class UpdateCustomCalories(val value: String) : OnboardingIntent
-    data class UpdateCustomProtein(val value: String) : OnboardingIntent
-    data class UpdateCustomCarbs(val value: String) : OnboardingIntent
-    data class UpdateCustomFat(val value: String) : OnboardingIntent
-    data class UpdateCustomWater(val value: String) : OnboardingIntent
-    data object ResetCustomMacros : OnboardingIntent
+    data object ToggleApiGuide : OnboardingIntent
     data class UpdateApiKey(val value: String) : OnboardingIntent
     data object ToggleApiKeyVisibility : OnboardingIntent
     data object NextStep : OnboardingIntent

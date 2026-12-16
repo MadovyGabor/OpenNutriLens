@@ -21,6 +21,14 @@ import com.mgdevlab.opennutrilens.features.profile.domain.NutritionGoalType
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileError
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import com.mgdevlab.opennutrilens.features.profile.domain.UserProfile
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -35,14 +43,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OnboardingViewModelTest {
@@ -60,11 +60,10 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun wizardValidatesStepsCalculatesPlanAndCompletesWhenSkippingApiKey() = runTest(testDispatcher) {
+    fun nineStepFlowNavigatesCalculatesPlanAndCompletesWhenSkippingApiKey() = runTest(testDispatcher) {
         val prefsRepo = FakeAppPreferencesRepository()
         val profileRepo = FakeProfileRepository()
         val keyStore = FakeSecureKeyStore()
-        val appliedLocales = mutableListOf<String>()
         val fixedClock = FixedClock(Instant.fromEpochMilliseconds(1_770_000_000_000L))
 
         val viewModel = createViewModel(
@@ -72,68 +71,97 @@ class OnboardingViewModelTest {
             profileRepo = profileRepo,
             keyStore = keyStore,
             clock = fixedClock,
-            applyLocaleImmediately = { appliedLocales.add(it) },
         )
-        advanceUntilIdle()
 
-        assertEquals(OnboardingStep.LANGUAGE, viewModel.state.value.currentStep)
+        // Step 0: WELCOME (header hidden, cannot go back)
+        assertEquals(OnboardingStep.WELCOME, viewModel.state.value.currentStep)
+        assertFalse(viewModel.state.value.showStepHeader)
+        assertFalse(viewModel.state.value.canGoBack)
+        assertEquals(0, viewModel.state.value.progressStepIndex)
+        assertEquals(8, viewModel.state.value.progressTotalSteps)
 
-        viewModel.onIntent(OnboardingIntent.SelectLanguage("hu"))
-        viewModel.onIntent(OnboardingIntent.UpdateFirstName("  Gábor  "))
-        advanceUntilIdle()
-        assertEquals(listOf("hu"), appliedLocales)
-        assertEquals("hu", prefsRepo.current.languageTag)
+        viewModel.onIntent(OnboardingIntent.PreviousStep)
+        assertEquals(OnboardingStep.WELCOME, viewModel.state.value.currentStep)
 
-        // Step 1 -> Step 2
+        // WELCOME -> GOAL (1 / 8)
         viewModel.onIntent(OnboardingIntent.NextStep)
         assertEquals(OnboardingStep.GOAL, viewModel.state.value.currentStep)
+        assertTrue(viewModel.state.value.showStepHeader)
+        assertTrue(viewModel.state.value.canGoBack)
+        assertEquals(1, viewModel.state.value.progressStepIndex)
         viewModel.onIntent(OnboardingIntent.SelectGoal(NutritionGoalType.LOSE_WEIGHT))
 
-        // Step 2 -> Step 3
+        // Back from GOAL returns to WELCOME, Next returns to GOAL
+        viewModel.onIntent(OnboardingIntent.PreviousStep)
+        assertEquals(OnboardingStep.WELCOME, viewModel.state.value.currentStep)
         viewModel.onIntent(OnboardingIntent.NextStep)
-        assertEquals(OnboardingStep.BODY_METRICS, viewModel.state.value.currentStep)
+        assertEquals(OnboardingStep.GOAL, viewModel.state.value.currentStep)
 
-        // Invalid metrics block advancement and show inline errors
+        // GOAL -> GENDER (2 / 8)
         viewModel.onIntent(OnboardingIntent.NextStep)
-        assertEquals(OnboardingStep.BODY_METRICS, viewModel.state.value.currentStep)
-        assertNotNull(viewModel.state.value.ageError)
-        assertNotNull(viewModel.state.value.heightError)
-        assertNotNull(viewModel.state.value.weightError)
-
-        // Valid metrics clear errors and advance to Step 4
+        assertEquals(OnboardingStep.GENDER, viewModel.state.value.currentStep)
+        assertEquals(2, viewModel.state.value.progressStepIndex)
         viewModel.onIntent(OnboardingIntent.SelectSex(BiologicalSex.MALE))
-        viewModel.onIntent(OnboardingIntent.UpdateAge("30"))
-        viewModel.onIntent(OnboardingIntent.UpdateHeight("180"))
-        viewModel.onIntent(OnboardingIntent.UpdateWeight("80"))
+
+        // GENDER -> AGE (3 / 8)
+        viewModel.onIntent(OnboardingIntent.NextStep)
+        assertEquals(OnboardingStep.AGE, viewModel.state.value.currentStep)
+        assertEquals(3, viewModel.state.value.progressStepIndex)
+        viewModel.onIntent(OnboardingIntent.UpdateAge(30))
+
+        // AGE -> HEIGHT (4 / 8)
+        viewModel.onIntent(OnboardingIntent.NextStep)
+        assertEquals(OnboardingStep.HEIGHT, viewModel.state.value.currentStep)
+        assertEquals(4, viewModel.state.value.progressStepIndex)
+        viewModel.onIntent(OnboardingIntent.UpdateHeight(180))
+
+        // HEIGHT -> WEIGHT (5 / 8)
+        viewModel.onIntent(OnboardingIntent.NextStep)
+        assertEquals(OnboardingStep.WEIGHT, viewModel.state.value.currentStep)
+        assertEquals(5, viewModel.state.value.progressStepIndex)
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(80.0))
+
+        // WEIGHT -> ACTIVITY (6 / 8)
         viewModel.onIntent(OnboardingIntent.NextStep)
         assertEquals(OnboardingStep.ACTIVITY, viewModel.state.value.currentStep)
-
-        // Step 4 -> Step 5 calculates recommended plan
+        assertEquals(6, viewModel.state.value.progressStepIndex)
         viewModel.onIntent(OnboardingIntent.SelectActivityLevel(ActivityLevel.MODERATELY_ACTIVE))
+
+        // ACTIVITY -> PLAN_SUMMARY (7 / 8) calculates recommended plan
         viewModel.onIntent(OnboardingIntent.NextStep)
         assertEquals(OnboardingStep.PLAN_SUMMARY, viewModel.state.value.currentStep)
+        assertEquals(7, viewModel.state.value.progressStepIndex)
         val plan = viewModel.state.value.calculatedPlan
         assertNotNull(plan)
         assertEquals(2207, plan.caloriesKcal) // 2759 * 0.80 = 2207.2
 
-        // Test Back navigation and return
+        // Back from PLAN_SUMMARY -> ACTIVITY, then forward again
         viewModel.onIntent(OnboardingIntent.PreviousStep)
         assertEquals(OnboardingStep.ACTIVITY, viewModel.state.value.currentStep)
         viewModel.onIntent(OnboardingIntent.NextStep)
         assertEquals(OnboardingStep.PLAN_SUMMARY, viewModel.state.value.currentStep)
 
-        // Step 5 -> Step 6
+        // PLAN_SUMMARY -> API_KEY (8 / 8)
         viewModel.onIntent(OnboardingIntent.NextStep)
         assertEquals(OnboardingStep.API_KEY, viewModel.state.value.currentStep)
+        assertEquals(8, viewModel.state.value.progressStepIndex)
 
-        // Skip API key -> persists profile + goals + onboardingCompleted, leaves KeyStore untouched
+        assertFalse(viewModel.state.value.isApiGuideExpanded)
+        viewModel.onIntent(OnboardingIntent.ToggleApiGuide)
+        assertTrue(viewModel.state.value.isApiGuideExpanded)
+        viewModel.onIntent(OnboardingIntent.ToggleApiGuide)
+        assertFalse(viewModel.state.value.isApiGuideExpanded)
+
+        // Skip API key -> persists profile (firstName = null) + goals + onboardingCompleted
         viewModel.onIntent(OnboardingIntent.SkipApiKey)
         advanceUntilIdle()
 
-        val effect = viewModel.effects.first()
-        assertEquals(OnboardingEffect.OnboardingCompleted, effect)
+        assertEquals(OnboardingEffect.OnboardingCompleted, viewModel.effects.first())
         assertTrue(prefsRepo.current.isOnboardingCompleted)
-        assertEquals("Gábor", profileRepo.savedProfile?.firstName)
+        assertNull(profileRepo.savedProfile?.firstName)
+        assertEquals(30, profileRepo.savedProfile?.ageYears)
+        assertEquals(180.0, profileRepo.savedProfile?.heightCm)
+        assertEquals(80.0, profileRepo.savedProfile?.weightKg)
         assertEquals(2207, profileRepo.savedGoals?.caloriesKcal)
         assertFalse(profileRepo.savedGoals?.isCustomOverride ?: true)
         assertNull(keyStore.getString(SecureKeyStore.GEMINI_API_KEY))
@@ -141,51 +169,86 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun customFineTuningAndApiKeyPersistenceSaveExpectedValues() = runTest(testDispatcher) {
+    fun apiKeyValidationToggleVisibilityAndPersistenceSaveTrimmedKey() = runTest(testDispatcher) {
         val prefsRepo = FakeAppPreferencesRepository()
         val profileRepo = FakeProfileRepository()
         val keyStore = FakeSecureKeyStore()
         val fixedClock = FixedClock(Instant.fromEpochMilliseconds(1_770_000_000_000L))
 
         val viewModel = createViewModel(prefsRepo, profileRepo, keyStore, fixedClock)
-        advanceUntilIdle()
 
         viewModel.onIntent(OnboardingIntent.NextStep) // GOAL
-        viewModel.onIntent(OnboardingIntent.NextStep) // BODY_METRICS
+        viewModel.onIntent(OnboardingIntent.SelectGoal(NutritionGoalType.MAINTAIN))
+        viewModel.onIntent(OnboardingIntent.NextStep) // GENDER
         viewModel.onIntent(OnboardingIntent.SelectSex(BiologicalSex.FEMALE))
-        viewModel.onIntent(OnboardingIntent.UpdateAge("27"))
-        viewModel.onIntent(OnboardingIntent.UpdateHeight("168"))
-        viewModel.onIntent(OnboardingIntent.UpdateWeight("62"))
+        viewModel.onIntent(OnboardingIntent.NextStep) // AGE
+        viewModel.onIntent(OnboardingIntent.UpdateAge(27))
+        viewModel.onIntent(OnboardingIntent.NextStep) // HEIGHT
+        viewModel.onIntent(OnboardingIntent.UpdateHeight(168))
+        viewModel.onIntent(OnboardingIntent.NextStep) // WEIGHT
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(62.0))
         viewModel.onIntent(OnboardingIntent.NextStep) // ACTIVITY
+        viewModel.onIntent(OnboardingIntent.SelectActivityLevel(ActivityLevel.MODERATELY_ACTIVE))
         viewModel.onIntent(OnboardingIntent.NextStep) // PLAN_SUMMARY
-
-        viewModel.onIntent(OnboardingIntent.ToggleFineTuning)
-        assertTrue(viewModel.state.value.isFineTuningExpanded)
-
-        viewModel.onIntent(OnboardingIntent.UpdateCustomCalories("1950"))
-        assertTrue(viewModel.state.value.isCustomOverride)
-        assertEquals(1950, viewModel.state.value.displayCaloriesKcal)
-
-        // Reset restores calculated calories
-        val recommendedCalories = viewModel.state.value.calculatedPlan!!.caloriesKcal
-        viewModel.onIntent(OnboardingIntent.ResetCustomMacros)
-        assertFalse(viewModel.state.value.isCustomOverride)
-        assertEquals(recommendedCalories, viewModel.state.value.displayCaloriesKcal)
-
-        // Apply custom override again
-        viewModel.onIntent(OnboardingIntent.UpdateCustomCalories("1950"))
         viewModel.onIntent(OnboardingIntent.NextStep) // API_KEY
         assertEquals(OnboardingStep.API_KEY, viewModel.state.value.currentStep)
 
+        // Blank API key sets validation error and blocks completion
+        viewModel.onIntent(OnboardingIntent.UpdateApiKey("   "))
+        viewModel.onIntent(OnboardingIntent.CompleteWithApiKey)
+        assertNotNull(viewModel.state.value.apiKeyError)
+        assertFalse(prefsRepo.current.isOnboardingCompleted)
+
+        // Visibility toggle flips flag
+        assertFalse(viewModel.state.value.isApiKeyVisible)
+        viewModel.onIntent(OnboardingIntent.ToggleApiKeyVisibility)
+        assertTrue(viewModel.state.value.isApiKeyVisible)
+
+        // Updating key clears error and persists trimmed value
         viewModel.onIntent(OnboardingIntent.UpdateApiKey("  AIzaTestSecretKey123  "))
+        assertNull(viewModel.state.value.apiKeyError)
         viewModel.onIntent(OnboardingIntent.CompleteWithApiKey)
         advanceUntilIdle()
 
         assertEquals(OnboardingEffect.OnboardingCompleted, viewModel.effects.first())
         assertEquals("AIzaTestSecretKey123", keyStore.getString(SecureKeyStore.GEMINI_API_KEY))
-        assertEquals(1950, profileRepo.savedGoals?.caloriesKcal)
-        assertTrue(profileRepo.savedGoals?.isCustomOverride == true)
+        assertEquals(1, keyStore.putCalls)
+        assertNull(profileRepo.savedProfile?.firstName)
+        assertEquals(viewModel.state.value.calculatedPlan?.caloriesKcal, profileRepo.savedGoals?.caloriesKcal)
+        assertFalse(profileRepo.savedGoals?.isCustomOverride ?: true)
         assertTrue(prefsRepo.current.isOnboardingCompleted)
+    }
+
+    @Test
+    fun metricUpdatesClampOutOfRangeValuesAndIgnoreNonFiniteWeight() = runTest(testDispatcher) {
+        val viewModel = createViewModel(
+            prefsRepo = FakeAppPreferencesRepository(),
+            profileRepo = FakeProfileRepository(),
+            keyStore = FakeSecureKeyStore(),
+            clock = FixedClock(Instant.fromEpochMilliseconds(1_770_000_000_000L)),
+        )
+
+        viewModel.onIntent(OnboardingIntent.UpdateAge(5))
+        assertEquals(OnboardingValidator.MIN_AGE_YEARS, viewModel.state.value.ageYears)
+        viewModel.onIntent(OnboardingIntent.UpdateAge(200))
+        assertEquals(OnboardingValidator.MAX_AGE_YEARS, viewModel.state.value.ageYears)
+
+        viewModel.onIntent(OnboardingIntent.UpdateHeight(50))
+        assertEquals(OnboardingValidator.MIN_HEIGHT_CM.toInt(), viewModel.state.value.heightCm)
+        viewModel.onIntent(OnboardingIntent.UpdateHeight(300))
+        assertEquals(OnboardingValidator.MAX_HEIGHT_CM.toInt(), viewModel.state.value.heightCm)
+
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(10.0))
+        assertEquals(OnboardingValidator.MIN_WEIGHT_KG, viewModel.state.value.weightKg)
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(350.0))
+        assertEquals(OnboardingValidator.MAX_WEIGHT_KG, viewModel.state.value.weightKg)
+
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(72.34))
+        assertEquals(72.3, viewModel.state.value.weightKg)
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(Double.NaN))
+        assertEquals(72.3, viewModel.state.value.weightKg)
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(Double.POSITIVE_INFINITY))
+        assertEquals(72.3, viewModel.state.value.weightKg)
     }
 
     @Test
@@ -196,16 +259,18 @@ class OnboardingViewModelTest {
         val fixedClock = FixedClock(Instant.fromEpochMilliseconds(1_770_000_000_000L))
 
         val viewModel = createViewModel(prefsRepo, profileRepo, keyStore, fixedClock)
-        advanceUntilIdle()
 
-        viewModel.onIntent(OnboardingIntent.NextStep)
-        viewModel.onIntent(OnboardingIntent.NextStep)
-        viewModel.onIntent(OnboardingIntent.UpdateAge("30"))
-        viewModel.onIntent(OnboardingIntent.UpdateHeight("180"))
-        viewModel.onIntent(OnboardingIntent.UpdateWeight("80"))
-        viewModel.onIntent(OnboardingIntent.NextStep)
-        viewModel.onIntent(OnboardingIntent.NextStep)
-        viewModel.onIntent(OnboardingIntent.NextStep)
+        viewModel.onIntent(OnboardingIntent.NextStep) // GOAL
+        viewModel.onIntent(OnboardingIntent.NextStep) // GENDER
+        viewModel.onIntent(OnboardingIntent.NextStep) // AGE
+        viewModel.onIntent(OnboardingIntent.UpdateAge(30))
+        viewModel.onIntent(OnboardingIntent.NextStep) // HEIGHT
+        viewModel.onIntent(OnboardingIntent.UpdateHeight(180))
+        viewModel.onIntent(OnboardingIntent.NextStep) // WEIGHT
+        viewModel.onIntent(OnboardingIntent.UpdateWeight(80.0))
+        viewModel.onIntent(OnboardingIntent.NextStep) // ACTIVITY
+        viewModel.onIntent(OnboardingIntent.NextStep) // PLAN_SUMMARY
+        viewModel.onIntent(OnboardingIntent.NextStep) // API_KEY
         viewModel.onIntent(OnboardingIntent.SkipApiKey)
         advanceUntilIdle()
 
@@ -220,7 +285,6 @@ class OnboardingViewModelTest {
         profileRepo: FakeProfileRepository,
         keyStore: FakeSecureKeyStore,
         clock: Clock,
-        applyLocaleImmediately: (String) -> Unit = {},
     ): OnboardingViewModel {
         val validator = OnboardingValidator()
         val calculator = TdeeCalculator()
@@ -236,8 +300,6 @@ class OnboardingViewModelTest {
             tdeeCalculator = calculator,
             onboardingValidator = validator,
             completeOnboardingUseCase = useCase,
-            appPreferencesRepository = prefsRepo,
-            applyLocaleImmediately = applyLocaleImmediately,
         )
     }
 

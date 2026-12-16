@@ -25,7 +25,6 @@ val onboardingModule: Module = module {
             tdeeCalculator = get(),
             onboardingValidator = get(),
             completeOnboardingUseCase = get(),
-            appPreferencesRepository = get(),
         )
     }
     viewModel {
