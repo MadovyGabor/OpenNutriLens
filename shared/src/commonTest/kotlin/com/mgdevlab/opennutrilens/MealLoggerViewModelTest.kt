@@ -1,6 +1,7 @@
 package com.mgdevlab.opennutrilens
 
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheError
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
 import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
@@ -11,12 +12,15 @@ import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
 import com.mgdevlab.opennutrilens.features.meallogger.data.StaticBaseFoodCatalog
+import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogManualMealUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogSearchResultUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogTemplateUseCase
+import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualAmountUnit
+import com.mgdevlab.opennutrilens.features.meallogger.domain.MeasurementUnit
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SaveMealAsTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchLocalFoodsUseCase
-import com.mgdevlab.opennutrilens.features.meallogger.presentation.ActiveLoggerSheet
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePresetKind
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerEffect
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerIntent
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerMessage
@@ -64,68 +68,68 @@ class MealLoggerViewModelTest {
     }
 
     @Test
-    fun openingEachEntryModeActivatesDedicatedSheetAndUpdatesSlot() = runTest(testDispatcher) {
-        val vm = createViewModel()
-        advanceUntilIdle()
-
-        vm.onIntent(MealLoggerIntent.Open(LoggerEntryMode.SEARCH, MealSlot.BREAKFAST, today, "en"))
-        advanceUntilIdle()
-        assertEquals(ActiveLoggerSheet.SEARCH, vm.state.value.activeSheet)
-        assertEquals(MealSlot.BREAKFAST, vm.state.value.selectedSlot)
-
-        vm.onIntent(MealLoggerIntent.SelectSlot(MealSlot.SNACK))
-        assertEquals(MealSlot.SNACK, vm.state.value.selectedSlot)
-
-        vm.onIntent(MealLoggerIntent.Open(LoggerEntryMode.MANUAL, MealSlot.LUNCH, today, "en"))
-        assertEquals(ActiveLoggerSheet.MANUAL, vm.state.value.activeSheet)
-
-        vm.onIntent(MealLoggerIntent.Open(LoggerEntryMode.TEMPLATES, MealSlot.DINNER, today, "en"))
-        assertEquals(ActiveLoggerSheet.TEMPLATES, vm.state.value.activeSheet)
-
-        vm.onIntent(MealLoggerIntent.Open(LoggerEntryMode.AI_PHOTO_VOICE, MealSlot.LUNCH, today, "en"))
-        assertEquals(ActiveLoggerSheet.COMING_SOON_AI, vm.state.value.activeSheet)
-
-        vm.onIntent(MealLoggerIntent.Open(LoggerEntryMode.BARCODE, MealSlot.LUNCH, today, "en"))
-        assertEquals(ActiveLoggerSheet.COMING_SOON_BARCODE, vm.state.value.activeSheet)
-    }
-
-    @Test
-    fun searchMultiAddKeepsSearchSheetOpenAndUpdatesSessionCount() = runTest(testDispatcher) {
+    fun twoStepSearchToDetailSupportsUnitsPieceStepperPresetsAndMultiAdd() = runTest(testDispatcher) {
         val mealRepo = FakeMealRepo()
         val vm = createViewModel(mealRepo = mealRepo)
         advanceUntilIdle()
 
-        vm.onIntent(MealLoggerIntent.Open(LoggerEntryMode.SEARCH, MealSlot.BREAKFAST, today, "en"))
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.SEARCH, MealSlot.BREAKFAST, today, "en"))
         advanceUntilIdle()
 
+        // Search for Crescent roll (Kifli, 50g/pc with S/M/L presets)
         vm.onIntent(MealLoggerIntent.UpdateSearchQuery("kifli"))
-        val firstResult = vm.state.value.search.localResults.first()
-        vm.onIntent(MealLoggerIntent.ToggleSearchResultExpanded(firstResult))
-        assertNotNull(vm.state.value.search.expandedPortion)
+        val kifli = vm.state.value.search.localResults.first()
+        vm.onIntent(MealLoggerIntent.SelectFoodForDetail(kifli, pickerMode = false))
 
-        vm.onIntent(MealLoggerIntent.AddExpandedSearchResult)
+        assertEquals(MeasurementUnit.PIECE, vm.state.value.detail.selectedUnit)
+        assertEquals("1", vm.state.value.detail.pieceQuantityInput)
+        assertEquals("50", vm.state.value.detail.gramsPerPieceInput)
+
+        // Stepper +5 -> 6 pcs = 300g
+        repeat(5) { vm.onIntent(MealLoggerIntent.StepDetailPieceQuantity(1)) }
+        assertEquals("6", vm.state.value.detail.pieceQuantityInput)
+        assertEquals(300.0, vm.state.value.detail.computedGrams())
+
+        // Selecting Large preset (65g) keeps 6 pcs -> 390g
+        val largePreset = kifli.sizePresets.first { it.kind == SizePresetKind.LARGE }
+        vm.onIntent(MealLoggerIntent.SelectDetailSizePreset(largePreset))
+        assertEquals("6", vm.state.value.detail.pieceQuantityInput)
+        assertEquals(390.0, vm.state.value.detail.computedGrams())
+
+        // Confirm add -> pops back & shows banner for 2.5s
+        vm.onIntent(MealLoggerIntent.ConfirmFoodDetail)
         runCurrent()
 
-        assertEquals(ActiveLoggerSheet.SEARCH, vm.state.value.activeSheet)
+        assertEquals(MealLoggerEffect.PopBack, vm.effects.first())
         assertEquals(1, vm.state.value.search.sessionAddedCount)
-        assertEquals(firstResult.title, vm.state.value.search.lastAddedName)
-        assertNull(vm.state.value.search.expandedPortion)
-        assertEquals(1, mealRepo.mealsFlow.value.size)
+        assertEquals(kifli.title, vm.state.value.search.lastAddedName)
+        assertEquals(390.0, mealRepo.mealsFlow.value.first().totalGrams)
 
         advanceTimeBy(2600)
         runCurrent()
         assertNull(vm.state.value.search.lastAddedName)
+
+        // Liquid unit switching (ml <-> l <-> g)
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("milk"))
+        val milk = vm.state.value.search.localResults.first { it.isLiquid }
+        vm.onIntent(MealLoggerIntent.SelectFoodForDetail(milk, pickerMode = false))
+        assertEquals(MeasurementUnit.MILLILITERS, vm.state.value.detail.selectedUnit)
+        vm.onIntent(MealLoggerIntent.SelectDetailUnit(MeasurementUnit.LITERS))
+        assertEquals("0.25", vm.state.value.detail.amountInput)
+        assertEquals(250.0, vm.state.value.detail.computedGrams())
     }
 
     @Test
-    fun manualAutoKcalCompositeBuilderAndCloseOnSaveWork() = runTest(testDispatcher) {
+    fun manualEntryLogsSingleItemWithUnitToggleAndAutoKcal() = runTest(testDispatcher) {
         val mealRepo = FakeMealRepo()
         val templateRepo = FakeTemplateRepo()
         val vm = createViewModel(mealRepo = mealRepo, templateRepo = templateRepo)
         advanceUntilIdle()
 
-        vm.onIntent(MealLoggerIntent.Open(LoggerEntryMode.MANUAL, MealSlot.LUNCH, today, "en"))
-        vm.onIntent(MealLoggerIntent.UpdateManualName("Test Meal"))
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.MANUAL, MealSlot.LUNCH, today, "en"))
+        vm.onIntent(MealLoggerIntent.UpdateManualName("Protein Shake"))
+        vm.onIntent(MealLoggerIntent.UpdateManualAmount("300"))
+        vm.onIntent(MealLoggerIntent.SelectManualAmountUnit(ManualAmountUnit.MILLILITERS))
         vm.onIntent(MealLoggerIntent.UpdateManualProtein("30"))
         vm.onIntent(MealLoggerIntent.UpdateManualCarbs("40"))
         vm.onIntent(MealLoggerIntent.UpdateManualFat("10"))
@@ -138,28 +142,68 @@ class MealLoggerViewModelTest {
         vm.onIntent(MealLoggerIntent.UpdateManualCalories(""))
         assertEquals("410", vm.state.value.manual.caloriesInput)
 
-        // Composite ingredients builder
-        vm.onIntent(MealLoggerIntent.ToggleIngredientsExpanded)
-        val firstId = vm.state.value.manual.ingredients.first().id
-        vm.onIntent(MealLoggerIntent.UpdateIngredientName(firstId, "Chicken"))
-        vm.onIntent(MealLoggerIntent.UpdateIngredientGrams(firstId, "150"))
-        vm.onIntent(MealLoggerIntent.UpdateIngredientProtein(firstId, "30"))
         vm.onIntent(MealLoggerIntent.ToggleSaveAsTemplate)
         vm.onIntent(MealLoggerIntent.SubmitManualMeal)
         advanceUntilIdle()
 
-        assertNull(vm.state.value.activeSheet)
         assertEquals(1, mealRepo.mealsFlow.value.size)
-        assertEquals(1, mealRepo.mealsFlow.value.first().items.size)
+        assertEquals(300.0, mealRepo.mealsFlow.value.first().totalGrams)
         assertEquals(1, templateRepo.templatesFlow.value.size)
         assertEquals(
-            MealLoggerEffect.ShowMessage(MealLoggerMessage.MEAL_AND_TEMPLATE_SAVED, "Test Meal"),
+            MealLoggerEffect.ShowMessage(MealLoggerMessage.MEAL_AND_TEMPLATE_SAVED, "Protein Shake"),
             vm.effects.first(),
         )
+        assertEquals(MealLoggerEffect.PopBack, vm.effects.first())
     }
 
     @Test
-    fun templatesSheetSearchesOnlyUserTemplatesLogsInOneTapAndDeletesWithConfirmation() = runTest(testDispatcher) {
+    fun templateComposerBuildsCompositeTemplateFromPickerAndManualDialog() = runTest(testDispatcher) {
+        val mealRepo = FakeMealRepo()
+        val templateRepo = FakeTemplateRepo()
+        val vm = createViewModel(mealRepo = mealRepo, templateRepo = templateRepo)
+        advanceUntilIdle()
+
+        vm.onIntent(MealLoggerIntent.StartTemplateComposer(MealSlot.LUNCH))
+        vm.onIntent(MealLoggerIntent.UpdateComposerName("Schnitzel & Rice"))
+
+        // 1. Pick ingredient via FoodSearch(pickerMode = true) -> FoodDetail(pickerMode = true)
+        vm.onIntent(MealLoggerIntent.StartPickerSearch("en"))
+        advanceUntilIdle()
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("white rice"))
+        val rice = vm.state.value.search.localResults.first()
+        vm.onIntent(MealLoggerIntent.SelectFoodForDetail(rice, pickerMode = true))
+        vm.onIntent(MealLoggerIntent.ConfirmFoodDetail)
+        assertEquals(MealLoggerEffect.PopToTemplateComposer, vm.effects.first())
+        assertEquals(1, vm.state.value.templateComposer.ingredients.size)
+
+        // 2. Add manual ingredient via dialog
+        vm.onIntent(MealLoggerIntent.OpenComposerManualIngredient)
+        vm.onIntent(MealLoggerIntent.UpdateComposerManualIngredientName("Breaded Schnitzel"))
+        vm.onIntent(MealLoggerIntent.UpdateComposerManualIngredientGrams("180"))
+        vm.onIntent(MealLoggerIntent.UpdateComposerManualIngredientProtein("32"))
+        vm.onIntent(MealLoggerIntent.UpdateComposerManualIngredientCarbs("18"))
+        vm.onIntent(MealLoggerIntent.UpdateComposerManualIngredientFat("14"))
+        vm.onIntent(MealLoggerIntent.ConfirmComposerManualIngredient)
+        assertNull(vm.state.value.templateComposer.manualIngredientDraft)
+        assertEquals(2, vm.state.value.templateComposer.ingredients.size)
+
+        // 3. Submit composite template
+        vm.onIntent(MealLoggerIntent.SubmitTemplateComposer)
+        advanceUntilIdle()
+
+        assertEquals(1, templateRepo.templatesFlow.value.size)
+        val saved = templateRepo.templatesFlow.value.first()
+        assertEquals("Schnitzel & Rice", saved.name)
+        assertEquals(2, saved.items.size)
+        assertEquals(
+            MealLoggerEffect.ShowMessage(MealLoggerMessage.TEMPLATE_CREATED, "Schnitzel & Rice"),
+            vm.effects.first(),
+        )
+        assertEquals(MealLoggerEffect.PopBack, vm.effects.first())
+    }
+
+    @Test
+    fun templatesScreenSearchesOnlyUserTemplatesLogsInOneTapAndDeletesWithConfirmation() = runTest(testDispatcher) {
         val mealRepo = FakeMealRepo()
         val template1 = SavedTemplate(
             uuid = "tpl-1",
@@ -177,20 +221,23 @@ class MealLoggerViewModelTest {
         val vm = createViewModel(mealRepo = mealRepo, templateRepo = templateRepo)
         advanceUntilIdle()
 
-        vm.onIntent(MealLoggerIntent.Open(LoggerEntryMode.TEMPLATES, MealSlot.BREAKFAST, today, "en"))
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.TEMPLATES, MealSlot.BREAKFAST, today, "en"))
         vm.onIntent(MealLoggerIntent.UpdateTemplateQuery("kifli"))
-        assertTrue(vm.state.value.templates.templates.isEmpty(), "Base foods must never appear in Templates sheet")
+        assertTrue(vm.state.value.templates.templates.isEmpty())
 
         vm.onIntent(MealLoggerIntent.UpdateTemplateQuery("morning"))
         assertEquals(1, vm.state.value.templates.templates.size)
 
         vm.onIntent(MealLoggerIntent.LogTemplate(template1))
         advanceUntilIdle()
-        assertNull(vm.state.value.activeSheet)
         assertEquals(1, mealRepo.mealsFlow.value.size)
+        assertEquals(
+            MealLoggerEffect.ShowMessage(MealLoggerMessage.TEMPLATE_LOGGED, "My Morning Oats"),
+            vm.effects.first(),
+        )
+        assertEquals(MealLoggerEffect.PopBack, vm.effects.first())
 
         // Delete with confirmation
-        vm.onIntent(MealLoggerIntent.Open(LoggerEntryMode.TEMPLATES, MealSlot.BREAKFAST, today, "en"))
         vm.onIntent(MealLoggerIntent.RequestDeleteTemplate(template1))
         assertNotNull(vm.state.value.templates.pendingDeleteTemplate)
         vm.onIntent(MealLoggerIntent.ConfirmDeleteTemplate)
@@ -214,6 +261,7 @@ class MealLoggerViewModelTest {
             logManualMealUseCase = LogManualMealUseCase(mealRepo, saveAsTemplate, fixedClock) { "man-${idSeq++}" },
             logSearchResultUseCase = LogSearchResultUseCase(mealRepo, templateRepo, fixedClock) { "sr-${idSeq++}" },
             logTemplateUseCase = LogTemplateUseCase(mealRepo, templateRepo, fixedClock) { "tl-${idSeq++}" },
+            createTemplateUseCase = CreateTemplateUseCase(templateRepo, fixedClock) { "ct-${idSeq++}" },
             templateRepository = templateRepo,
         )
     }
@@ -253,10 +301,10 @@ class MealLoggerViewModelTest {
     }
 
     private class FakeBarcodeRepo : BarcodeCacheRepository {
-        override suspend fun getByBarcode(barcode: String): OperationResult<CachedProduct?, com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheError> = OperationResult.Success(null)
-        override suspend fun getAll(): OperationResult<List<CachedProduct>, com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheError> = OperationResult.Success(emptyList())
-        override suspend fun save(product: CachedProduct, forceOverwrite: Boolean): OperationResult<Boolean, com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheError> = OperationResult.Success(true)
-        override suspend fun deleteByBarcode(barcode: String): OperationResult<Unit, com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheError> = OperationResult.Success(Unit)
-        override suspend fun clearAll(): OperationResult<Unit, com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheError> = OperationResult.Success(Unit)
+        override suspend fun getByBarcode(barcode: String): OperationResult<CachedProduct?, BarcodeCacheError> = OperationResult.Success(null)
+        override suspend fun getAll(): OperationResult<List<CachedProduct>, BarcodeCacheError> = OperationResult.Success(emptyList())
+        override suspend fun save(product: CachedProduct, forceOverwrite: Boolean): OperationResult<Boolean, BarcodeCacheError> = OperationResult.Success(true)
+        override suspend fun deleteByBarcode(barcode: String): OperationResult<Unit, BarcodeCacheError> = OperationResult.Success(Unit)
+        override suspend fun clearAll(): OperationResult<Unit, BarcodeCacheError> = OperationResult.Success(Unit)
     }
 }

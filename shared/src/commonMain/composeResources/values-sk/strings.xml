@@ -244,10 +244,12 @@
     <string name="logger_search_clear_cd">Vymazať vyhľadávanie</string>
     <string name="logger_search_filter_all">Všetko</string>
     <string name="logger_search_filter_history">História</string>
-    <string name="logger_search_filter_base">Základné jedlá</string>
+    <string name="logger_search_filter_base">Základ</string>
     <string name="logger_search_filter_templates">Šablóny</string>
     <string name="logger_search_section_recent">Nedávne a časté</string>
+    <string name="logger_search_section_popular">Obľúbené základné jedlá</string>
     <string name="logger_search_section_local">Lokálne výsledky</string>
+    <string name="logger_search_picker_title">Pridať ingredienciu</string>
     <string name="logger_search_portion_piece">1 ks</string>
     <string name="logger_search_portion_slice">1 plátok</string>
     <string name="logger_search_portion_tbsp">1 PL</string>
@@ -305,4 +307,53 @@
     <string name="logger_msg_template_deleted">Šablóna odstránená: %1$s</string>
     <string name="logger_msg_save_failed">Nepodarilo sa uložiť jedlo.</string>
     <string name="logger_msg_delete_failed">Nepodarilo sa odstrániť šablónu.</string>
+    <string name="logger_msg_template_created">Šablóna uložená: %1$s</string>
+
+    <string name="logger_detail_title">Pridať jedlo</string>
+    <string name="logger_detail_picker_title">Pridať ingredienciu</string>
+    <string name="logger_detail_add_cta">Pridať</string>
+    <string name="logger_detail_add_to_template_cta">Pridať do šablóny</string>
+    <string name="logger_detail_unit_label">Jednotka</string>
+    <string name="logger_detail_amount_label">Množstvo</string>
+    <string name="logger_detail_qty_label">Počet</string>
+    <string name="logger_detail_weight_per_piece_label">Hmotnosť za kus</string>
+    <string name="logger_detail_piece_total_format">%1$s × %2$s g = %3$s g</string>
+    <string name="logger_detail_decrease_qty_cd">Znížiť počet</string>
+    <string name="logger_detail_increase_qty_cd">Zvýšiť počet</string>
+    <string name="logger_detail_presets_label">Rýchle porcie</string>
+    <string name="logger_detail_per_100g">Na 100 g · %1$d kcal</string>
+    <string name="logger_detail_per_100ml">Na 100 ml · %1$d kcal</string>
+    <string name="logger_unit_g">g</string>
+    <string name="logger_unit_pc">ks</string>
+    <string name="logger_unit_ml">ml</string>
+    <string name="logger_unit_l">l</string>
+    <string name="logger_preset_small">Malá</string>
+    <string name="logger_preset_medium">Stredná</string>
+    <string name="logger_preset_large">Veľká</string>
+    <string name="logger_preset_bowl">1 miska</string>
+    <string name="logger_preset_cup">1 šálka</string>
+    <string name="logger_preset_glass">1 pohár</string>
+    <string name="logger_preset_tbsp">1 PL</string>
+    <string name="logger_preset_tsp">1 ČL</string>
+    <string name="logger_preset_slice">1 plátok</string>
+    <string name="logger_preset_serving">1 porcia</string>
+    <string name="logger_preset_package">Celé balenie</string>
+    <string name="logger_preset_with_amount">%1$s · %2$s %3$s</string>
+
+    <string name="logger_composer_create_cta">Vytvoriť šablónu</string>
+    <string name="logger_composer_title">Nová šablóna</string>
+    <string name="logger_composer_name_label">Názov šablóny</string>
+    <string name="logger_composer_name_placeholder">napr. Rezeň s ryžou</string>
+    <string name="logger_composer_default_slot_label">Predvolené jedlo</string>
+    <string name="logger_composer_ingredients_label">Ingrediencie</string>
+    <string name="logger_composer_pick_search_btn">Vybrať z vyhľadávania</string>
+    <string name="logger_composer_manual_btn">Manuálne</string>
+    <string name="logger_composer_empty_ingredients">Zatiaľ žiadne ingrediencie. Vyberte z vyhľadávania alebo pridajte manuálne.</string>
+    <string name="logger_composer_save_cta">Uložiť šablónu</string>
+    <string name="logger_composer_error_name">Zadajte názov šablóny.</string>
+    <string name="logger_composer_error_ingredients">Pridajte aspoň jednu ingredienciu.</string>
+    <string name="logger_composer_manual_dialog_title">Pridať manuálnu ingredienciu</string>
+    <string name="logger_composer_manual_dialog_add">Pridať</string>
+    <string name="logger_composer_manual_dialog_error_name">Zadajte názov ingrediencie.</string>
+    <string name="logger_composer_manual_dialog_error_values">Zadajte platné nezáporné hodnoty.</string>
 </resources>

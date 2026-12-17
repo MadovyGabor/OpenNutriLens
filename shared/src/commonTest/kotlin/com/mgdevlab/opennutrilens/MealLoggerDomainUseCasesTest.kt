@@ -10,13 +10,16 @@ import com.mgdevlab.opennutrilens.features.meals.domain.MealSource
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateItem
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
+import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateIngredientInput
+import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateInput
+import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchResult
 import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchSource
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogManualMealUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogSearchResultUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.MacroCalculator
-import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualIngredientInput
+import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualAmountUnit
 import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualMealInput
 import com.mgdevlab.opennutrilens.features.meallogger.domain.ResolveDefaultMealSlotUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SaveMealAsTemplateUseCase
@@ -58,7 +61,7 @@ class MealLoggerDomainUseCasesTest {
     }
 
     @Test
-    fun logManualMealHandlesSingleCompositeValidationAndTemplateCreation() = runTest {
+    fun logManualMealHandlesSingleItemValidationAndTemplateCreation() = runTest {
         val mealRepo = FakeMealRepo()
         val templateRepo = FakeTemplateRepo()
         var idSeq = 1
@@ -80,31 +83,67 @@ class MealLoggerDomainUseCasesTest {
         )
         assertTrue(invalid is OperationResult.Error)
 
-        // Composite meal + save as template
-        val composite = logManual(
+        // Single-item meal + save as template
+        val single = logManual(
             ManualMealInput(
                 localDate = fixedDate,
                 mealSlot = MealSlot.DINNER,
-                name = "Chicken & Rice",
-                grams = 0.0,
-                caloriesKcal = 0.0,
-                proteinG = 0.0,
-                carbsG = 0.0,
-                fatG = 0.0,
-                ingredients = listOf(
-                    ManualIngredientInput("Chicken breast", 150.0, 165.0, 34.5, 0.0, 2.2),
-                    ManualIngredientInput("White rice", 150.0, 195.0, 4.0, 42.0, 0.5),
-                ),
+                name = "Protein Shake",
+                grams = 250.0,
+                amountUnit = ManualAmountUnit.MILLILITERS,
+                caloriesKcal = 220.0,
+                proteinG = 30.0,
+                carbsG = 15.0,
+                fatG = 4.0,
                 saveAsTemplate = true,
             ),
         )
-        assertTrue(composite is OperationResult.Success)
-        assertEquals(300.0, composite.data.totalGrams)
-        assertEquals(360.0, composite.data.totalCaloriesKcal)
-        assertEquals(2, composite.data.items.size)
+        assertTrue(single is OperationResult.Success)
+        assertEquals(250.0, single.data.totalGrams)
+        assertEquals(220.0, single.data.totalCaloriesKcal)
         assertEquals(1, mealRepo.mealsFlow.value.size)
         assertEquals(1, templateRepo.templatesFlow.value.size)
-        assertEquals(2, templateRepo.templatesFlow.value.first().items.size)
+    }
+
+    @Test
+    fun createTemplateUseCaseValidatesAndRecomputesCompositeTotals() = runTest {
+        val templateRepo = FakeTemplateRepo()
+        var idSeq = 1
+        val createTemplate = CreateTemplateUseCase(templateRepo, fixedClock) { "ct-${idSeq++}" }
+
+        val blankName = createTemplate(
+            CreateTemplateInput(
+                name = " ",
+                defaultMealSlot = MealSlot.LUNCH,
+                ingredients = listOf(CreateTemplateIngredientInput("Rice", 150.0, 195.0, 4.0, 42.0, 0.5)),
+            ),
+        )
+        assertTrue(blankName is OperationResult.Error)
+
+        val emptyIngredients = createTemplate(
+            CreateTemplateInput(
+                name = "Empty",
+                defaultMealSlot = MealSlot.LUNCH,
+                ingredients = emptyList(),
+            ),
+        )
+        assertTrue(emptyIngredients is OperationResult.Error)
+
+        val valid = createTemplate(
+            CreateTemplateInput(
+                name = "Chicken & Rice",
+                defaultMealSlot = MealSlot.LUNCH,
+                ingredients = listOf(
+                    CreateTemplateIngredientInput("Chicken breast", 150.0, 165.0, 34.5, 0.0, 2.2),
+                    CreateTemplateIngredientInput("White rice", 150.0, 195.0, 4.0, 42.0, 0.5),
+                ),
+            ),
+        )
+        assertTrue(valid is OperationResult.Success)
+        assertEquals(300.0, valid.data.totalGrams)
+        assertEquals(360.0, valid.data.totalCaloriesKcal)
+        assertEquals(2, valid.data.items.size)
+        assertEquals(1, templateRepo.templatesFlow.value.size)
     }
 
     @Test

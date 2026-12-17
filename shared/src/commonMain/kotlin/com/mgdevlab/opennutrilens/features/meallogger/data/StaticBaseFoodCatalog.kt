@@ -3,7 +3,10 @@ package com.mgdevlab.opennutrilens.features.meallogger.data
 import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodCatalog
 import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodCategory
 import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodItem
+import com.mgdevlab.opennutrilens.features.meallogger.domain.MeasurementUnit
 import com.mgdevlab.opennutrilens.features.meallogger.domain.PortionUnit
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePreset
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePresetKind
 
 /**
  * In-memory offline catalog of ~135 Central European staple foods with EN/HU/SK names,
@@ -17,6 +20,27 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
         popularDefaultIds.mapNotNull { id -> itemsById[id] }.take(limit)
 
     companion object {
+        private fun smlPresets(
+            id: String,
+            smallG: Double,
+            mediumG: Double,
+            largeG: Double,
+        ): List<SizePreset> = listOf(
+            SizePreset("${id}_s", SizePresetKind.SMALL, smallG, MeasurementUnit.GRAMS, smallG),
+            SizePreset("${id}_m", SizePresetKind.MEDIUM, mediumG, MeasurementUnit.GRAMS, mediumG),
+            SizePreset("${id}_l", SizePresetKind.LARGE, largeG, MeasurementUnit.GRAMS, largeG),
+            SizePreset("${id}_100g", SizePresetKind.HUNDRED_G, 100.0, MeasurementUnit.GRAMS, 100.0),
+        )
+
+        private fun liquidPresets(
+            id: String,
+            vesselKind: SizePresetKind,
+            vesselMl: Double,
+        ): List<SizePreset> = listOf(
+            SizePreset("${id}_vessel", vesselKind, vesselMl, MeasurementUnit.MILLILITERS, vesselMl),
+            SizePreset("${id}_100ml", SizePresetKind.HUNDRED_ML, 100.0, MeasurementUnit.MILLILITERS, 100.0),
+        )
+
         private val popularDefaultIds = listOf(
             "bakery_crescent_roll",
             "bakery_bread_roll",
@@ -46,6 +70,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 3.5,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 50.0,
+                sizePresets = smlPresets("bakery_crescent_roll", 40.0, 50.0, 65.0),
                 aliases = listOf("vizes kifli", "biely rozok"),
             ),
             BaseFoodItem(
@@ -60,6 +85,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 2.8,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 55.0,
+                sizePresets = smlPresets("bakery_bread_roll", 45.0, 55.0, 70.0),
                 aliases = listOf("császárzsemle", "kaiserka"),
             ),
             BaseFoodItem(
@@ -486,6 +512,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 20.5,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 50.0,
+                sizePresets = smlPresets("meat_frankfurter", 40.0, 50.0, 65.0),
             ),
             BaseFoodItem(
                 id = "meat_salami",
@@ -615,6 +642,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 9.5,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 60.0,
+                sizePresets = smlPresets("dairy_egg", 50.0, 60.0, 70.0),
                 aliases = listOf("tojás", "vajce", "egg"),
             ),
             BaseFoodItem(
@@ -642,6 +670,8 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 3.5,
                 typicalUnit = PortionUnit.CUP,
                 typicalUnitGrams = 250.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("dairy_milk_35", SizePresetKind.GLASS, 250.0),
             ),
             BaseFoodItem(
                 id = "dairy_milk_15",
@@ -655,6 +685,23 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 1.5,
                 typicalUnit = PortionUnit.CUP,
                 typicalUnitGrams = 250.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("dairy_milk_15", SizePresetKind.GLASS, 250.0),
+            ),
+            BaseFoodItem(
+                id = "dairy_oat_drink",
+                category = BaseFoodCategory.DAIRY_EGGS,
+                nameEn = "Oat drink (unsweetened)",
+                nameHu = "Zabital (cukormentes)",
+                nameSk = "Ovsený nápoj (nesladený)",
+                caloriesPer100g = 42.0,
+                proteinPer100g = 0.8,
+                carbsPer100g = 6.6,
+                fatPer100g = 1.3,
+                typicalUnit = PortionUnit.CUP,
+                typicalUnitGrams = 250.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("dairy_oat_drink", SizePresetKind.GLASS, 250.0),
             ),
             BaseFoodItem(
                 id = "dairy_butter",
@@ -720,6 +767,8 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 2.5,
                 typicalUnit = PortionUnit.CUP,
                 typicalUnitGrams = 250.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("dairy_kefir", SizePresetKind.GLASS, 250.0),
             ),
             BaseFoodItem(
                 id = "dairy_cottage_cheese",
@@ -852,6 +901,8 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 30.0,
                 typicalUnit = PortionUnit.TABLESPOON,
                 typicalUnitGrams = 15.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("dairy_whipping_cream", SizePresetKind.TABLESPOON, 15.0),
             ),
             BaseFoodItem(
                 id = "dairy_whey_protein",
@@ -880,6 +931,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.1,
                 typicalUnit = PortionUnit.SERVING,
                 typicalUnitGrams = 200.0,
+                sizePresets = smlPresets("veg_potato", 100.0, 150.0, 220.0),
                 aliases = listOf("krumpli"),
             ),
             BaseFoodItem(
@@ -894,6 +946,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.1,
                 typicalUnit = PortionUnit.SERVING,
                 typicalUnitGrams = 200.0,
+                sizePresets = smlPresets("veg_sweet_potato", 130.0, 200.0, 280.0),
             ),
             BaseFoodItem(
                 id = "veg_tomato",
@@ -907,6 +960,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.2,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 120.0,
+                sizePresets = smlPresets("veg_tomato", 80.0, 120.0, 180.0),
             ),
             BaseFoodItem(
                 id = "veg_cucumber",
@@ -933,6 +987,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.2,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 120.0,
+                sizePresets = smlPresets("veg_bell_pepper", 80.0, 120.0, 160.0),
             ),
             BaseFoodItem(
                 id = "veg_onion",
@@ -946,6 +1001,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.1,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 100.0,
+                sizePresets = smlPresets("veg_onion", 60.0, 100.0, 150.0),
             ),
             BaseFoodItem(
                 id = "veg_garlic",
@@ -972,6 +1028,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.2,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 80.0,
+                sizePresets = smlPresets("veg_carrot", 50.0, 80.0, 120.0),
             ),
             BaseFoodItem(
                 id = "veg_broccoli",
@@ -1171,6 +1228,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 14.7,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 150.0,
+                sizePresets = smlPresets("veg_avocado", 110.0, 150.0, 200.0),
             ),
 
             // ==================== FRUITS (18) ====================
@@ -1186,6 +1244,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.2,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 180.0,
+                sizePresets = smlPresets("fruit_apple", 130.0, 180.0, 240.0),
             ),
             BaseFoodItem(
                 id = "fruit_banana",
@@ -1199,6 +1258,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.3,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 120.0,
+                sizePresets = smlPresets("fruit_banana", 90.0, 120.0, 150.0),
             ),
             BaseFoodItem(
                 id = "fruit_orange",
@@ -1212,6 +1272,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.1,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 160.0,
+                sizePresets = smlPresets("fruit_orange", 120.0, 160.0, 220.0),
             ),
             BaseFoodItem(
                 id = "fruit_mandarin",
@@ -1225,6 +1286,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.3,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 80.0,
+                sizePresets = smlPresets("fruit_mandarin", 55.0, 80.0, 110.0),
             ),
             BaseFoodItem(
                 id = "fruit_strawberry",
@@ -1282,6 +1344,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.1,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 170.0,
+                sizePresets = smlPresets("fruit_pear", 120.0, 170.0, 220.0),
             ),
             BaseFoodItem(
                 id = "fruit_peach",
@@ -1295,6 +1358,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.3,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 150.0,
+                sizePresets = smlPresets("fruit_peach", 100.0, 150.0, 200.0),
             ),
             BaseFoodItem(
                 id = "fruit_plum",
@@ -1308,6 +1372,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.3,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 45.0,
+                sizePresets = smlPresets("fruit_plum", 35.0, 45.0, 65.0),
             ),
             BaseFoodItem(
                 id = "fruit_watermelon",
@@ -1345,6 +1410,7 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.5,
                 typicalUnit = PortionUnit.PIECE,
                 typicalUnitGrams = 75.0,
+                sizePresets = smlPresets("fruit_kiwi", 55.0, 75.0, 100.0),
             ),
             BaseFoodItem(
                 id = "fruit_lemon",
@@ -1408,6 +1474,8 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 100.0,
                 typicalUnit = PortionUnit.TABLESPOON,
                 typicalUnitGrams = 10.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("fats_sunflower_oil", SizePresetKind.TABLESPOON, 10.0),
             ),
             BaseFoodItem(
                 id = "fats_olive_oil",
@@ -1421,6 +1489,8 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 100.0,
                 typicalUnit = PortionUnit.TABLESPOON,
                 typicalUnitGrams = 10.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("fats_olive_oil", SizePresetKind.TABLESPOON, 10.0),
             ),
             BaseFoodItem(
                 id = "fats_coconut_oil",
@@ -1434,6 +1504,8 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 99.0,
                 typicalUnit = PortionUnit.TABLESPOON,
                 typicalUnitGrams = 10.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("fats_coconut_oil", SizePresetKind.TABLESPOON, 10.0),
             ),
             BaseFoodItem(
                 id = "fats_pork_lard",
@@ -1709,6 +1781,8 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.1,
                 typicalUnit = PortionUnit.TABLESPOON,
                 typicalUnitGrams = 15.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("other_soy_sauce", SizePresetKind.TABLESPOON, 15.0),
             ),
             BaseFoodItem(
                 id = "other_tofu",
@@ -1735,6 +1809,8 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.0,
                 typicalUnit = PortionUnit.CUP,
                 typicalUnitGrams = 200.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("other_black_coffee", SizePresetKind.CUP, 200.0),
             ),
             BaseFoodItem(
                 id = "other_orange_juice",
@@ -1748,6 +1824,8 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.2,
                 typicalUnit = PortionUnit.CUP,
                 typicalUnitGrams = 250.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("other_orange_juice", SizePresetKind.GLASS, 250.0),
             ),
             BaseFoodItem(
                 id = "other_lager_beer",
@@ -1761,6 +1839,53 @@ class StaticBaseFoodCatalog : BaseFoodCatalog {
                 fatPer100g = 0.0,
                 typicalUnit = PortionUnit.CUP,
                 typicalUnitGrams = 500.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("other_lager_beer", SizePresetKind.GLASS, 500.0),
+            ),
+            BaseFoodItem(
+                id = "other_chicken_soup",
+                category = BaseFoodCategory.SWEETS_BEVERAGES_OTHER,
+                nameEn = "Chicken noodle soup",
+                nameHu = "Húsleves",
+                nameSk = "Kurací vývar s rezancami",
+                caloriesPer100g = 38.0,
+                proteinPer100g = 2.6,
+                carbsPer100g = 4.2,
+                fatPer100g = 1.1,
+                typicalUnit = PortionUnit.SERVING,
+                typicalUnitGrams = 250.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("other_chicken_soup", SizePresetKind.BOWL, 250.0),
+            ),
+            BaseFoodItem(
+                id = "other_goulash_soup",
+                category = BaseFoodCategory.SWEETS_BEVERAGES_OTHER,
+                nameEn = "Goulash soup",
+                nameHu = "Gulyásleves",
+                nameSk = "Gulášová polievka",
+                caloriesPer100g = 72.0,
+                proteinPer100g = 4.5,
+                carbsPer100g = 6.5,
+                fatPer100g = 3.0,
+                typicalUnit = PortionUnit.SERVING,
+                typicalUnitGrams = 250.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("other_goulash_soup", SizePresetKind.BOWL, 250.0),
+            ),
+            BaseFoodItem(
+                id = "other_vegetable_soup",
+                category = BaseFoodCategory.SWEETS_BEVERAGES_OTHER,
+                nameEn = "Vegetable soup",
+                nameHu = "Zöldségleves",
+                nameSk = "Zeleninová polievka",
+                caloriesPer100g = 32.0,
+                proteinPer100g = 1.1,
+                carbsPer100g = 4.8,
+                fatPer100g = 0.8,
+                typicalUnit = PortionUnit.SERVING,
+                typicalUnitGrams = 250.0,
+                isLiquid = true,
+                sizePresets = liquidPresets("other_vegetable_soup", SizePresetKind.BOWL, 250.0),
             ),
         )
 

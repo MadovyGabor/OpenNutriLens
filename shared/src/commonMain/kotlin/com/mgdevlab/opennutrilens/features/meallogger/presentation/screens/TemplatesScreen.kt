@@ -1,4 +1,4 @@
-package com.mgdevlab.opennutrilens.features.meallogger.presentation.components
+package com.mgdevlab.opennutrilens.features.meallogger.presentation.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -16,10 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
@@ -27,12 +28,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,24 +42,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
-import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSecondaryButton
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriPrimaryButton
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerIntent
-import com.mgdevlab.opennutrilens.features.meallogger.presentation.TemplatesSheetState
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.TemplatesScreenState
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.MealSlotChipRow
 import com.mgdevlab.opennutrilens.resources.Res
+import com.mgdevlab.opennutrilens.resources.back_label
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_grams
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_kcal
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_macros_compact
-import com.mgdevlab.opennutrilens.resources.logger_close_cd
+import com.mgdevlab.opennutrilens.resources.logger_composer_create_cta
 import com.mgdevlab.opennutrilens.resources.logger_search_clear_cd
 import com.mgdevlab.opennutrilens.resources.logger_templates_delete_cancel
 import com.mgdevlab.opennutrilens.resources.logger_templates_delete_cd
 import com.mgdevlab.opennutrilens.resources.logger_templates_delete_confirm
 import com.mgdevlab.opennutrilens.resources.logger_templates_delete_message
 import com.mgdevlab.opennutrilens.resources.logger_templates_delete_title
-import com.mgdevlab.opennutrilens.resources.logger_templates_empty_cta
 import com.mgdevlab.opennutrilens.resources.logger_templates_empty_subtitle
 import com.mgdevlab.opennutrilens.resources.logger_templates_empty_title
 import com.mgdevlab.opennutrilens.resources.logger_templates_ingredient_count
@@ -68,63 +71,81 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Dedicated 100% offline Templates bottom sheet searching ONLY user-created [SavedTemplate]s,
- * explicitly badged as `"My Template"`, with 1-tap logging and delete confirmation.
+ * Full-screen 100% offline My Templates screen searching ONLY user-created [SavedTemplate]s,
+ * with 1-tap logging, delete confirmation, and bottom "+ Create Template" CTA.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TemplatesMealSheet(
+fun TemplatesScreen(
     selectedSlot: MealSlot,
-    templatesState: TemplatesSheetState,
+    templatesState: TemplatesScreenState,
     onIntent: (MealLoggerIntent) -> Unit,
+    onCreateTemplate: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val spacing = OpenNutriLensTheme.spacing
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
-        onDismissRequest = { onIntent(MealLoggerIntent.Dismiss) },
-        sheetState = sheetState,
-        shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.88f)
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = spacing.section),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
-        ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(Res.string.logger_templates_title),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.size(spacing.touchTargetMin),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(Res.string.back_label),
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
+            )
+        },
+        bottomBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 4.dp,
             ) {
-                Text(
-                    text = stringResource(Res.string.logger_templates_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                IconButton(
-                    onClick = { onIntent(MealLoggerIntent.Dismiss) },
-                    modifier = Modifier.size(spacing.touchTargetMin),
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = spacing.lg, vertical = spacing.md),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(Res.string.logger_close_cd),
+                    NutriPrimaryButton(
+                        text = stringResource(Res.string.logger_composer_create_cta),
+                        onClick = onCreateTemplate,
+                        leadingIcon = Icons.Rounded.Add,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
-
-            // Meal slot chips
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .imePadding()
+                .padding(horizontal = spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
             MealSlotChipRow(
                 selectedSlot = selectedSlot,
                 onSelectSlot = { onIntent(MealLoggerIntent.SelectSlot(it)) },
             )
 
-            // Template-only search
             OutlinedTextField(
                 value = templatesState.query,
                 onValueChange = { onIntent(MealLoggerIntent.UpdateTemplateQuery(it)) },
@@ -185,10 +206,6 @@ fun TemplatesMealSheet(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
-                    )
-                    NutriSecondaryButton(
-                        text = stringResource(Res.string.logger_templates_empty_cta),
-                        onClick = { onIntent(MealLoggerIntent.SwitchToManualWithTemplateEnabled) },
                     )
                 }
             } else {
@@ -331,7 +348,7 @@ private fun TemplateRowCard(
                     )
                 }
 
-                if (template.items.isNotEmpty()) {
+                if (template.items.size > 1) {
                     Text(
                         text = stringResource(
                             Res.string.logger_templates_ingredient_count,

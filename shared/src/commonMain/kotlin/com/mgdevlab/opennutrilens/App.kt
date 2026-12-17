@@ -47,7 +47,23 @@ import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.components.AppLoadErrorScreen
 import com.mgdevlab.opennutrilens.core.presentation.components.MainScaffoldWrapper
 import com.mgdevlab.opennutrilens.core.presentation.locale.LocalAppLocale
+import com.mgdevlab.opennutrilens.core.presentation.utils.UiText
+import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
+import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarEvent
+import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarKind
+import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardRouteScreen
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerEffect
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerIntent
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerMessage
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerViewModel
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.ComingSoonLoggerScreen
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.FoodDetailScreen
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.FoodSearchScreen
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.ManualEntryScreen
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.TemplateComposerScreen
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.TemplatesScreen
+import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.onboarding.presentation.OnboardingRouteScreen
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.back_label
@@ -57,6 +73,13 @@ import com.mgdevlab.opennutrilens.resources.diag_health_connect
 import com.mgdevlab.opennutrilens.resources.diag_platform
 import com.mgdevlab.opennutrilens.resources.diag_speech
 import com.mgdevlab.opennutrilens.resources.diagnostics_title
+import com.mgdevlab.opennutrilens.resources.logger_msg_delete_failed
+import com.mgdevlab.opennutrilens.resources.logger_msg_meal_and_template_saved
+import com.mgdevlab.opennutrilens.resources.logger_msg_meal_logged
+import com.mgdevlab.opennutrilens.resources.logger_msg_save_failed
+import com.mgdevlab.opennutrilens.resources.logger_msg_template_created
+import com.mgdevlab.opennutrilens.resources.logger_msg_template_deleted
+import com.mgdevlab.opennutrilens.resources.logger_msg_template_logged
 import com.mgdevlab.opennutrilens.resources.status_available
 import com.mgdevlab.opennutrilens.resources.status_not_installed
 import com.mgdevlab.opennutrilens.resources.status_not_supported
@@ -74,6 +97,12 @@ private val AppNavSavedStateConfig = SavedStateConfiguration {
             subclass(AppRoute.Onboarding::class, AppRoute.Onboarding.serializer())
             subclass(AppRoute.Dashboard::class, AppRoute.Dashboard.serializer())
             subclass(AppRoute.Diagnostics::class, AppRoute.Diagnostics.serializer())
+            subclass(AppRoute.FoodSearch::class, AppRoute.FoodSearch.serializer())
+            subclass(AppRoute.FoodDetail::class, AppRoute.FoodDetail.serializer())
+            subclass(AppRoute.ManualEntry::class, AppRoute.ManualEntry.serializer())
+            subclass(AppRoute.Templates::class, AppRoute.Templates.serializer())
+            subclass(AppRoute.TemplateComposer::class, AppRoute.TemplateComposer.serializer())
+            subclass(AppRoute.ComingSoonLogger::class, AppRoute.ComingSoonLogger.serializer())
         }
     }
 }
@@ -120,8 +149,35 @@ fun App(
                 }
             }
             val backStack = rememberNavBackStack(AppNavSavedStateConfig, initialRoute)
+            val mealLoggerViewModel: MealLoggerViewModel = koinViewModel()
+            val loggerState by mealLoggerViewModel.state.collectAsState()
+            val snackbarController: SnackbarController = koinInject()
+
+            LaunchedEffect(mealLoggerViewModel) {
+                mealLoggerViewModel.effects.collect { effect ->
+                    when (effect) {
+                        is MealLoggerEffect.ShowMessage -> {
+                            snackbarController.showSnackbar(effect.toSnackbarEvent())
+                        }
+                        MealLoggerEffect.PopBack -> {
+                            if (backStack.size > 1) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                        }
+                        MealLoggerEffect.PopToTemplateComposer -> {
+                            while (backStack.size > 1 && backStack.lastOrNull() !is AppRoute.TemplateComposer) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                        }
+                    }
+                }
+            }
 
             CompositionLocalProvider(LocalAppLocale provides loadedState.languageTag) {
+                val effectiveLocale = loadedState.languageTag ?: LocalAppLocale.current
+                LaunchedEffect(effectiveLocale) {
+                    mealLoggerViewModel.onIntent(MealLoggerIntent.UpdateLanguageTag(effectiveLocale))
+                }
                 key(if (LocalAppLocale.rebuildsTreeOnChange) loadedState.languageTag else null) {
                     NavDisplay(
                         backStack = backStack,
@@ -155,6 +211,157 @@ fun App(
                                     onSelectLanguage = appViewModel::setLanguage,
                                     onOpenDiagnostics = {
                                         backStack.add(AppRoute.Diagnostics)
+                                    },
+                                    onOpenLogger = { mode, slot, date ->
+                                        val resolvedSlot = slot ?: MealSlot.BREAKFAST
+                                        mealLoggerViewModel.onIntent(
+                                            MealLoggerIntent.StartSession(
+                                                mode = mode,
+                                                slot = resolvedSlot,
+                                                date = date,
+                                                languageTag = effectiveLocale,
+                                            ),
+                                        )
+                                        val targetRoute = when (mode) {
+                                            LoggerEntryMode.SEARCH -> AppRoute.FoodSearch(
+                                                dateIso = date.toString(),
+                                                slotName = resolvedSlot.name,
+                                                pickerMode = false,
+                                            )
+                                            LoggerEntryMode.MANUAL -> AppRoute.ManualEntry(
+                                                dateIso = date.toString(),
+                                                slotName = resolvedSlot.name,
+                                            )
+                                            LoggerEntryMode.TEMPLATES -> AppRoute.Templates(
+                                                dateIso = date.toString(),
+                                                slotName = resolvedSlot.name,
+                                            )
+                                            LoggerEntryMode.AI_PHOTO_VOICE,
+                                            LoggerEntryMode.BARCODE,
+                                            -> AppRoute.ComingSoonLogger(modeName = mode.name)
+                                        }
+                                        backStack.add(targetRoute)
+                                    },
+                                )
+                            }
+                            entry<AppRoute.FoodSearch> { route ->
+                                FoodSearchScreen(
+                                    selectedSlot = loggerState.selectedSlot,
+                                    searchState = loggerState.search,
+                                    onIntent = mealLoggerViewModel::onIntent,
+                                    onSelectFood = { result ->
+                                        mealLoggerViewModel.onIntent(
+                                            MealLoggerIntent.SelectFoodForDetail(
+                                                result = result,
+                                                pickerMode = route.pickerMode,
+                                            ),
+                                        )
+                                        backStack.add(
+                                            AppRoute.FoodDetail(
+                                                dateIso = route.dateIso,
+                                                slotName = route.slotName,
+                                                pickerMode = route.pickerMode,
+                                            ),
+                                        )
+                                    },
+                                    onSwitchToManual = {
+                                        val targetDate = loggerState.targetDate ?: return@FoodSearchScreen
+                                        mealLoggerViewModel.onIntent(
+                                            MealLoggerIntent.PrepareManualEntry(
+                                                slot = loggerState.selectedSlot,
+                                                date = targetDate,
+                                                initialName = loggerState.search.query.trim(),
+                                                preselectSaveAsTemplate = false,
+                                            ),
+                                        )
+                                        backStack.add(
+                                            AppRoute.ManualEntry(
+                                                dateIso = route.dateIso,
+                                                slotName = loggerState.selectedSlot.name,
+                                            ),
+                                        )
+                                    },
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.FoodDetail> {
+                                FoodDetailScreen(
+                                    selectedSlot = loggerState.selectedSlot,
+                                    detailState = loggerState.detail,
+                                    onIntent = mealLoggerViewModel::onIntent,
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.ManualEntry> {
+                                ManualEntryScreen(
+                                    selectedSlot = loggerState.selectedSlot,
+                                    manualState = loggerState.manual,
+                                    onIntent = mealLoggerViewModel::onIntent,
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.Templates> {
+                                TemplatesScreen(
+                                    selectedSlot = loggerState.selectedSlot,
+                                    templatesState = loggerState.templates,
+                                    onIntent = mealLoggerViewModel::onIntent,
+                                    onCreateTemplate = {
+                                        mealLoggerViewModel.onIntent(
+                                            MealLoggerIntent.StartTemplateComposer(loggerState.selectedSlot),
+                                        )
+                                        backStack.add(
+                                            AppRoute.TemplateComposer(defaultSlotName = loggerState.selectedSlot.name),
+                                        )
+                                    },
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.TemplateComposer> {
+                                TemplateComposerScreen(
+                                    composerState = loggerState.templateComposer,
+                                    onIntent = mealLoggerViewModel::onIntent,
+                                    onPickFromSearch = {
+                                        mealLoggerViewModel.onIntent(
+                                            MealLoggerIntent.StartPickerSearch(effectiveLocale),
+                                        )
+                                        backStack.add(
+                                            AppRoute.FoodSearch(
+                                                dateIso = loggerState.targetDate?.toString().orEmpty(),
+                                                slotName = loggerState.templateComposer.defaultSlot.name,
+                                                pickerMode = true,
+                                            ),
+                                        )
+                                    },
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.ComingSoonLogger> { route ->
+                                ComingSoonLoggerScreen(
+                                    isAiMode = route.modeName == LoggerEntryMode.AI_PHOTO_VOICE.name,
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
                                     },
                                 )
                             }
@@ -282,4 +489,35 @@ private fun DiagnosticRow(
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
+}
+
+private fun MealLoggerEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when (message) {
+    MealLoggerMessage.MEAL_LOGGED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_meal_logged, arrayOf(mealName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    MealLoggerMessage.MEAL_AND_TEMPLATE_SAVED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_meal_and_template_saved, arrayOf(mealName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    MealLoggerMessage.TEMPLATE_LOGGED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_template_logged, arrayOf(mealName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    MealLoggerMessage.TEMPLATE_CREATED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_template_created, arrayOf(mealName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    MealLoggerMessage.TEMPLATE_DELETED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_template_deleted, arrayOf(mealName.orEmpty())),
+        kind = SnackbarKind.INFO,
+    )
+    MealLoggerMessage.SAVE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_save_failed),
+        kind = SnackbarKind.ERROR,
+    )
+    MealLoggerMessage.DELETE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_delete_failed),
+        kind = SnackbarKind.ERROR,
+    )
 }

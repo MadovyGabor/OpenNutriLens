@@ -55,6 +55,14 @@ class BaseFoodCatalogAndSearchTest {
         assertEquals("Kifli", kifli.localizedName("hu"))
         assertEquals("Kifli", kifli.localizedName("hu-HU"))
         assertEquals("Rožok", kifli.localizedName("sk"))
+        assertTrue(kifli.sizePresets.size >= 3)
+
+        val liquids = all.filter { it.isLiquid }
+        assertTrue(liquids.size >= 10, "Expected >= 10 liquid items, got ${liquids.size}")
+        liquids.forEach { liquid ->
+            assertTrue(liquid.densityGPerMl > 0.0)
+            assertTrue(liquid.sizePresets.isNotEmpty(), "Expected presets for liquid ${liquid.id}")
+        }
     }
 
     @Test
@@ -115,7 +123,7 @@ class BaseFoodCatalogAndSearchTest {
             ),
         )
 
-        // 1. Empty history falls back to popular base foods
+        // 1. Empty history falls back to popular base foods (isShowingPopularFallback = true)
         val emptyHistoryUseCase = SearchLocalFoodsUseCase(
             baseFoodCatalog = catalog,
             mealRepository = FakeMealRepository(emptyList()),
@@ -124,9 +132,15 @@ class BaseFoodCatalogAndSearchTest {
         )
         val emptyCorpus = emptyHistoryUseCase.loadSnapshot()
         val fallbackOut = emptyHistoryUseCase.filterAndRank(emptyCorpus, "", SearchFilter.ALL, "hu")
-        assertTrue(fallbackOut.isShowingRecentEmptyState)
+        assertFalse(fallbackOut.isShowingRecentEmptyState)
+        assertTrue(fallbackOut.isShowingPopularFallback)
+        assertFalse(fallbackOut.hasHistory)
+        assertFalse(fallbackOut.hasTemplates)
         assertEquals(12, fallbackOut.localResults.size)
         assertTrue(fallbackOut.localResults.all { it.source == FoodSearchSource.BASE_FOOD })
+
+        val emptyHistoryFilter = emptyHistoryUseCase.filterAndRank(emptyCorpus, "", SearchFilter.HISTORY, "hu")
+        assertTrue(emptyHistoryFilter.localResults.isEmpty())
 
         // 2. Non-empty history deduplicates and ranks by frequency
         val useCase = SearchLocalFoodsUseCase(
@@ -138,6 +152,9 @@ class BaseFoodCatalogAndSearchTest {
         val corpus = useCase.loadSnapshot()
         val recentOut = useCase.filterAndRank(corpus, "", SearchFilter.ALL, "en")
         assertTrue(recentOut.isShowingRecentEmptyState)
+        assertFalse(recentOut.isShowingPopularFallback)
+        assertTrue(recentOut.hasHistory)
+        assertTrue(recentOut.hasTemplates)
         assertEquals(2, recentOut.localResults.size)
         assertEquals("Oatmeal", recentOut.localResults.first().title)
         assertEquals(2, recentOut.localResults.first().usageCount)

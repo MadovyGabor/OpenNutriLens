@@ -16,9 +16,12 @@ data class LocalSearchCorpus(
     val baseFoods: List<BaseFoodItem> = emptyList(),
 )
 
-/** Ranked local search output for the Search sheet. */
+/** Ranked local search output for `FoodSearchScreen`. */
 data class LocalSearchOutput(
     val isShowingRecentEmptyState: Boolean,
+    val isShowingPopularFallback: Boolean,
+    val hasHistory: Boolean,
+    val hasTemplates: Boolean,
     val localResults: List<FoodSearchResult>,
 )
 
@@ -64,6 +67,8 @@ class SearchLocalFoodsUseCase(
         languageTag: String,
     ): LocalSearchOutput {
         val normalizedQuery = SearchTextNormalizer.normalize(query)
+        val hasHistory = corpus.recentMeals.any { it.name.isNotBlank() } || corpus.cachedProducts.isNotEmpty()
+        val hasTemplates = corpus.templates.isNotEmpty()
 
         if (normalizedQuery.isEmpty()) {
             return when (filter) {
@@ -75,16 +80,25 @@ class SearchLocalFoodsUseCase(
                                 .thenBy { it.title.lowercase() },
                         )
                         .take(EMPTY_HISTORY_TOP_LIMIT)
-                    val results = if (recentAndFrequent.isNotEmpty()) {
-                        recentAndFrequent
+                    if (recentAndFrequent.isNotEmpty()) {
+                        LocalSearchOutput(
+                            isShowingRecentEmptyState = true,
+                            isShowingPopularFallback = false,
+                            hasHistory = hasHistory,
+                            hasTemplates = hasTemplates,
+                            localResults = recentAndFrequent,
+                        )
                     } else {
-                        baseFoodCatalog.getPopularDefaults(POPULAR_DEFAULTS_LIMIT)
+                        val popular = baseFoodCatalog.getPopularDefaults(POPULAR_DEFAULTS_LIMIT)
                             .map { it.toSearchResult(languageTag) }
+                        LocalSearchOutput(
+                            isShowingRecentEmptyState = false,
+                            isShowingPopularFallback = true,
+                            hasHistory = hasHistory,
+                            hasTemplates = hasTemplates,
+                            localResults = popular,
+                        )
                     }
-                    LocalSearchOutput(
-                        isShowingRecentEmptyState = true,
-                        localResults = results,
-                    )
                 }
 
                 SearchFilter.HISTORY -> {
@@ -99,6 +113,9 @@ class SearchLocalFoodsUseCase(
                         .take(MAX_RESULTS)
                     LocalSearchOutput(
                         isShowingRecentEmptyState = false,
+                        isShowingPopularFallback = false,
+                        hasHistory = hasHistory,
+                        hasTemplates = hasTemplates,
                         localResults = combined,
                     )
                 }
@@ -109,6 +126,9 @@ class SearchLocalFoodsUseCase(
                         .sortedBy { it.title.lowercase() }
                     LocalSearchOutput(
                         isShowingRecentEmptyState = false,
+                        isShowingPopularFallback = false,
+                        hasHistory = hasHistory,
+                        hasTemplates = hasTemplates,
                         localResults = baseResults,
                     )
                 }
@@ -119,6 +139,9 @@ class SearchLocalFoodsUseCase(
                         .map { it.toSearchResult() }
                     LocalSearchOutput(
                         isShowingRecentEmptyState = false,
+                        isShowingPopularFallback = false,
+                        hasHistory = hasHistory,
+                        hasTemplates = hasTemplates,
                         localResults = templateResults,
                     )
                 }
@@ -138,6 +161,9 @@ class SearchLocalFoodsUseCase(
 
         return LocalSearchOutput(
             isShowingRecentEmptyState = false,
+            isShowingPopularFallback = false,
+            hasHistory = hasHistory,
+            hasTemplates = hasTemplates,
             localResults = ranked,
         )
     }
@@ -223,8 +249,32 @@ class SearchLocalFoodsUseCase(
                 }
             }
         }
+        val presets = buildList {
+            if (hasGrams) {
+                add(
+                    SizePreset(
+                        id = "history_serving",
+                        kind = SizePresetKind.SERVING,
+                        grams = defaultG,
+                        displayUnit = MeasurementUnit.GRAMS,
+                        displayAmount = defaultG,
+                    ),
+                )
+                if (defaultG != 100.0) {
+                    add(
+                        SizePreset(
+                            id = "history_100g",
+                            kind = SizePresetKind.HUNDRED_G,
+                            grams = 100.0,
+                            displayUnit = MeasurementUnit.GRAMS,
+                            displayAmount = 100.0,
+                        ),
+                    )
+                }
+            }
+        }
         return FoodSearchResult(
-            id = "history_${uuid}",
+            id = "history_$uuid",
             source = FoodSearchSource.HISTORY,
             title = name,
             subtitle = null,
@@ -234,6 +284,7 @@ class SearchLocalFoodsUseCase(
             carbsPer100g = if (hasGrams) MacroCalculator.roundOneDecimal(totalCarbsG * factor) else 0.0,
             fatPer100g = if (hasGrams) MacroCalculator.roundOneDecimal(totalFatG * factor) else 0.0,
             portionOptions = options,
+            sizePresets = presets,
             usageCount = usageCount,
             lastUsedEpochMs = loggedAtEpochMs,
             historyMeal = this,
@@ -270,8 +321,32 @@ class SearchLocalFoodsUseCase(
                 }
             }
         }
+        val presets = buildList {
+            if (hasGrams) {
+                add(
+                    SizePreset(
+                        id = "template_serving",
+                        kind = SizePresetKind.SERVING,
+                        grams = defaultG,
+                        displayUnit = MeasurementUnit.GRAMS,
+                        displayAmount = defaultG,
+                    ),
+                )
+                if (defaultG != 100.0) {
+                    add(
+                        SizePreset(
+                            id = "template_100g",
+                            kind = SizePresetKind.HUNDRED_G,
+                            grams = 100.0,
+                            displayUnit = MeasurementUnit.GRAMS,
+                            displayAmount = 100.0,
+                        ),
+                    )
+                }
+            }
+        }
         return FoodSearchResult(
-            id = "template_${uuid}",
+            id = "template_$uuid",
             source = FoodSearchSource.TEMPLATE,
             title = name,
             subtitle = null,
@@ -281,6 +356,7 @@ class SearchLocalFoodsUseCase(
             carbsPer100g = if (hasGrams) MacroCalculator.roundOneDecimal(totalCarbsG * factor) else 0.0,
             fatPer100g = if (hasGrams) MacroCalculator.roundOneDecimal(totalFatG * factor) else 0.0,
             portionOptions = options,
+            sizePresets = presets,
             usageCount = if (lastUsedAtEpochMs != null) 2 else 1,
             lastUsedEpochMs = lastUsedAtEpochMs ?: updatedAtEpochMs,
             templateUuid = uuid,
@@ -326,8 +402,43 @@ class SearchLocalFoodsUseCase(
                 )
             }
         }
+        val presets = buildList {
+            if (serving != null) {
+                val roundedServing = MacroCalculator.roundOneDecimal(serving)
+                add(
+                    SizePreset(
+                        id = "barcode_serving",
+                        kind = SizePresetKind.SERVING,
+                        grams = roundedServing,
+                        displayUnit = MeasurementUnit.GRAMS,
+                        displayAmount = roundedServing,
+                    ),
+                )
+            }
+            add(
+                SizePreset(
+                    id = "barcode_100g",
+                    kind = SizePresetKind.HUNDRED_G,
+                    grams = 100.0,
+                    displayUnit = MeasurementUnit.GRAMS,
+                    displayAmount = 100.0,
+                ),
+            )
+            if (pack != null && pack != serving && pack != 100.0) {
+                val roundedPack = MacroCalculator.roundOneDecimal(pack)
+                add(
+                    SizePreset(
+                        id = "barcode_package",
+                        kind = SizePresetKind.PACKAGE,
+                        grams = roundedPack,
+                        displayUnit = MeasurementUnit.GRAMS,
+                        displayAmount = roundedPack,
+                    ),
+                )
+            }
+        }
         return FoodSearchResult(
-            id = "barcode_${barcode}",
+            id = "barcode_$barcode",
             source = FoodSearchSource.CACHED_BARCODE,
             title = productName,
             subtitle = brand?.takeIf { it.isNotBlank() },
@@ -337,6 +448,7 @@ class SearchLocalFoodsUseCase(
             carbsPer100g = carbsPer100g,
             fatPer100g = fatPer100g,
             portionOptions = options,
+            sizePresets = presets,
             usageCount = 1,
             lastUsedEpochMs = updatedAtEpochMs,
             cachedProduct = this,
@@ -369,6 +481,16 @@ class SearchLocalFoodsUseCase(
                 )
             }
         }
+        val typicalPiece = if (unit == PortionUnit.PIECE || unit == PortionUnit.SLICE) {
+            unitG?.let { MacroCalculator.roundOneDecimal(it) }
+        } else {
+            null
+        }
+        val resolvedPresets = if (sizePresets.isNotEmpty()) {
+            sizePresets
+        } else {
+            buildDefaultPresetsForBaseFood()
+        }
         return FoodSearchResult(
             id = "base_$id",
             source = FoodSearchSource.BASE_FOOD,
@@ -380,7 +502,50 @@ class SearchLocalFoodsUseCase(
             carbsPer100g = carbsPer100g,
             fatPer100g = fatPer100g,
             portionOptions = options,
+            category = category,
+            isLiquid = isLiquid,
+            densityGPerMl = densityGPerMl,
+            typicalPieceGrams = typicalPiece,
+            sizePresets = resolvedPresets,
         )
+    }
+
+    private fun BaseFoodItem.buildDefaultPresetsForBaseFood(): List<SizePreset> = buildList {
+        val unitG = typicalUnitGrams?.takeIf { it > 0.0 }?.let { MacroCalculator.roundOneDecimal(it) }
+        val unit = typicalUnit
+        if (unit != null && unitG != null) {
+            val kind = when (unit) {
+                PortionUnit.PIECE -> SizePresetKind.MEDIUM
+                PortionUnit.SLICE -> SizePresetKind.SLICE
+                PortionUnit.TABLESPOON -> SizePresetKind.TABLESPOON
+                PortionUnit.TEASPOON -> SizePresetKind.TEASPOON
+                PortionUnit.CUP -> SizePresetKind.CUP
+                PortionUnit.SERVING -> SizePresetKind.SERVING
+                PortionUnit.PACKAGE -> SizePresetKind.PACKAGE
+            }
+            val displayUnit = if (isLiquid) MeasurementUnit.MILLILITERS else MeasurementUnit.GRAMS
+            val displayAmount = if (isLiquid) MacroCalculator.roundOneDecimal(unitG / densityGPerMl) else unitG
+            add(
+                SizePreset(
+                    id = "${id}_default",
+                    kind = kind,
+                    grams = unitG,
+                    displayUnit = displayUnit,
+                    displayAmount = displayAmount,
+                ),
+            )
+        }
+        if (unitG != 100.0) {
+            add(
+                SizePreset(
+                    id = "${id}_100",
+                    kind = if (isLiquid) SizePresetKind.HUNDRED_ML else SizePresetKind.HUNDRED_G,
+                    grams = 100.0,
+                    displayUnit = if (isLiquid) MeasurementUnit.MILLILITERS else MeasurementUnit.GRAMS,
+                    displayAmount = 100.0,
+                ),
+            )
+        }
     }
 
     private data class SearchableEntry(

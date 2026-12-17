@@ -244,10 +244,12 @@
     <string name="logger_search_clear_cd">Clear search</string>
     <string name="logger_search_filter_all">All</string>
     <string name="logger_search_filter_history">History</string>
-    <string name="logger_search_filter_base">Base Foods</string>
+    <string name="logger_search_filter_base">Base</string>
     <string name="logger_search_filter_templates">Templates</string>
     <string name="logger_search_section_recent">Recent &amp; Frequent</string>
+    <string name="logger_search_section_popular">Popular Staples</string>
     <string name="logger_search_section_local">Local Results</string>
+    <string name="logger_search_picker_title">Add ingredient</string>
     <string name="logger_search_portion_piece">1 pc</string>
     <string name="logger_search_portion_slice">1 slice</string>
     <string name="logger_search_portion_tbsp">1 tbsp</string>
@@ -305,4 +307,53 @@
     <string name="logger_msg_template_deleted">Deleted template %1$s</string>
     <string name="logger_msg_save_failed">Could not save meal.</string>
     <string name="logger_msg_delete_failed">Could not delete template.</string>
+    <string name="logger_msg_template_created">Template saved: %1$s</string>
+
+    <string name="logger_detail_title">Add food</string>
+    <string name="logger_detail_picker_title">Add ingredient</string>
+    <string name="logger_detail_add_cta">Add</string>
+    <string name="logger_detail_add_to_template_cta">Add to template</string>
+    <string name="logger_detail_unit_label">Unit</string>
+    <string name="logger_detail_amount_label">Amount</string>
+    <string name="logger_detail_qty_label">Quantity</string>
+    <string name="logger_detail_weight_per_piece_label">Weight per piece</string>
+    <string name="logger_detail_piece_total_format">%1$s × %2$s g = %3$s g</string>
+    <string name="logger_detail_decrease_qty_cd">Decrease quantity</string>
+    <string name="logger_detail_increase_qty_cd">Increase quantity</string>
+    <string name="logger_detail_presets_label">Quick portions</string>
+    <string name="logger_detail_per_100g">Per 100 g · %1$d kcal</string>
+    <string name="logger_detail_per_100ml">Per 100 ml · %1$d kcal</string>
+    <string name="logger_unit_g">g</string>
+    <string name="logger_unit_pc">pc</string>
+    <string name="logger_unit_ml">ml</string>
+    <string name="logger_unit_l">l</string>
+    <string name="logger_preset_small">Small</string>
+    <string name="logger_preset_medium">Medium</string>
+    <string name="logger_preset_large">Large</string>
+    <string name="logger_preset_bowl">1 bowl</string>
+    <string name="logger_preset_cup">1 cup</string>
+    <string name="logger_preset_glass">1 glass</string>
+    <string name="logger_preset_tbsp">1 tbsp</string>
+    <string name="logger_preset_tsp">1 tsp</string>
+    <string name="logger_preset_slice">1 slice</string>
+    <string name="logger_preset_serving">1 serving</string>
+    <string name="logger_preset_package">Whole pack</string>
+    <string name="logger_preset_with_amount">%1$s · %2$s %3$s</string>
+
+    <string name="logger_composer_create_cta">Create template</string>
+    <string name="logger_composer_title">Create template</string>
+    <string name="logger_composer_name_label">Template name</string>
+    <string name="logger_composer_name_placeholder">e.g. Schnitzel with rice</string>
+    <string name="logger_composer_default_slot_label">Default meal slot</string>
+    <string name="logger_composer_ingredients_label">Ingredients</string>
+    <string name="logger_composer_pick_search_btn">Pick from search</string>
+    <string name="logger_composer_manual_btn">Manual</string>
+    <string name="logger_composer_empty_ingredients">No ingredients yet. Pick foods from search or add one manually.</string>
+    <string name="logger_composer_save_cta">Save template</string>
+    <string name="logger_composer_error_name">Enter a template name.</string>
+    <string name="logger_composer_error_ingredients">Add at least one ingredient.</string>
+    <string name="logger_composer_manual_dialog_title">Add manual ingredient</string>
+    <string name="logger_composer_manual_dialog_add">Add</string>
+    <string name="logger_composer_manual_dialog_error_name">Enter an ingredient name.</string>
+    <string name="logger_composer_manual_dialog_error_values">Enter valid non-negative values.</string>
 </resources>

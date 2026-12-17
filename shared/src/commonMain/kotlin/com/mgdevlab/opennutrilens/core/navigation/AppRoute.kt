@@ -13,4 +13,41 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object Diagnostics : AppRoute
+
+    @Serializable
+    data class FoodSearch(
+        val dateIso: String,
+        val slotName: String,
+        val pickerMode: Boolean = false,
+    ) : AppRoute
+
+    @Serializable
+    data class FoodDetail(
+        val dateIso: String,
+        val slotName: String,
+        val pickerMode: Boolean = false,
+    ) : AppRoute
+
+    @Serializable
+    data class ManualEntry(
+        val dateIso: String,
+        val slotName: String,
+        val preselectSaveAsTemplate: Boolean = false,
+    ) : AppRoute
+
+    @Serializable
+    data class Templates(
+        val dateIso: String,
+        val slotName: String,
+    ) : AppRoute
+
+    @Serializable
+    data class TemplateComposer(
+        val defaultSlotName: String,
+    ) : AppRoute
+
+    @Serializable
+    data class ComingSoonLogger(
+        val modeName: String,
+    ) : AppRoute
 }

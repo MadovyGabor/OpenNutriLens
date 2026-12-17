@@ -3,7 +3,6 @@ package com.mgdevlab.opennutrilens.features.meallogger.domain
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealError
-import com.mgdevlab.opennutrilens.features.meals.domain.MealItem
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSource
 import kotlin.time.Clock
@@ -11,8 +10,8 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
- * Validates and persists a single-item or composite multi-ingredient manual meal,
- * optionally saving it as a reusable [SavedTemplate].
+ * Validates and persists a single-item manual meal, optionally saving it as a reusable
+ * [com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate].
  */
 @OptIn(ExperimentalUuidApi::class)
 class LogManualMealUseCase(
@@ -23,34 +22,8 @@ class LogManualMealUseCase(
 ) {
     suspend operator fun invoke(input: ManualMealInput): OperationResult<LoggedMeal, MealError> {
         val trimmedName = input.name.trim()
-        if (trimmedName.isEmpty()) {
+        if (trimmedName.isEmpty() || !isValidNonNegative(input.grams, input.caloriesKcal, input.proteinG, input.carbsG, input.fatG)) {
             return OperationResult.Error(MealError.INVALID_INPUT)
-        }
-
-        val mealItems = if (input.ingredients.isNotEmpty()) {
-            input.ingredients.mapIndexed { index, ing ->
-                val ingName = ing.name.trim()
-                if (ingName.isEmpty() || !isValidNonNegative(ing.grams, ing.caloriesKcal, ing.proteinG, ing.carbsG, ing.fatG)) {
-                    return OperationResult.Error(MealError.INVALID_INPUT)
-                }
-                MealItem(
-                    uuid = uuidGenerator(),
-                    name = ingName,
-                    grams = MacroCalculator.roundOneDecimal(ing.grams),
-                    caloriesKcal = MacroCalculator.roundOneDecimal(ing.caloriesKcal),
-                    proteinG = MacroCalculator.roundOneDecimal(ing.proteinG),
-                    carbsG = MacroCalculator.roundOneDecimal(ing.carbsG),
-                    fatG = MacroCalculator.roundOneDecimal(ing.fatG),
-                    isHiddenFat = false,
-                    isMacroOverridden = ing.isMacroOverridden,
-                    sortOrder = index,
-                )
-            }
-        } else {
-            if (!isValidNonNegative(input.grams, input.caloriesKcal, input.proteinG, input.carbsG, input.fatG)) {
-                return OperationResult.Error(MealError.INVALID_INPUT)
-            }
-            emptyList()
         }
 
         val now = clock.now().toEpochMilliseconds()
@@ -67,8 +40,8 @@ class LogManualMealUseCase(
             totalFatG = MacroCalculator.roundOneDecimal(input.fatG),
             loggedAtEpochMs = now,
             updatedAtEpochMs = now,
-            items = mealItems,
-        ).withRecomputedTotals()
+            items = emptyList(),
+        )
 
         when (val writeResult = mealRepository.upsertMeal(meal)) {
             is OperationResult.Success -> Unit

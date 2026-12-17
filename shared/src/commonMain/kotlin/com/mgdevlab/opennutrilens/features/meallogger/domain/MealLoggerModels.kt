@@ -28,6 +28,46 @@ enum class PortionUnit {
     PACKAGE,
 }
 
+/** Flexible measurement units supported by `FoodDetailScreen`. */
+enum class MeasurementUnit {
+    GRAMS,
+    PIECE,
+    MILLILITERS,
+    LITERS,
+}
+
+/** Amount unit toggle in `ManualEntryScreen`. */
+enum class ManualAmountUnit {
+    GRAMS,
+    MILLILITERS,
+}
+
+/** Semantic kind for quick size / portion presets on `FoodDetailScreen`. */
+enum class SizePresetKind {
+    SMALL,
+    MEDIUM,
+    LARGE,
+    BOWL,
+    CUP,
+    GLASS,
+    TABLESPOON,
+    TEASPOON,
+    SLICE,
+    SERVING,
+    PACKAGE,
+    HUNDRED_G,
+    HUNDRED_ML,
+}
+
+/** Quick portion / size preset displayed on `FoodDetailScreen`. */
+data class SizePreset(
+    val id: String,
+    val kind: SizePresetKind,
+    val grams: Double,
+    val displayUnit: MeasurementUnit = MeasurementUnit.GRAMS,
+    val displayAmount: Double = grams,
+)
+
 /**
  * Built-in offline Central European staple food entry with per-100g macros and EN/HU/SK names.
  */
@@ -43,6 +83,9 @@ data class BaseFoodItem(
     val fatPer100g: Double,
     val typicalUnit: PortionUnit? = null,
     val typicalUnitGrams: Double? = null,
+    val isLiquid: Boolean = false,
+    val densityGPerMl: Double = 1.0,
+    val sizePresets: List<SizePreset> = emptyList(),
     val aliases: List<String> = emptyList(),
 ) {
     /** Returns the localized display name for [languageTag] (matching prefix e.g. `"hu-HU"` -> `"hu"`). */
@@ -64,7 +107,7 @@ data class BaseFoodItem(
     }
 }
 
-/** Filter chip options in the Search sheet. */
+/** Filter chip options in the Search screen. */
 enum class SearchFilter {
     ALL,
     HISTORY,
@@ -112,6 +155,12 @@ data class FoodSearchResult(
     val carbsPer100g: Double,
     val fatPer100g: Double,
     val portionOptions: List<PortionOption>,
+    val category: BaseFoodCategory? = null,
+    val imageUrl: String? = null,
+    val isLiquid: Boolean = false,
+    val densityGPerMl: Double = 1.0,
+    val typicalPieceGrams: Double? = null,
+    val sizePresets: List<SizePreset> = emptyList(),
     val usageCount: Int = 0,
     val lastUsedEpochMs: Long = 0L,
     val templateUuid: String? = null,
@@ -152,8 +201,22 @@ data class FoodSearchResult(
     }
 }
 
-/** Single ingredient input row for composite manual meals. */
-data class ManualIngredientInput(
+/** Validated input payload for logging a single-item manual meal. */
+data class ManualMealInput(
+    val localDate: LocalDate,
+    val mealSlot: MealSlot,
+    val name: String,
+    val grams: Double,
+    val amountUnit: ManualAmountUnit = ManualAmountUnit.GRAMS,
+    val caloriesKcal: Double,
+    val proteinG: Double,
+    val carbsG: Double,
+    val fatG: Double,
+    val saveAsTemplate: Boolean = false,
+)
+
+/** Single ingredient input for creating a composite [SavedTemplate]. */
+data class CreateTemplateIngredientInput(
     val name: String,
     val grams: Double,
     val caloriesKcal: Double,
@@ -163,16 +226,9 @@ data class ManualIngredientInput(
     val isMacroOverridden: Boolean = false,
 )
 
-/** Validated input payload for logging a manual meal (single-item or composite). */
-data class ManualMealInput(
-    val localDate: LocalDate,
-    val mealSlot: MealSlot,
+/** Validated input payload for creating a composite [SavedTemplate] in `TemplateComposerScreen`. */
+data class CreateTemplateInput(
     val name: String,
-    val grams: Double,
-    val caloriesKcal: Double,
-    val proteinG: Double,
-    val carbsG: Double,
-    val fatG: Double,
-    val ingredients: List<ManualIngredientInput> = emptyList(),
-    val saveAsTemplate: Boolean = false,
+    val defaultMealSlot: MealSlot,
+    val ingredients: List<CreateTemplateIngredientInput>,
 )

@@ -19,6 +19,7 @@ import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
 import com.mgdevlab.opennutrilens.features.hydration.domain.WaterRepository
 import com.mgdevlab.opennutrilens.features.meallogger.di.mealLoggerModule
 import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodCatalog
+import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerViewModel
 import com.mgdevlab.opennutrilens.features.meals.di.mealsModule
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
@@ -122,6 +123,7 @@ class DatabaseAndDiHostTest {
         val onboardingViewModel = koinApp.koin.get<OnboardingViewModel>()
         val dashboardPlaceholderViewModel = koinApp.koin.get<DashboardPlaceholderViewModel>()
         val baseFoodCatalog = koinApp.koin.get<BaseFoodCatalog>()
+        val createTemplateUseCase = koinApp.koin.get<CreateTemplateUseCase>()
         val mealLoggerViewModel = koinApp.koin.get<MealLoggerViewModel>()
         val dashboardViewModel = koinApp.koin.get<DashboardViewModel>()
         assertNotNull(database)
@@ -137,6 +139,7 @@ class DatabaseAndDiHostTest {
         assertNotNull(onboardingViewModel)
         assertNotNull(dashboardPlaceholderViewModel)
         assertNotNull(baseFoodCatalog)
+        assertNotNull(createTemplateUseCase)
         assertNotNull(mealLoggerViewModel)
         assertNotNull(dashboardViewModel)
         httpClient.close()

@@ -2,6 +2,7 @@ package com.mgdevlab.opennutrilens.features.meallogger.di
 
 import com.mgdevlab.opennutrilens.features.meallogger.data.StaticBaseFoodCatalog
 import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodCatalog
+import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogManualMealUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogSearchResultUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogTemplateUseCase
@@ -37,12 +38,16 @@ val mealLoggerModule: Module = module {
             templateRepository = get(),
         )
     }
+    factory {
+        CreateTemplateUseCase(templateRepository = get())
+    }
     viewModel {
         MealLoggerViewModel(
             searchLocalFoodsUseCase = get(),
             logManualMealUseCase = get(),
             logSearchResultUseCase = get(),
             logTemplateUseCase = get(),
+            createTemplateUseCase = get(),
             templateRepository = get(),
         )
     }

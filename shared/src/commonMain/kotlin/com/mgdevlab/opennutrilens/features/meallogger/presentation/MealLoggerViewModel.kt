@@ -7,18 +7,24 @@ import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
+import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateIngredientInput
+import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateInput
+import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchResult
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LocalSearchCorpus
+import com.mgdevlab.opennutrilens.features.meallogger.domain.LocalSearchOutput
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogManualMealUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogSearchResultUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.MacroCalculator
-import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualIngredientInput
+import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualAmountUnit
 import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualMealInput
-import com.mgdevlab.opennutrilens.features.meallogger.domain.PortionOption
+import com.mgdevlab.opennutrilens.features.meallogger.domain.MeasurementUnit
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchFilter
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchLocalFoodsUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchTextNormalizer
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePreset
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePresetKind
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -33,14 +39,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * MVI ViewModel driving the dedicated Meal Logger bottom sheets (Search, Manual, Templates,
- * and Milestone 6/7 placeholders).
+ * MVI ViewModel driving the full-screen Meal Logger Navigation 3 routes:
+ * `FoodSearchScreen`, `FoodDetailScreen`, `ManualEntryScreen`, `TemplatesScreen`,
+ * and `TemplateComposerScreen`.
  */
 class MealLoggerViewModel(
     private val searchLocalFoodsUseCase: SearchLocalFoodsUseCase,
     private val logManualMealUseCase: LogManualMealUseCase,
     private val logSearchResultUseCase: LogSearchResultUseCase,
     private val logTemplateUseCase: LogTemplateUseCase,
+    private val createTemplateUseCase: CreateTemplateUseCase,
     private val templateRepository: TemplateRepository,
 ) : ViewModel() {
 
@@ -52,7 +60,7 @@ class MealLoggerViewModel(
 
     private var cachedCorpus: LocalSearchCorpus = LocalSearchCorpus()
     private var allTemplates: List<SavedTemplate> = emptyList()
-    private var nextIngredientRowId: Int = 1
+    private var nextComposerIngredientId: Int = 1
     private var clearBannerJob: Job? = null
 
     init {
@@ -61,30 +69,36 @@ class MealLoggerViewModel(
 
     fun onIntent(intent: MealLoggerIntent) {
         when (intent) {
-            is MealLoggerIntent.Open -> openSheet(intent)
-            MealLoggerIntent.Dismiss -> dismissSheet()
+            is MealLoggerIntent.StartSession -> startSession(intent)
             is MealLoggerIntent.SelectSlot -> _state.update { it.copy(selectedSlot = intent.slot) }
             is MealLoggerIntent.UpdateLanguageTag -> updateLanguageTag(intent.languageTag)
 
             // Search
+            is MealLoggerIntent.StartPickerSearch -> startPickerSearch(intent.languageTag)
             is MealLoggerIntent.UpdateSearchQuery -> updateSearchQuery(intent.query)
             is MealLoggerIntent.SelectSearchFilter -> selectSearchFilter(intent.filter)
-            is MealLoggerIntent.ToggleSearchResultExpanded -> toggleSearchResultExpanded(intent.result)
-            is MealLoggerIntent.SelectPortionOption -> selectPortionOption(intent.option)
-            is MealLoggerIntent.UpdatePortionGrams -> updatePortionGrams(intent.input)
-            MealLoggerIntent.AddExpandedSearchResult -> addExpandedSearchResult()
+            is MealLoggerIntent.SelectFoodForDetail -> selectFoodForDetail(intent.result, intent.pickerMode)
             MealLoggerIntent.ClearSearchAddedBanner -> clearSearchAddedBanner()
-            MealLoggerIntent.SwitchToManualFromSearch -> switchToManual(
-                initialName = _state.value.search.query.trim(),
-                saveAsTemplate = false,
-            )
 
-            // Manual
+            // Food Detail
+            is MealLoggerIntent.SelectDetailUnit -> selectDetailUnit(intent.unit)
+            is MealLoggerIntent.SelectDetailSizePreset -> selectDetailSizePreset(intent.preset)
+            is MealLoggerIntent.UpdateDetailAmount -> updateDetailAmount(intent.input)
+            is MealLoggerIntent.UpdateDetailPieceQuantity -> updateDetailPieceQuantity(intent.input)
+            is MealLoggerIntent.StepDetailPieceQuantity -> stepDetailPieceQuantity(intent.delta)
+            is MealLoggerIntent.UpdateDetailGramsPerPiece -> updateDetailGramsPerPiece(intent.input)
+            MealLoggerIntent.ConfirmFoodDetail -> confirmFoodDetail()
+
+            // Manual Entry
+            is MealLoggerIntent.PrepareManualEntry -> prepareManualEntry(intent)
             is MealLoggerIntent.UpdateManualName -> _state.update {
                 it.copy(manual = it.manual.copy(name = intent.name, validationError = null))
             }
-            is MealLoggerIntent.UpdateManualGrams -> _state.update {
-                it.copy(manual = it.manual.copy(gramsInput = sanitizeDecimalInput(intent.input), validationError = null))
+            is MealLoggerIntent.UpdateManualAmount -> _state.update {
+                it.copy(manual = it.manual.copy(amountInput = sanitizeDecimalInput(intent.input), validationError = null))
+            }
+            is MealLoggerIntent.SelectManualAmountUnit -> _state.update {
+                it.copy(manual = it.manual.copy(amountUnit = intent.unit, validationError = null))
             }
             is MealLoggerIntent.UpdateManualProtein -> updateManualMacro {
                 copy(proteinInput = sanitizeDecimalInput(intent.input))
@@ -96,25 +110,6 @@ class MealLoggerViewModel(
                 copy(fatInput = sanitizeDecimalInput(intent.input))
             }
             is MealLoggerIntent.UpdateManualCalories -> updateManualCalories(intent.input)
-            MealLoggerIntent.ToggleIngredientsExpanded -> toggleIngredientsExpanded()
-            MealLoggerIntent.AddIngredientRow -> addIngredientRow()
-            is MealLoggerIntent.RemoveIngredientRow -> removeIngredientRow(intent.id)
-            is MealLoggerIntent.UpdateIngredientName -> updateIngredientRow(intent.id) {
-                copy(name = intent.name)
-            }
-            is MealLoggerIntent.UpdateIngredientGrams -> updateIngredientRow(intent.id) {
-                copy(gramsInput = sanitizeDecimalInput(intent.input))
-            }
-            is MealLoggerIntent.UpdateIngredientProtein -> updateIngredientMacro(intent.id) {
-                copy(proteinInput = sanitizeDecimalInput(intent.input))
-            }
-            is MealLoggerIntent.UpdateIngredientCarbs -> updateIngredientMacro(intent.id) {
-                copy(carbsInput = sanitizeDecimalInput(intent.input))
-            }
-            is MealLoggerIntent.UpdateIngredientFat -> updateIngredientMacro(intent.id) {
-                copy(fatInput = sanitizeDecimalInput(intent.input))
-            }
-            is MealLoggerIntent.UpdateIngredientCalories -> updateIngredientCalories(intent.id, intent.input)
             MealLoggerIntent.ToggleSaveAsTemplate -> _state.update {
                 it.copy(manual = it.manual.copy(saveAsTemplate = !it.manual.saveAsTemplate))
             }
@@ -130,10 +125,53 @@ class MealLoggerViewModel(
                 it.copy(templates = it.templates.copy(pendingDeleteTemplate = null))
             }
             MealLoggerIntent.ConfirmDeleteTemplate -> confirmDeleteTemplate()
-            MealLoggerIntent.SwitchToManualWithTemplateEnabled -> switchToManual(
-                initialName = "",
-                saveAsTemplate = true,
-            )
+
+            // Template Composer
+            is MealLoggerIntent.StartTemplateComposer -> _state.update {
+                it.copy(templateComposer = TemplateComposerState(defaultSlot = intent.defaultSlot))
+            }
+            is MealLoggerIntent.UpdateComposerName -> _state.update {
+                it.copy(templateComposer = it.templateComposer.copy(name = intent.name, validationError = null))
+            }
+            is MealLoggerIntent.SelectComposerSlot -> _state.update {
+                it.copy(templateComposer = it.templateComposer.copy(defaultSlot = intent.slot))
+            }
+            is MealLoggerIntent.RemoveComposerIngredient -> _state.update { current ->
+                current.copy(
+                    templateComposer = current.templateComposer.copy(
+                        ingredients = current.templateComposer.ingredients.filterNot { it.id == intent.id },
+                        validationError = null,
+                    ),
+                )
+            }
+            MealLoggerIntent.OpenComposerManualIngredient -> _state.update {
+                it.copy(
+                    templateComposer = it.templateComposer.copy(
+                        manualIngredientDraft = ManualIngredientDialogDraft(),
+                    ),
+                )
+            }
+            MealLoggerIntent.DismissComposerManualIngredient -> _state.update {
+                it.copy(templateComposer = it.templateComposer.copy(manualIngredientDraft = null))
+            }
+            is MealLoggerIntent.UpdateComposerManualIngredientName -> updateComposerDialog {
+                copy(name = intent.name, validationError = null)
+            }
+            is MealLoggerIntent.UpdateComposerManualIngredientGrams -> updateComposerDialog {
+                copy(gramsInput = sanitizeDecimalInput(intent.input), validationError = null)
+            }
+            is MealLoggerIntent.UpdateComposerManualIngredientProtein -> updateComposerDialogMacro {
+                copy(proteinInput = sanitizeDecimalInput(intent.input))
+            }
+            is MealLoggerIntent.UpdateComposerManualIngredientCarbs -> updateComposerDialogMacro {
+                copy(carbsInput = sanitizeDecimalInput(intent.input))
+            }
+            is MealLoggerIntent.UpdateComposerManualIngredientFat -> updateComposerDialogMacro {
+                copy(fatInput = sanitizeDecimalInput(intent.input))
+            }
+            is MealLoggerIntent.UpdateComposerManualIngredientCalories -> updateComposerDialogCalories(intent.input)
+            MealLoggerIntent.ConfirmComposerManualIngredient -> confirmComposerManualIngredient()
+            MealLoggerIntent.SubmitTemplateComposer -> submitTemplateComposer()
         }
     }
 
@@ -154,77 +192,54 @@ class MealLoggerViewModel(
         }
     }
 
-    private fun openSheet(intent: MealLoggerIntent.Open) {
+    private fun startSession(intent: MealLoggerIntent.StartSession) {
         clearBannerJob?.cancel()
-        val sheet = when (intent.mode) {
-            LoggerEntryMode.SEARCH -> ActiveLoggerSheet.SEARCH
-            LoggerEntryMode.MANUAL -> ActiveLoggerSheet.MANUAL
-            LoggerEntryMode.TEMPLATES -> ActiveLoggerSheet.TEMPLATES
-            LoggerEntryMode.AI_PHOTO_VOICE -> ActiveLoggerSheet.COMING_SOON_AI
-            LoggerEntryMode.BARCODE -> ActiveLoggerSheet.COMING_SOON_BARCODE
-        }
-
         _state.update { current ->
             current.copy(
-                activeSheet = sheet,
                 targetDate = intent.date,
                 selectedSlot = intent.slot,
                 languageTag = intent.languageTag,
-                search = if (sheet == ActiveLoggerSheet.SEARCH) {
-                    SearchSheetState(isLoading = true)
+                search = if (intent.mode == LoggerEntryMode.SEARCH) {
+                    SearchScreenState(isLoading = true, isPickerMode = false)
                 } else {
                     current.search
                 },
-                manual = if (sheet == ActiveLoggerSheet.MANUAL) {
-                    ManualSheetState()
+                manual = if (intent.mode == LoggerEntryMode.MANUAL) {
+                    ManualEntryState()
                 } else {
                     current.manual
                 },
-                templates = if (sheet == ActiveLoggerSheet.TEMPLATES) {
-                    TemplatesSheetState(templates = allTemplates)
+                templates = if (intent.mode == LoggerEntryMode.TEMPLATES) {
+                    TemplatesScreenState(templates = allTemplates)
                 } else {
                     current.templates
                 },
             )
         }
-
-        if (sheet == ActiveLoggerSheet.SEARCH) {
+        if (intent.mode == LoggerEntryMode.SEARCH) {
             loadSearchCorpus()
         }
     }
 
-    private fun dismissSheet() {
+    private fun startPickerSearch(languageTag: String) {
         clearBannerJob?.cancel()
-        _state.update {
-            it.copy(
-                activeSheet = null,
-                search = SearchSheetState(),
-                manual = ManualSheetState(),
-                templates = TemplatesSheetState(templates = allTemplates),
+        _state.update { current ->
+            current.copy(
+                languageTag = languageTag,
+                search = SearchScreenState(
+                    isLoading = true,
+                    isPickerMode = true,
+                ),
             )
         }
+        loadSearchCorpus()
     }
 
     private fun updateLanguageTag(languageTag: String) {
         if (_state.value.languageTag == languageTag) return
         _state.update { current ->
             val updated = current.copy(languageTag = languageTag)
-            if (updated.activeSheet == ActiveLoggerSheet.SEARCH) {
-                val output = searchLocalFoodsUseCase.filterAndRank(
-                    corpus = cachedCorpus,
-                    query = updated.search.query,
-                    filter = updated.search.activeFilter,
-                    languageTag = languageTag,
-                )
-                updated.copy(
-                    search = updated.search.copy(
-                        isShowingRecentEmptyState = output.isShowingRecentEmptyState,
-                        localResults = output.localResults,
-                    ),
-                )
-            } else {
-                updated
-            }
+            applySearchOutput(updated, updated.search.query, updated.search.activeFilter)
         }
     }
 
@@ -233,18 +248,10 @@ class MealLoggerViewModel(
             val corpus = searchLocalFoodsUseCase.loadSnapshot()
             cachedCorpus = corpus
             _state.update { current ->
-                val output = searchLocalFoodsUseCase.filterAndRank(
-                    corpus = corpus,
-                    query = current.search.query,
-                    filter = current.search.activeFilter,
-                    languageTag = current.languageTag,
-                )
-                current.copy(
-                    search = current.search.copy(
-                        isLoading = false,
-                        isShowingRecentEmptyState = output.isShowingRecentEmptyState,
-                        localResults = output.localResults,
-                    ),
+                applySearchOutput(
+                    current.copy(search = current.search.copy(isLoading = false)),
+                    current.search.query,
+                    current.search.activeFilter,
                 )
             }
         }
@@ -252,112 +259,271 @@ class MealLoggerViewModel(
 
     private fun updateSearchQuery(query: String) {
         _state.update { current ->
-            val output = searchLocalFoodsUseCase.filterAndRank(
-                corpus = cachedCorpus,
-                query = query,
-                filter = current.search.activeFilter,
-                languageTag = current.languageTag,
-            )
-            current.copy(
-                search = current.search.copy(
-                    query = query,
-                    isShowingRecentEmptyState = output.isShowingRecentEmptyState,
-                    localResults = output.localResults,
-                    expandedPortion = null,
-                ),
-            )
+            applySearchOutput(current, query, current.search.activeFilter)
         }
     }
 
     private fun selectSearchFilter(filter: SearchFilter) {
         _state.update { current ->
-            val output = searchLocalFoodsUseCase.filterAndRank(
+            applySearchOutput(current, current.search.query, filter)
+        }
+    }
+
+    private fun applySearchOutput(
+        state: MealLoggerState,
+        query: String,
+        requestedFilter: SearchFilter,
+    ): MealLoggerState {
+        var effectiveFilter = requestedFilter
+        var output: LocalSearchOutput = searchLocalFoodsUseCase.filterAndRank(
+            corpus = cachedCorpus,
+            query = query,
+            filter = effectiveFilter,
+            languageTag = state.languageTag,
+        )
+        // Auto-reset hidden filter to ALL when blank query & filter has no items
+        if (query.isBlank() && (
+                (effectiveFilter == SearchFilter.HISTORY && !output.hasHistory) ||
+                    (effectiveFilter == SearchFilter.TEMPLATES && (!output.hasTemplates || state.search.isPickerMode))
+                )
+        ) {
+            effectiveFilter = SearchFilter.ALL
+            output = searchLocalFoodsUseCase.filterAndRank(
                 corpus = cachedCorpus,
-                query = current.search.query,
-                filter = filter,
-                languageTag = current.languageTag,
+                query = query,
+                filter = effectiveFilter,
+                languageTag = state.languageTag,
             )
-            current.copy(
-                search = current.search.copy(
-                    activeFilter = filter,
-                    isShowingRecentEmptyState = output.isShowingRecentEmptyState,
-                    localResults = output.localResults,
-                    expandedPortion = null,
+        }
+        return state.copy(
+            search = state.search.copy(
+                query = query,
+                activeFilter = effectiveFilter,
+                isShowingRecentEmptyState = output.isShowingRecentEmptyState,
+                isShowingPopularFallback = output.isShowingPopularFallback,
+                hasHistory = output.hasHistory,
+                hasTemplates = output.hasTemplates,
+                localResults = output.localResults,
+            ),
+        )
+    }
+
+    private fun selectFoodForDetail(result: FoodSearchResult, pickerMode: Boolean) {
+        val defaultUnit: MeasurementUnit
+        val amountInput: String
+        val pieceQtyInput = "1"
+        val gramsPerPieceInput: String
+
+        when {
+            result.isLiquid -> {
+                defaultUnit = MeasurementUnit.MILLILITERS
+                val density = result.densityGPerMl.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+                amountInput = formatNumberInput(result.defaultGrams / density)
+                gramsPerPieceInput = formatNumberInput(result.typicalPieceGrams ?: 100.0)
+            }
+            result.typicalPieceGrams != null -> {
+                defaultUnit = MeasurementUnit.PIECE
+                amountInput = formatNumberInput(result.typicalPieceGrams)
+                gramsPerPieceInput = formatNumberInput(result.typicalPieceGrams)
+            }
+            else -> {
+                defaultUnit = MeasurementUnit.GRAMS
+                amountInput = formatNumberInput(result.defaultGrams)
+                gramsPerPieceInput = "100"
+            }
+        }
+
+        val matchingPreset = result.sizePresets.firstOrNull { preset ->
+            preset.displayUnit == defaultUnit &&
+                MacroCalculator.roundOneDecimal(preset.grams) == MacroCalculator.roundOneDecimal(result.defaultGrams)
+        } ?: result.sizePresets.firstOrNull { preset ->
+            result.typicalPieceGrams != null &&
+                preset.kind == SizePresetKind.MEDIUM &&
+                MacroCalculator.roundOneDecimal(preset.grams) == MacroCalculator.roundOneDecimal(result.typicalPieceGrams)
+        }
+
+        _state.update {
+            it.copy(
+                detail = FoodDetailState(
+                    result = result,
+                    selectedUnit = defaultUnit,
+                    amountInput = amountInput,
+                    pieceQuantityInput = pieceQtyInput,
+                    gramsPerPieceInput = gramsPerPieceInput,
+                    selectedPresetId = matchingPreset?.id,
+                    isInvalidAmount = false,
+                    isSaving = false,
+                    isPickerMode = pickerMode,
                 ),
             )
         }
     }
 
-    private fun toggleSearchResultExpanded(result: FoodSearchResult) {
+    private fun selectDetailUnit(unit: MeasurementUnit) {
         _state.update { current ->
-            val existing = current.search.expandedPortion
-            val nextExpanded = if (existing?.resultId == result.id) {
-                null
+            val detail = current.detail
+            val result = detail.result ?: return@update current
+            if (detail.selectedUnit == unit) return@update current
+
+            val currentGrams = detail.computedGrams() ?: result.defaultGrams.takeIf { it > 0.0 } ?: 100.0
+            val density = result.densityGPerMl.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+
+            val updated = when (unit) {
+                MeasurementUnit.GRAMS -> detail.copy(
+                    selectedUnit = unit,
+                    amountInput = formatNumberInput(currentGrams),
+                    selectedPresetId = null,
+                    isInvalidAmount = false,
+                )
+                MeasurementUnit.MILLILITERS -> detail.copy(
+                    selectedUnit = unit,
+                    amountInput = formatNumberInput(currentGrams / density),
+                    selectedPresetId = null,
+                    isInvalidAmount = false,
+                )
+                MeasurementUnit.LITERS -> detail.copy(
+                    selectedUnit = unit,
+                    amountInput = formatLitersInput(currentGrams / (1000.0 * density)),
+                    selectedPresetId = null,
+                    isInvalidAmount = false,
+                )
+                MeasurementUnit.PIECE -> {
+                    val perPiece = parseDecimal(detail.gramsPerPieceInput)?.takeIf { it > 0.0 }
+                        ?: result.typicalPieceGrams
+                        ?: 100.0
+                    detail.copy(
+                        selectedUnit = unit,
+                        pieceQuantityInput = detail.pieceQuantityInput.ifBlank { "1" },
+                        gramsPerPieceInput = formatNumberInput(perPiece),
+                        selectedPresetId = null,
+                        isInvalidAmount = false,
+                    )
+                }
+            }
+            current.copy(detail = updated)
+        }
+    }
+
+    private fun selectDetailSizePreset(preset: SizePreset) {
+        _state.update { current ->
+            val detail = current.detail
+            val result = detail.result ?: return@update current
+            val isSmlCountable = preset.kind in setOf(
+                SizePresetKind.SMALL,
+                SizePresetKind.MEDIUM,
+                SizePresetKind.LARGE,
+            ) && !result.isLiquid
+
+            val updated = if (isSmlCountable) {
+                detail.copy(
+                    selectedUnit = MeasurementUnit.PIECE,
+                    pieceQuantityInput = detail.pieceQuantityInput.ifBlank { "1" },
+                    gramsPerPieceInput = formatNumberInput(preset.grams),
+                    selectedPresetId = preset.id,
+                    isInvalidAmount = false,
+                )
             } else {
-                val defaultOption = result.portionOptions.firstOrNull { it.isDefault }
-                    ?: result.portionOptions.firstOrNull()
-                val initialGrams = defaultOption?.grams ?: result.defaultGrams
-                ExpandedPortionDraft(
-                    resultId = result.id,
-                    selectedOptionId = defaultOption?.id,
-                    gramsInput = formatNumberInput(initialGrams),
+                detail.copy(
+                    selectedUnit = preset.displayUnit,
+                    amountInput = formatNumberInput(preset.displayAmount),
+                    selectedPresetId = preset.id,
+                    isInvalidAmount = false,
                 )
             }
-            current.copy(search = current.search.copy(expandedPortion = nextExpanded))
+            current.copy(detail = updated)
         }
     }
 
-    private fun selectPortionOption(option: PortionOption) {
-        _state.update { current ->
-            val draft = current.search.expandedPortion ?: return@update current
-            current.copy(
-                search = current.search.copy(
-                    expandedPortion = draft.copy(
-                        selectedOptionId = option.id,
-                        gramsInput = formatNumberInput(option.grams),
-                        isInvalidGrams = false,
-                    ),
-                ),
-            )
-        }
-    }
-
-    private fun updatePortionGrams(input: String) {
+    private fun updateDetailAmount(input: String) {
         val sanitized = sanitizeDecimalInput(input)
         _state.update { current ->
-            val draft = current.search.expandedPortion ?: return@update current
             current.copy(
-                search = current.search.copy(
-                    expandedPortion = draft.copy(
-                        selectedOptionId = null,
-                        gramsInput = sanitized,
-                        isInvalidGrams = false,
-                    ),
+                detail = current.detail.copy(
+                    amountInput = sanitized,
+                    selectedPresetId = null,
+                    isInvalidAmount = false,
                 ),
             )
         }
     }
 
-    private fun addExpandedSearchResult() {
-        val snapshot = _state.value
-        val draft = snapshot.search.expandedPortion ?: return
-        if (snapshot.search.isAddingItem) return
-        val targetDate = snapshot.targetDate ?: return
-        val result = snapshot.search.localResults.firstOrNull { it.id == draft.resultId } ?: return
+    private fun updateDetailPieceQuantity(input: String) {
+        val sanitized = sanitizeDecimalInput(input)
+        _state.update { current ->
+            current.copy(
+                detail = current.detail.copy(
+                    pieceQuantityInput = sanitized,
+                    isInvalidAmount = false,
+                ),
+            )
+        }
+    }
 
-        val grams = parseDecimal(draft.gramsInput)
-        if (grams == null || grams < 0.0 || (grams == 0.0 && result.directTotalCaloriesKcal == null)) {
-            _state.update {
-                it.copy(
-                    search = it.search.copy(
-                        expandedPortion = draft.copy(isInvalidGrams = true),
-                    ),
-                )
-            }
+    private fun stepDetailPieceQuantity(delta: Int) {
+        _state.update { current ->
+            val currentQty = parseDecimal(current.detail.pieceQuantityInput)?.roundToInt() ?: 1
+            val nextQty = (currentQty + delta).coerceAtLeast(1)
+            current.copy(
+                detail = current.detail.copy(
+                    pieceQuantityInput = nextQty.toString(),
+                    isInvalidAmount = false,
+                ),
+            )
+        }
+    }
+
+    private fun updateDetailGramsPerPiece(input: String) {
+        val sanitized = sanitizeDecimalInput(input)
+        _state.update { current ->
+            current.copy(
+                detail = current.detail.copy(
+                    gramsPerPieceInput = sanitized,
+                    selectedPresetId = null,
+                    isInvalidAmount = false,
+                ),
+            )
+        }
+    }
+
+    private fun confirmFoodDetail() {
+        val snapshot = _state.value
+        val detail = snapshot.detail
+        val result = detail.result ?: return
+        if (detail.isSaving) return
+
+        val grams = detail.computedGrams()
+        val isZeroAllowed = result.directTotalCaloriesKcal != null
+        if (grams == null || grams < 0.0 || (grams == 0.0 && !isZeroAllowed)) {
+            _state.update { it.copy(detail = detail.copy(isInvalidAmount = true)) }
             return
         }
 
-        _state.update { it.copy(search = it.search.copy(isAddingItem = true)) }
+        if (detail.isPickerMode) {
+            val scaled = result.macrosForGrams(grams)
+            val newIngredient = TemplateComposerIngredient(
+                id = "ing-${nextComposerIngredientId++}",
+                name = result.title,
+                grams = scaled.grams,
+                caloriesKcal = scaled.caloriesKcal,
+                proteinG = scaled.proteinG,
+                carbsG = scaled.carbsG,
+                fatG = scaled.fatG,
+                isMacroOverridden = false,
+            )
+            _state.update { current ->
+                current.copy(
+                    templateComposer = current.templateComposer.copy(
+                        ingredients = current.templateComposer.ingredients + newIngredient,
+                        validationError = null,
+                    ),
+                )
+            }
+            _effects.trySend(MealLoggerEffect.PopToTemplateComposer)
+            return
+        }
+
+        val targetDate = snapshot.targetDate ?: return
+        _state.update { it.copy(detail = detail.copy(isSaving = true)) }
         viewModelScope.launch {
             when (
                 logSearchResultUseCase(
@@ -370,9 +536,8 @@ class MealLoggerViewModel(
                 is OperationResult.Success -> {
                     _state.update { current ->
                         current.copy(
+                            detail = current.detail.copy(isSaving = false),
                             search = current.search.copy(
-                                isAddingItem = false,
-                                expandedPortion = null,
                                 lastAddedName = result.title,
                                 sessionAddedCount = current.search.sessionAddedCount + 1,
                             ),
@@ -380,9 +545,10 @@ class MealLoggerViewModel(
                     }
                     scheduleSearchBannerClear()
                     refreshSearchCorpusSilently()
+                    _effects.trySend(MealLoggerEffect.PopBack)
                 }
                 is OperationResult.Error -> {
-                    _state.update { it.copy(search = it.search.copy(isAddingItem = false)) }
+                    _state.update { it.copy(detail = it.detail.copy(isSaving = false)) }
                     _effects.trySend(MealLoggerEffect.ShowMessage(MealLoggerMessage.SAVE_FAILED))
                 }
             }
@@ -407,37 +573,25 @@ class MealLoggerViewModel(
             val corpus = searchLocalFoodsUseCase.loadSnapshot()
             cachedCorpus = corpus
             _state.update { current ->
-                if (current.activeSheet != ActiveLoggerSheet.SEARCH) return@update current
-                val output = searchLocalFoodsUseCase.filterAndRank(
-                    corpus = corpus,
-                    query = current.search.query,
-                    filter = current.search.activeFilter,
-                    languageTag = current.languageTag,
-                )
-                current.copy(
-                    search = current.search.copy(
-                        isShowingRecentEmptyState = output.isShowingRecentEmptyState,
-                        localResults = output.localResults,
-                    ),
-                )
+                applySearchOutput(current, current.search.query, current.search.activeFilter)
             }
         }
     }
 
-    private fun switchToManual(initialName: String, saveAsTemplate: Boolean) {
-        clearBannerJob?.cancel()
-        _state.update { current ->
-            current.copy(
-                activeSheet = ActiveLoggerSheet.MANUAL,
-                manual = ManualSheetState(
-                    name = initialName,
-                    saveAsTemplate = saveAsTemplate,
+    private fun prepareManualEntry(intent: MealLoggerIntent.PrepareManualEntry) {
+        _state.update {
+            it.copy(
+                targetDate = intent.date,
+                selectedSlot = intent.slot,
+                manual = ManualEntryState(
+                    name = intent.initialName,
+                    saveAsTemplate = intent.preselectSaveAsTemplate,
                 ),
             )
         }
     }
 
-    private fun updateManualMacro(transform: ManualSheetState.() -> ManualSheetState) {
+    private fun updateManualMacro(transform: ManualEntryState.() -> ManualEntryState) {
         _state.update { current ->
             val updated = current.manual.transform().copy(validationError = null)
             val withAutoKcal = if (!updated.isCaloriesManuallyEdited) {
@@ -495,119 +649,6 @@ class MealLoggerViewModel(
         }
     }
 
-    private fun toggleIngredientsExpanded() {
-        _state.update { current ->
-            val manual = current.manual
-            val nextExpanded = !manual.isIngredientsExpanded
-            val nextIngredients = if (nextExpanded && manual.ingredients.isEmpty()) {
-                listOf(IngredientDraftRow(id = nextIngredientRowId++.toString()))
-            } else {
-                manual.ingredients
-            }
-            current.copy(
-                manual = manual.copy(
-                    isIngredientsExpanded = nextExpanded,
-                    ingredients = nextIngredients,
-                    validationError = null,
-                ),
-            )
-        }
-    }
-
-    private fun addIngredientRow() {
-        _state.update { current ->
-            val nextRow = IngredientDraftRow(id = nextIngredientRowId++.toString())
-            current.copy(
-                manual = current.manual.copy(
-                    isIngredientsExpanded = true,
-                    ingredients = current.manual.ingredients + nextRow,
-                    validationError = null,
-                ),
-            )
-        }
-    }
-
-    private fun removeIngredientRow(id: String) {
-        _state.update { current ->
-            val remaining = current.manual.ingredients.filterNot { it.id == id }
-            current.copy(
-                manual = current.manual.copy(
-                    ingredients = remaining,
-                    isIngredientsExpanded = remaining.isNotEmpty(),
-                    validationError = null,
-                ),
-            )
-        }
-    }
-
-    private fun updateIngredientRow(
-        id: String,
-        transform: IngredientDraftRow.() -> IngredientDraftRow,
-    ) {
-        _state.update { current ->
-            val updatedRows = current.manual.ingredients.map { row ->
-                if (row.id == id) row.transform() else row
-            }
-            current.copy(
-                manual = current.manual.copy(
-                    ingredients = updatedRows,
-                    validationError = null,
-                ),
-            )
-        }
-    }
-
-    private fun updateIngredientMacro(
-        id: String,
-        transform: IngredientDraftRow.() -> IngredientDraftRow,
-    ) {
-        updateIngredientRow(id) {
-            val updated = transform()
-            if (!updated.isCaloriesManuallyEdited) {
-                val p = parseDecimal(updated.proteinInput) ?: 0.0
-                val c = parseDecimal(updated.carbsInput) ?: 0.0
-                val f = parseDecimal(updated.fatInput) ?: 0.0
-                val hasAnyMacro = updated.proteinInput.isNotBlank() ||
-                    updated.carbsInput.isNotBlank() ||
-                    updated.fatInput.isNotBlank()
-                updated.copy(
-                    caloriesInput = if (hasAnyMacro) {
-                        formatNumberInput(MacroCalculator.autoCaloriesKcal(p, c, f))
-                    } else {
-                        ""
-                    },
-                )
-            } else {
-                updated
-            }
-        }
-    }
-
-    private fun updateIngredientCalories(id: String, input: String) {
-        val sanitized = sanitizeDecimalInput(input)
-        updateIngredientRow(id) {
-            if (sanitized.isBlank()) {
-                val p = parseDecimal(proteinInput) ?: 0.0
-                val c = parseDecimal(carbsInput) ?: 0.0
-                val f = parseDecimal(fatInput) ?: 0.0
-                val hasAnyMacro = proteinInput.isNotBlank() || carbsInput.isNotBlank() || fatInput.isNotBlank()
-                copy(
-                    caloriesInput = if (hasAnyMacro) {
-                        formatNumberInput(MacroCalculator.autoCaloriesKcal(p, c, f))
-                    } else {
-                        ""
-                    },
-                    isCaloriesManuallyEdited = false,
-                )
-            } else {
-                copy(
-                    caloriesInput = sanitized,
-                    isCaloriesManuallyEdited = true,
-                )
-            }
-        }
-    }
-
     private fun submitManualMeal() {
         val snapshot = _state.value
         val manual = snapshot.manual
@@ -620,78 +661,40 @@ class MealLoggerViewModel(
             return
         }
 
-        val useCompositeIngredients = manual.isIngredientsExpanded && manual.ingredients.isNotEmpty()
-        val input: ManualMealInput = if (useCompositeIngredients) {
-            val parsedIngredients = manual.ingredients.map { row ->
-                val rowName = row.name.trim()
-                val grams = parseDecimal(row.gramsInput) ?: 0.0
-                val protein = parseDecimal(row.proteinInput) ?: 0.0
-                val carbs = parseDecimal(row.carbsInput) ?: 0.0
-                val fat = parseDecimal(row.fatInput) ?: 0.0
-                val calories = parseDecimal(row.caloriesInput) ?: MacroCalculator.autoCaloriesKcal(protein, carbs, fat)
-                if (rowName.isEmpty() || grams < 0.0 || protein < 0.0 || carbs < 0.0 || fat < 0.0 || calories < 0.0) {
-                    _state.update {
-                        it.copy(manual = manual.copy(validationError = ManualValidationError.INVALID_INGREDIENTS))
-                    }
-                    return
-                }
-                ManualIngredientInput(
-                    name = rowName,
-                    grams = grams,
-                    caloriesKcal = calories,
-                    proteinG = protein,
-                    carbsG = carbs,
-                    fatG = fat,
-                    isMacroOverridden = row.isCaloriesManuallyEdited,
-                )
-            }
-            ManualMealInput(
-                localDate = targetDate,
-                mealSlot = snapshot.selectedSlot,
-                name = trimmedName,
-                grams = parsedIngredients.sumOf { it.grams },
-                caloriesKcal = parsedIngredients.sumOf { it.caloriesKcal },
-                proteinG = parsedIngredients.sumOf { it.proteinG },
-                carbsG = parsedIngredients.sumOf { it.carbsG },
-                fatG = parsedIngredients.sumOf { it.fatG },
-                ingredients = parsedIngredients,
-                saveAsTemplate = manual.saveAsTemplate,
-            )
-        } else {
-            val grams = if (manual.gramsInput.isBlank()) 0.0 else parseDecimal(manual.gramsInput)
-            if (grams == null || grams < 0.0) {
-                _state.update { it.copy(manual = manual.copy(validationError = ManualValidationError.INVALID_GRAMS)) }
-                return
-            }
-            val protein = if (manual.proteinInput.isBlank()) 0.0 else parseDecimal(manual.proteinInput)
-            val carbs = if (manual.carbsInput.isBlank()) 0.0 else parseDecimal(manual.carbsInput)
-            val fat = if (manual.fatInput.isBlank()) 0.0 else parseDecimal(manual.fatInput)
-            val calories = if (manual.caloriesInput.isBlank()) {
-                MacroCalculator.autoCaloriesKcal(protein ?: 0.0, carbs ?: 0.0, fat ?: 0.0)
-            } else {
-                parseDecimal(manual.caloriesInput)
-            }
-            if (protein == null || protein < 0.0 ||
-                carbs == null || carbs < 0.0 ||
-                fat == null || fat < 0.0 ||
-                calories == null || calories < 0.0
-            ) {
-                _state.update { it.copy(manual = manual.copy(validationError = ManualValidationError.INVALID_MACROS)) }
-                return
-            }
-            ManualMealInput(
-                localDate = targetDate,
-                mealSlot = snapshot.selectedSlot,
-                name = trimmedName,
-                grams = grams,
-                caloriesKcal = calories,
-                proteinG = protein,
-                carbsG = carbs,
-                fatG = fat,
-                ingredients = emptyList(),
-                saveAsTemplate = manual.saveAsTemplate,
-            )
+        val grams = if (manual.amountInput.isBlank()) 0.0 else parseDecimal(manual.amountInput)
+        if (grams == null || grams < 0.0) {
+            _state.update { it.copy(manual = manual.copy(validationError = ManualValidationError.INVALID_GRAMS)) }
+            return
         }
+        val protein = if (manual.proteinInput.isBlank()) 0.0 else parseDecimal(manual.proteinInput)
+        val carbs = if (manual.carbsInput.isBlank()) 0.0 else parseDecimal(manual.carbsInput)
+        val fat = if (manual.fatInput.isBlank()) 0.0 else parseDecimal(manual.fatInput)
+        val calories = if (manual.caloriesInput.isBlank()) {
+            MacroCalculator.autoCaloriesKcal(protein ?: 0.0, carbs ?: 0.0, fat ?: 0.0)
+        } else {
+            parseDecimal(manual.caloriesInput)
+        }
+        if (protein == null || protein < 0.0 ||
+            carbs == null || carbs < 0.0 ||
+            fat == null || fat < 0.0 ||
+            calories == null || calories < 0.0
+        ) {
+            _state.update { it.copy(manual = manual.copy(validationError = ManualValidationError.INVALID_MACROS)) }
+            return
+        }
+
+        val input = ManualMealInput(
+            localDate = targetDate,
+            mealSlot = snapshot.selectedSlot,
+            name = trimmedName,
+            grams = grams,
+            amountUnit = manual.amountUnit,
+            caloriesKcal = calories,
+            proteinG = protein,
+            carbsG = carbs,
+            fatG = fat,
+            saveAsTemplate = manual.saveAsTemplate,
+        )
 
         _state.update { it.copy(manual = manual.copy(isSaving = true, validationError = null)) }
         viewModelScope.launch {
@@ -702,8 +705,9 @@ class MealLoggerViewModel(
                     } else {
                         MealLoggerMessage.MEAL_LOGGED
                     }
-                    dismissSheet()
+                    _state.update { it.copy(manual = ManualEntryState()) }
                     _effects.trySend(MealLoggerEffect.ShowMessage(msg, mealName = result.data.name))
+                    _effects.trySend(MealLoggerEffect.PopBack)
                 }
                 is OperationResult.Error -> {
                     _state.update { it.copy(manual = it.manual.copy(isSaving = false)) }
@@ -741,13 +745,16 @@ class MealLoggerViewModel(
                 )
             ) {
                 is OperationResult.Success -> {
-                    dismissSheet()
+                    _state.update {
+                        it.copy(templates = it.templates.copy(isLoggingUuid = null))
+                    }
                     _effects.trySend(
                         MealLoggerEffect.ShowMessage(
                             message = MealLoggerMessage.TEMPLATE_LOGGED,
                             mealName = template.name,
                         ),
                     )
+                    _effects.trySend(MealLoggerEffect.PopBack)
                 }
                 is OperationResult.Error -> {
                     _state.update {
@@ -776,6 +783,177 @@ class MealLoggerViewModel(
                 }
                 is OperationResult.Error -> {
                     _effects.trySend(MealLoggerEffect.ShowMessage(MealLoggerMessage.DELETE_FAILED))
+                }
+            }
+        }
+    }
+
+    private fun updateComposerDialog(
+        transform: ManualIngredientDialogDraft.() -> ManualIngredientDialogDraft,
+    ) {
+        _state.update { current ->
+            val draft = current.templateComposer.manualIngredientDraft ?: return@update current
+            current.copy(
+                templateComposer = current.templateComposer.copy(
+                    manualIngredientDraft = draft.transform(),
+                ),
+            )
+        }
+    }
+
+    private fun updateComposerDialogMacro(
+        transform: ManualIngredientDialogDraft.() -> ManualIngredientDialogDraft,
+    ) {
+        updateComposerDialog {
+            val updated = transform().copy(validationError = null)
+            if (!updated.isCaloriesManuallyEdited) {
+                val p = parseDecimal(updated.proteinInput) ?: 0.0
+                val c = parseDecimal(updated.carbsInput) ?: 0.0
+                val f = parseDecimal(updated.fatInput) ?: 0.0
+                val hasAny = updated.proteinInput.isNotBlank() ||
+                    updated.carbsInput.isNotBlank() ||
+                    updated.fatInput.isNotBlank()
+                updated.copy(
+                    caloriesInput = if (hasAny) {
+                        formatNumberInput(MacroCalculator.autoCaloriesKcal(p, c, f))
+                    } else {
+                        ""
+                    },
+                )
+            } else {
+                updated
+            }
+        }
+    }
+
+    private fun updateComposerDialogCalories(input: String) {
+        val sanitized = sanitizeDecimalInput(input)
+        updateComposerDialog {
+            if (sanitized.isBlank()) {
+                val p = parseDecimal(proteinInput) ?: 0.0
+                val c = parseDecimal(carbsInput) ?: 0.0
+                val f = parseDecimal(fatInput) ?: 0.0
+                val hasAny = proteinInput.isNotBlank() || carbsInput.isNotBlank() || fatInput.isNotBlank()
+                copy(
+                    caloriesInput = if (hasAny) {
+                        formatNumberInput(MacroCalculator.autoCaloriesKcal(p, c, f))
+                    } else {
+                        ""
+                    },
+                    isCaloriesManuallyEdited = false,
+                    validationError = null,
+                )
+            } else {
+                copy(
+                    caloriesInput = sanitized,
+                    isCaloriesManuallyEdited = true,
+                    validationError = null,
+                )
+            }
+        }
+    }
+
+    private fun confirmComposerManualIngredient() {
+        val draft = _state.value.templateComposer.manualIngredientDraft ?: return
+        val name = draft.name.trim()
+        if (name.isEmpty()) {
+            updateComposerDialog { copy(validationError = ManualIngredientDialogError.NAME_REQUIRED) }
+            return
+        }
+        val grams = if (draft.gramsInput.isBlank()) 0.0 else parseDecimal(draft.gramsInput)
+        val protein = if (draft.proteinInput.isBlank()) 0.0 else parseDecimal(draft.proteinInput)
+        val carbs = if (draft.carbsInput.isBlank()) 0.0 else parseDecimal(draft.carbsInput)
+        val fat = if (draft.fatInput.isBlank()) 0.0 else parseDecimal(draft.fatInput)
+        val calories = if (draft.caloriesInput.isBlank()) {
+            MacroCalculator.autoCaloriesKcal(protein ?: 0.0, carbs ?: 0.0, fat ?: 0.0)
+        } else {
+            parseDecimal(draft.caloriesInput)
+        }
+        if (grams == null || grams < 0.0 ||
+            protein == null || protein < 0.0 ||
+            carbs == null || carbs < 0.0 ||
+            fat == null || fat < 0.0 ||
+            calories == null || calories < 0.0
+        ) {
+            updateComposerDialog { copy(validationError = ManualIngredientDialogError.INVALID_VALUES) }
+            return
+        }
+
+        val item = TemplateComposerIngredient(
+            id = "ing-${nextComposerIngredientId++}",
+            name = name,
+            grams = MacroCalculator.roundOneDecimal(grams),
+            caloriesKcal = MacroCalculator.roundOneDecimal(calories),
+            proteinG = MacroCalculator.roundOneDecimal(protein),
+            carbsG = MacroCalculator.roundOneDecimal(carbs),
+            fatG = MacroCalculator.roundOneDecimal(fat),
+            isMacroOverridden = draft.isCaloriesManuallyEdited,
+        )
+        _state.update { current ->
+            current.copy(
+                templateComposer = current.templateComposer.copy(
+                    ingredients = current.templateComposer.ingredients + item,
+                    manualIngredientDraft = null,
+                    validationError = null,
+                ),
+            )
+        }
+    }
+
+    private fun submitTemplateComposer() {
+        val composer = _state.value.templateComposer
+        if (composer.isSaving) return
+
+        val trimmedName = composer.name.trim()
+        if (trimmedName.isEmpty()) {
+            _state.update {
+                it.copy(templateComposer = composer.copy(validationError = TemplateComposerValidationError.NAME_REQUIRED))
+            }
+            return
+        }
+        if (composer.ingredients.isEmpty()) {
+            _state.update {
+                it.copy(templateComposer = composer.copy(validationError = TemplateComposerValidationError.INGREDIENTS_REQUIRED))
+            }
+            return
+        }
+
+        val input = CreateTemplateInput(
+            name = trimmedName,
+            defaultMealSlot = composer.defaultSlot,
+            ingredients = composer.ingredients.map { ing ->
+                CreateTemplateIngredientInput(
+                    name = ing.name,
+                    grams = ing.grams,
+                    caloriesKcal = ing.caloriesKcal,
+                    proteinG = ing.proteinG,
+                    carbsG = ing.carbsG,
+                    fatG = ing.fatG,
+                    isMacroOverridden = ing.isMacroOverridden,
+                )
+            },
+        )
+
+        _state.update {
+            it.copy(templateComposer = composer.copy(isSaving = true, validationError = null))
+        }
+        viewModelScope.launch {
+            when (val result = createTemplateUseCase(input)) {
+                is OperationResult.Success -> {
+                    _state.update { it.copy(templateComposer = TemplateComposerState()) }
+                    _effects.trySend(
+                        MealLoggerEffect.ShowMessage(
+                            message = MealLoggerMessage.TEMPLATE_CREATED,
+                            mealName = result.data.name,
+                        ),
+                    )
+                    _effects.trySend(MealLoggerEffect.PopBack)
+                }
+                is OperationResult.Error -> {
+                    _state.update {
+                        it.copy(templateComposer = it.templateComposer.copy(isSaving = false))
+                    }
+                    _effects.trySend(MealLoggerEffect.ShowMessage(MealLoggerMessage.SAVE_FAILED))
                 }
             }
         }
@@ -815,6 +993,16 @@ class MealLoggerViewModel(
     private fun formatNumberInput(value: Double): String {
         if (!value.isFinite()) return "0"
         val rounded = (value * 10.0).roundToInt() / 10.0
+        return if (rounded % 1.0 == 0.0) {
+            rounded.roundToInt().toString()
+        } else {
+            rounded.toString()
+        }
+    }
+
+    private fun formatLitersInput(value: Double): String {
+        if (!value.isFinite()) return "0"
+        val rounded = (value * 100.0).roundToInt() / 100.0
         return if (rounded % 1.0 == 0.0) {
             rounded.roundToInt().toString()
         } else {
