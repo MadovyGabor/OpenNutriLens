@@ -6,6 +6,7 @@ import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
 import com.mgdevlab.opennutrilens.core.domain.error.READ_RETRY_DELAYS_MILLIS
 import com.mgdevlab.opennutrilens.core.domain.error.retryReads
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
+import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
 import com.mgdevlab.opennutrilens.core.presentation.locale.applyAppLocaleImmediately
 import com.mgdevlab.opennutrilens.core.presentation.preferences.toUiText
 import com.mgdevlab.opennutrilens.core.presentation.utils.UiText
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
 data class AppState(
     val languageTag: String? = null,
     val isOnboardingCompleted: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
 )
 
 /**
@@ -97,6 +99,21 @@ class AppViewModel(
         }
     }
 
+    /** Persists the active [themeMode] preference via [AppPreferencesRepository]. */
+    fun setThemeMode(themeMode: ThemeMode) {
+        viewModelScope.launch {
+            val result = appPreferencesRepository.setThemeMode(themeMode)
+            if (result is OperationResult.Error) {
+                snackbarController.showSnackbar(
+                    SnackbarEvent(
+                        message = result.error.toUiText(),
+                        kind = SnackbarKind.ERROR,
+                    ),
+                )
+            }
+        }
+    }
+
     private fun startObservingPreferences() {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
@@ -110,6 +127,7 @@ class AppViewModel(
                     _state.value = AppState(
                         languageTag = prefs.languageTag,
                         isOnboardingCompleted = prefs.isOnboardingCompleted,
+                        themeMode = prefs.themeMode,
                     )
                 }
         }

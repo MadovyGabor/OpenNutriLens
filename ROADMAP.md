@@ -53,9 +53,9 @@
   - [x] SQLDelight `.sq` schema & queries (`user_profile`, `daily_goals`, `logged_meals` with `meal_slot` & stable UUID, `meal_items`, `saved_templates`, `cached_barcodes` with serving/package weights, `app_preferences`)
   - [x] Pure Kotlin `domain/` models and repository interfaces + unit tests (`sqlite-driver`)
 
-- [ ] **2. Onboarding** (Branch: `feat/onboarding`)
-  - [ ] Full profile wizard (`onboarding_completed` flag): language selection (EN / HU / SK), body metrics & activity level (sex, age, height, weight, activity, goal) with automatic TDEE & macro calculator, plus optional Gemini API key setup ("Skip for now")
-  - [ ] Navigation routing from `Onboarding` to `Dashboard`
+- [x] **2. Onboarding** (Branch: `feat/onboarding`)
+  - [x] 9-step single-decision-per-screen onboarding wizard (`onboarding_completed` flag): branded Welcome (`app_logo`), primary goal (`-20%` / `TDEE` / `+12%`), biological sex cards, 3-in-1 tactile snap-scrolling ruler/direct-type/stepper pickers (`TactileRulerPicker` for age, height, weight), activity level (`1.2×`..`1.9×`), animated plan summary (`AnimatedPlanSummaryCard` with Terracotta calorie ring, macro share bars & hydration pill), and optional BYOK Gemini API key setup with Google AI Studio launcher & expandable guide ("Skip for now")
+  - [x] Navigation routing from `Onboarding` to `Dashboard`
 
 - [ ] **3. Dashboard — Daily Overview** (Branch: `feat/dashboard`)
   - [ ] Replace `SetupHome` with production Dashboard (`domain/`, `data/`, `presentation/` MVI)

@@ -47,15 +47,17 @@ This document defines the strict, non-negotiable engineering, architectural, and
 
 ## 5. Design System (*Terracotta & Sage* – Material 3) & Localization
 
+* **Design System Recipe (`.ai/DESIGN_SYSTEM.md`):** Follow the rules in `.ai/DESIGN_SYSTEM.md` (8dp spatial grid, 60–30–10 color rule, Fitts's Law `48.dp+` touch targets, Hick's Law progressive disclosure).
+* **Reuse Shared Tokens & Components:** Always use `OpenNutriLensTheme.spacing`, `OpenNutriLensTheme.macroColors`, `OpenNutriLensTheme.statusColors`, `MaterialTheme.shapes`, and shared components in `core/designsystem/components/` (`NutriPrimaryButton`, `NutriSecondaryButton`, `NutriTextAction`, `NutriSelectionCard`, `NutriHeroCard`, `NutriMacroSummaryRow`, `NutriMacroPill`, `NutriStepHeader`, `NutriNumberField`) instead of inventing ad-hoc buttons, cards, padding, or corner radii.
 * **Theme Tokens Only:** Use ONLY theme tokens from `core/designsystem/` (`#E76F51` Terracotta primary, `#2A9D8F` Sage secondary, `#FAF7F2` Cream light background, `#141312` Charcoal dark background). **Never** hardcode hex colors inside feature UI files.
-* **Tabular Figures:** Apply tabular figures (`fontFeatureSettings = "tnum"`) to all calorie, macro, and gram numbers.
+* **Tabular Figures:** Apply tabular figures (`fontFeatureSettings = "tnum"`) to all calorie, macro, gram, water, and counter numbers.
 * **Multi-Language Resources:** All user-facing strings must use multi-language resources (EN default, HU, SK)—no hardcoded UI strings.
 
 ---
 
 ## 6. Mandatory Handover & Verification Report (In Hungarian)
 
-* Store all temporary notes and verification reports in `.ai/outputs/` (never pollute the repo root).
+* Store all temporary notes and verification reports in `.ai/outputs/` and all agent handoff/report files (`handoff-<ID>.md`, `report-<ID>.md`) in `.ai/handoff/` (never pollute the repo root or `.antigravity/`).
 * After finishing any feature or significant change, write a clear summary in **Hungarian** to `.ai/outputs/<feature-name>-verify.md` (and also summarize it in your final chat response) covering:
   1. **Mi és hogyan lett megvalósítva?** (Milyen fájlok/osztályok jöttek létre és hogyan működik az adatfolyam.)
   2. **Emulátoros ellenőrző lista:** (Lépésről lépésre mit nézzen meg a felhasználó az emulátoron, különös tekintettel a UI változásokra.)
