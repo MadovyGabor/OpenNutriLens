@@ -57,7 +57,7 @@ This document defines the strict, non-negotiable engineering, architectural, and
 
 ## 6. Mandatory Handover & Verification Report (In Hungarian)
 
-* Store all temporary notes and verification reports in `.ai/outputs/` (never pollute the repo root).
+* Store all temporary notes and verification reports in `.ai/outputs/` and all agent handoff/report files (`handoff-<ID>.md`, `report-<ID>.md`) in `.ai/handoff/` (never pollute the repo root or `.antigravity/`).
 * After finishing any feature or significant change, write a clear summary in **Hungarian** to `.ai/outputs/<feature-name>-verify.md` (and also summarize it in your final chat response) covering:
   1. **Mi és hogyan lett megvalósítva?** (Milyen fájlok/osztályok jöttek létre és hogyan működik az adatfolyam.)
   2. **Emulátoros ellenőrző lista:** (Lépésről lépésre mit nézzen meg a felhasználó az emulátoron, különös tekintettel a UI változásokra.)
