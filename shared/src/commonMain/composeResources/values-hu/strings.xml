@@ -221,4 +221,15 @@
     <string name="settings_dark_mode_subtitle">Váltás a meleg krém és mély szén téma között</string>
     <string name="settings_placeholder_title">További beállítások hamarosan</string>
     <string name="settings_placeholder_subtitle">A BYOK Gemini API-kulcs kezelése, az AI modellválasztó, a napi célok szerkesztője és a nyelvválasztás az 5. mérföldkőben érkezik.</string>
+
+    <string name="dashboard_pick_date_cd">Dátum kiválasztása</string>
+    <string name="date_picker_confirm">Kiválasztás</string>
+    <string name="date_picker_cancel">Mégse</string>
+    <string name="dashboard_section_overview">Napi áttekintés</string>
+    <string name="dashboard_section_meals">Étkezések</string>
+    <string name="dashboard_section_hydration">Hidratáció</string>
+    <string name="dashboard_hydration_history_toggle">Előzmény (%1$d)</string>
+    <string name="dashboard_hydration_history_entry">%1$s · +%2$d ml</string>
+    <string name="dashboard_logger_api_key_required_hint">API kulcs szükséges</string>
+    <string name="dashboard_msg_ai_api_key_required">Add meg a Gemini API-kulcsodat a Beállításokban az AI Fotó &amp; Hang naplózáshoz.</string>
 </resources>

@@ -3,15 +3,19 @@ package com.mgdevlab.opennutrilens.features.dashboard.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
 import com.mgdevlab.opennutrilens.features.dashboard.domain.AdjustWaterIntakeUseCase
+import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveWeekStripUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ScaleMealGramsUseCase
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
+import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import kotlin.math.roundToInt
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +23,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -28,6 +34,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 
 /**
@@ -40,17 +47,22 @@ class DashboardViewModel(
     private val scaleMealGramsUseCase: ScaleMealGramsUseCase,
     private val adjustWaterIntakeUseCase: AdjustWaterIntakeUseCase,
     private val mealRepository: MealRepository,
+    private val profileRepository: ProfileRepository,
+    private val secureKeyStore: SecureKeyStore,
     private val clock: Clock = Clock.System,
     private val timeZoneProvider: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
 
     private val initialToday: LocalDate = clock.todayIn(timeZoneProvider())
     private val selectedDateFlow = MutableStateFlow(initialToday)
+    private val minDateFlow = MutableStateFlow(initialToday)
 
     private val _state = MutableStateFlow(
         DashboardState(
             today = initialToday,
+            minDate = initialToday,
             selectedDate = initialToday,
+            hasGeminiApiKey = hasStoredGeminiKey(),
         ),
     )
     val state: StateFlow<DashboardState> = _state.asStateFlow()
@@ -59,6 +71,7 @@ class DashboardViewModel(
     val effects: Flow<DashboardEffect> = _effects.receiveAsFlow()
 
     init {
+        loadMinDate()
         observeSelectedDateSnapshot()
         observeSelectedWeekStrip()
     }
@@ -74,7 +87,12 @@ class DashboardViewModel(
             is DashboardIntent.ToggleSlotExpanded -> toggleSlotExpanded(intent.slot)
             is DashboardIntent.AddWater -> addWater(intent.amountMl)
             is DashboardIntent.SubtractWater -> subtractWater(intent.amountMl)
-            DashboardIntent.ToggleSpeedDial -> _state.update { it.copy(isSpeedDialOpen = !it.isSpeedDialOpen) }
+            DashboardIntent.ToggleSpeedDial -> _state.update {
+                it.copy(
+                    isSpeedDialOpen = !it.isSpeedDialOpen,
+                    hasGeminiApiKey = hasStoredGeminiKey(),
+                )
+            }
             DashboardIntent.DismissSpeedDial -> _state.update { it.copy(isSpeedDialOpen = false) }
             is DashboardIntent.OpenLogger -> openLogger(intent)
             is DashboardIntent.OpenEditMeal -> openEditMeal(intent.meal)
@@ -92,6 +110,39 @@ class DashboardViewModel(
                 it.copy(
                     selectedTab = intent.tab,
                     isSpeedDialOpen = false,
+                    hasGeminiApiKey = hasStoredGeminiKey(),
+                )
+            }
+        }
+    }
+
+    private fun loadMinDate() {
+        viewModelScope.launch {
+            val today = _state.value.today
+            val earliestGoalDate = when (val result = profileRepository.getAllDailyGoals()) {
+                is OperationResult.Success -> result.data.minOfOrNull { it.effectiveFromDate }
+                is OperationResult.Error -> null
+            }
+            val resolvedMinDate = earliestGoalDate
+                ?: profileRepository.observeProfile()
+                    .firstOrNull()
+                    ?.let { profile ->
+                        Instant.fromEpochMilliseconds(profile.updatedAtEpochMs)
+                            .toLocalDateTime(timeZoneProvider())
+                            .date
+                    }
+                ?: today
+
+            val clampedMinDate = if (resolvedMinDate > today) today else resolvedMinDate
+            minDateFlow.value = clampedMinDate
+            _state.update { current ->
+                val adjustedSelected = current.selectedDate.coerceIn(clampedMinDate, current.today)
+                if (adjustedSelected != current.selectedDate) {
+                    selectedDateFlow.value = adjustedSelected
+                }
+                current.copy(
+                    minDate = clampedMinDate,
+                    selectedDate = adjustedSelected,
                 )
             }
         }
@@ -117,11 +168,12 @@ class DashboardViewModel(
 
     private fun observeSelectedWeekStrip() {
         viewModelScope.launch {
-            selectedDateFlow
-                .flatMapLatest { date ->
+            combine(selectedDateFlow, minDateFlow) { date, minDate -> date to minDate }
+                .flatMapLatest { (date, minDate) ->
                     observeWeekStripUseCase(
                         anchorDate = date,
                         today = _state.value.today,
+                        minDate = minDate,
                     )
                 }
                 .catch { /* keep previous badges on transient error */ }
@@ -134,9 +186,9 @@ class DashboardViewModel(
     }
 
     private fun selectDate(candidate: LocalDate) {
-        val today = _state.value.today
-        val clamped = if (candidate > today) today else candidate
-        if (clamped == _state.value.selectedDate) return
+        val current = _state.value
+        val clamped = candidate.coerceIn(current.minDate, current.today)
+        if (clamped == current.selectedDate) return
         _state.update {
             it.copy(
                 selectedDate = clamped,
@@ -205,11 +257,24 @@ class DashboardViewModel(
     }
 
     private fun openLogger(intent: DashboardIntent.OpenLogger) {
-        _state.update { it.copy(isSpeedDialOpen = false) }
+        val hasKey = hasStoredGeminiKey()
+        _state.update {
+            it.copy(
+                isSpeedDialOpen = false,
+                hasGeminiApiKey = hasKey,
+            )
+        }
+        if (intent.mode == LoggerEntryMode.AI_PHOTO_VOICE && !hasKey) {
+            _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.AI_API_KEY_REQUIRED))
+            return
+        }
+        val resolvedSlot = intent.slot ?: defaultMealSlotForHour(
+            clock.now().toLocalDateTime(timeZoneProvider()).hour,
+        )
         _effects.trySend(
             DashboardEffect.OpenLoggerPlaceholder(
                 mode = intent.mode,
-                slot = intent.slot,
+                slot = resolvedSlot,
                 date = _state.value.selectedDate,
             ),
         )
@@ -379,6 +444,9 @@ class DashboardViewModel(
         }
     }
 
+    private fun hasStoredGeminiKey(): Boolean =
+        !secureKeyStore.getString(SecureKeyStore.GEMINI_API_KEY).isNullOrBlank()
+
     private fun sanitizeDecimalInput(input: String): String {
         val normalized = input.replace(',', '.')
         val builder = StringBuilder()
@@ -405,6 +473,23 @@ class DashboardViewModel(
             rounded.roundToInt().toString()
         } else {
             rounded.toString()
+        }
+    }
+
+    companion object {
+        /**
+         * Picks a sensible default [MealSlot] from local [hour] (0..23) when opening the logger
+         * from the unified speed-dial FAB:
+         * - 05:00–10:59 -> BREAKFAST
+         * - 11:00–14:59 -> LUNCH
+         * - 15:00–17:59 -> SNACK
+         * - otherwise -> DINNER
+         */
+        fun defaultMealSlotForHour(hour: Int): MealSlot = when (hour) {
+            in 5..10 -> MealSlot.BREAKFAST
+            in 11..14 -> MealSlot.LUNCH
+            in 15..17 -> MealSlot.SNACK
+            else -> MealSlot.DINNER
         }
     }
 }

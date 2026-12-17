@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.DinnerDining
@@ -33,7 +32,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,7 +56,6 @@ import com.mgdevlab.opennutrilens.resources.dashboard_meal_kcal
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_macros_compact
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_readonly_badge
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_source_health_connect
-import com.mgdevlab.opennutrilens.resources.dashboard_slot_add_cd
 import com.mgdevlab.opennutrilens.resources.dashboard_slot_empty
 import com.mgdevlab.opennutrilens.resources.dashboard_slot_toggle_cd
 import com.mgdevlab.opennutrilens.resources.meal_slot_breakfast
@@ -72,15 +69,14 @@ import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Collapsible meal slot card (Breakfast, Lunch, Dinner, Snack) with per-section subtotal,
- * `+` quick-add button, and interactive meal rows.
+ * Collapsible meal slot card (Breakfast, Lunch, Snack, Dinner) with per-section subtotal,
+ * expand/collapse chevron, and interactive meal rows.
  */
 @Composable
 fun MealSlotSectionCard(
     section: MealSlotSection,
     isExpanded: Boolean,
     onToggleExpanded: () -> Unit,
-    onAddMeal: () -> Unit,
     onMealClick: (LoggedMeal) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -98,7 +94,7 @@ fun MealSlotSectionCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Header Row
+            // Clean Header Row (unified '+' entry point lives in DashboardSpeedDialFab)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -108,7 +104,7 @@ fun MealSlotSectionCard(
                         onClickLabel = stringResource(Res.string.dashboard_slot_toggle_cd, slotTitle),
                         onClick = onToggleExpanded,
                     )
-                    .padding(start = spacing.lg, end = spacing.xs, top = spacing.sm, bottom = spacing.sm),
+                    .padding(horizontal = spacing.lg, vertical = spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
@@ -119,34 +115,25 @@ fun MealSlotSectionCard(
                     modifier = Modifier.size(22.dp),
                 )
 
-                Column(
+                Text(
+                    text = slotTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = slotTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    if (section.meals.isNotEmpty()) {
-                        Text(
-                            text = stringResource(
-                                Res.string.dashboard_meal_kcal,
-                                section.totalCaloriesKcal.roundToInt(),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                )
 
-                if (section.meals.isEmpty()) {
-                    Text(
-                        text = stringResource(Res.string.dashboard_meal_kcal, 0),
-                        style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = stringResource(
+                        Res.string.dashboard_meal_kcal,
+                        section.totalCaloriesKcal.roundToInt(),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
+                    color = if (section.meals.isNotEmpty()) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
 
                 Icon(
                     imageVector = Icons.Rounded.ExpandMore,
@@ -156,17 +143,6 @@ fun MealSlotSectionCard(
                         .size(22.dp)
                         .rotate(chevronRotation),
                 )
-
-                IconButton(
-                    onClick = onAddMeal,
-                    modifier = Modifier.size(spacing.touchTargetMin),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(Res.string.dashboard_slot_add_cd, slotTitle),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
             }
 
             AnimatedVisibility(

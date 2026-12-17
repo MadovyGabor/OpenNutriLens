@@ -221,4 +221,15 @@
     <string name="settings_dark_mode_subtitle">Switch between Warm Cream and Deep Charcoal themes</string>
     <string name="settings_placeholder_title">More settings coming next</string>
     <string name="settings_placeholder_subtitle">BYOK Gemini API key management, AI model selector, daily goal editor, and language settings arrive in Milestone 5.</string>
+
+    <string name="dashboard_pick_date_cd">Pick a date</string>
+    <string name="date_picker_confirm">Select</string>
+    <string name="date_picker_cancel">Cancel</string>
+    <string name="dashboard_section_overview">Daily overview</string>
+    <string name="dashboard_section_meals">Meals</string>
+    <string name="dashboard_section_hydration">Hydration</string>
+    <string name="dashboard_hydration_history_toggle">History (%1$d)</string>
+    <string name="dashboard_hydration_history_entry">%1$s · +%2$d ml</string>
+    <string name="dashboard_logger_api_key_required_hint">API key required</string>
+    <string name="dashboard_msg_ai_api_key_required">Add your Gemini API key in Settings to use AI Photo &amp; Voice logging.</string>
 </resources>

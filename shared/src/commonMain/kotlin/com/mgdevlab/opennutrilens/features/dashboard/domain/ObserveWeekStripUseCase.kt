@@ -18,14 +18,19 @@ class ObserveWeekStripUseCase(
     private val profileRepository: ProfileRepository,
     private val mealRepository: MealRepository,
 ) {
-    operator fun invoke(anchorDate: LocalDate, today: LocalDate): Flow<List<WeekDayBadge>> {
+    operator fun invoke(
+        anchorDate: LocalDate,
+        today: LocalDate,
+        minDate: LocalDate = LocalDate(1970, 1, 1),
+    ): Flow<List<WeekDayBadge>> {
         val weekDates = weekDatesFor(anchorDate)
         val dayFlows = weekDates.map { day ->
             combine(
                 profileRepository.observeDailyGoal(day),
                 mealRepository.observeMealsForDate(day),
             ) { goals, meals ->
-                val badgeStatus = if (meals.isEmpty()) {
+                val isBeforeMin = day < minDate
+                val badgeStatus = if (meals.isEmpty() || isBeforeMin) {
                     DayBadgeStatus.EMPTY
                 } else {
                     val totalCalories = meals.sumOf { it.totalCaloriesKcal }
@@ -40,6 +45,7 @@ class ObserveWeekStripUseCase(
                     date = day,
                     isToday = day == today,
                     isFuture = day > today,
+                    isBeforeMinDate = isBeforeMin,
                     status = badgeStatus,
                 )
             }

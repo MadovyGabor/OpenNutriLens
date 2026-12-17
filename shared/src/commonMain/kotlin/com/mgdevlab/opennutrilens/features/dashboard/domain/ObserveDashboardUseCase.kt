@@ -97,8 +97,8 @@ class ObserveDashboardUseCase(
         val FIXED_SLOT_ORDER: List<MealSlot> = listOf(
             MealSlot.BREAKFAST,
             MealSlot.LUNCH,
-            MealSlot.DINNER,
             MealSlot.SNACK,
+            MealSlot.DINNER,
         )
 
         /**

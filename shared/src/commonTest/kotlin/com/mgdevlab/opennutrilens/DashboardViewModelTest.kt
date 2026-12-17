@@ -1,6 +1,7 @@
 package com.mgdevlab.opennutrilens
 
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
 import com.mgdevlab.opennutrilens.features.dashboard.domain.AdjustWaterIntakeUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
@@ -11,6 +12,8 @@ import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardInten
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardMessage
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardTab
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardViewModel
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.dateForPageIndex
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.pageIndexForDate
 import com.mgdevlab.opennutrilens.features.hydration.domain.HydrationError
 import com.mgdevlab.opennutrilens.features.hydration.domain.WaterLog
 import com.mgdevlab.opennutrilens.features.hydration.domain.WaterRepository
@@ -54,9 +57,10 @@ import kotlinx.datetime.plus
 class DashboardViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    // 2026-06-17T12:00:00Z
+    // 2026-06-17T12:00:00Z (hour = 12 -> LUNCH)
     private val fixedInstant = Instant.parse("2026-06-17T12:00:00Z")
     private val today = LocalDate(2026, 6, 17)
+    private val registrationDate = LocalDate(2026, 6, 14)
 
     @BeforeTest
     fun setUp() {
@@ -69,13 +73,15 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun dateNavigationClampsFutureDatesAndResetsSlotOverrides() = runTest(testDispatcher) {
+    fun dateNavigationClampsToMinDateAndTodayAndSupportsYesterdayToTodayRoundTrip() = runTest(testDispatcher) {
         val mealToday = sampleMeal("m1", today, MealSlot.BREAKFAST, 400.0)
-        val vm = createViewModel(initialMeals = listOf(mealToday))
+        val vm = createViewModel(initialMeals = listOf(mealToday), minGoalDate = registrationDate)
         advanceUntilIdle()
 
         assertEquals(today, vm.state.value.selectedDate)
+        assertEquals(registrationDate, vm.state.value.minDate)
         assertTrue(vm.state.value.isTodaySelected)
+        assertTrue(vm.state.value.canGoPreviousDay)
         assertFalse(vm.state.value.canGoNextDay)
         assertEquals(7, vm.state.value.weekDays.size)
         // Smart default: BREAKFAST has a meal -> expanded; LUNCH is empty -> collapsed
@@ -90,17 +96,45 @@ class DashboardViewModelTest {
         vm.onIntent(DashboardIntent.NextDay)
         assertEquals(today, vm.state.value.selectedDate)
 
-        // Go to yesterday -> resets manual slot override
+        // Go to yesterday -> resets manual slot override and loads yesterday's snapshot
+        val yesterday = today.minus(1, DateTimeUnit.DAY)
         vm.onIntent(DashboardIntent.PreviousDay)
         advanceUntilIdle()
-        assertEquals(today.minus(1, DateTimeUnit.DAY), vm.state.value.selectedDate)
+        assertEquals(yesterday, vm.state.value.selectedDate)
+        assertEquals(yesterday, vm.state.value.snapshot?.date)
         assertTrue(vm.state.value.canGoNextDay)
         assertFalse(vm.state.value.isSlotExpanded(MealSlot.LUNCH))
+
+        // Swipe/navigate back from Yesterday -> Today reloads Today's snapshot cleanly
+        vm.onIntent(DashboardIntent.SelectDate(today))
+        advanceUntilIdle()
+        assertEquals(today, vm.state.value.selectedDate)
+        assertEquals(today, vm.state.value.snapshot?.date)
+        assertEquals(400.0, vm.state.value.snapshot?.summary?.calories?.consumed)
+
+        // Select date before minDate -> clamped to minDate and canGoPreviousDay becomes false
+        vm.onIntent(DashboardIntent.SelectDate(registrationDate.minus(5, DateTimeUnit.DAY)))
+        advanceUntilIdle()
+        assertEquals(registrationDate, vm.state.value.selectedDate)
+        assertFalse(vm.state.value.canGoPreviousDay)
 
         // Select future date -> clamped to today
         vm.onIntent(DashboardIntent.SelectDate(today.plus(5, DateTimeUnit.DAY)))
         advanceUntilIdle()
         assertEquals(today, vm.state.value.selectedDate)
+    }
+
+    @Test
+    fun pagerIndexAndDateMappingRespectsMinDateToTodayBounds() {
+        val pageCount = 4 // June 14, 15, 16, 17
+        assertEquals(0, pageIndexForDate(registrationDate, today, registrationDate))
+        assertEquals(2, pageIndexForDate(registrationDate, today, today.minus(1, DateTimeUnit.DAY)))
+        assertEquals(pageCount - 1, pageIndexForDate(registrationDate, today, today))
+
+        assertEquals(registrationDate, dateForPageIndex(registrationDate, today, 0))
+        assertEquals(today.minus(1, DateTimeUnit.DAY), dateForPageIndex(registrationDate, today, 2))
+        assertEquals(today, dateForPageIndex(registrationDate, today, 3))
+        assertEquals(today, dateForPageIndex(registrationDate, today, 99))
     }
 
     @Test
@@ -134,16 +168,25 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun speedDialAndLoggerIntentEmitPlaceholderEffectAndCloseMenu() = runTest(testDispatcher) {
-        val vm = createViewModel()
+    fun speedDialApiKeyGateAndTimeBasedDefaultSlotWorkAsExpected() = runTest(testDispatcher) {
+        // Without Gemini API key: AI_PHOTO_VOICE emits AI_API_KEY_REQUIRED instead of opening logger
+        val keyStore = FakeSecureKeyStore(initialKey = null)
+        val vm = createViewModel(keyStore = keyStore)
         advanceUntilIdle()
 
-        assertFalse(vm.state.value.isSpeedDialOpen)
+        assertFalse(vm.state.value.hasGeminiApiKey)
         vm.onIntent(DashboardIntent.ToggleSpeedDial)
         assertTrue(vm.state.value.isSpeedDialOpen)
 
-        vm.onIntent(DashboardIntent.OpenLogger(mode = LoggerEntryMode.BARCODE, slot = MealSlot.LUNCH))
+        vm.onIntent(DashboardIntent.OpenLogger(mode = LoggerEntryMode.AI_PHOTO_VOICE, slot = null))
         assertFalse(vm.state.value.isSpeedDialOpen)
+        assertEquals(
+            DashboardEffect.ShowMessage(DashboardMessage.AI_API_KEY_REQUIRED),
+            vm.effects.first(),
+        )
+
+        // Barcode works offline without API key and defaults slot to LUNCH at 12:00 UTC
+        vm.onIntent(DashboardIntent.OpenLogger(mode = LoggerEntryMode.BARCODE, slot = null))
         assertEquals(
             DashboardEffect.OpenLoggerPlaceholder(
                 mode = LoggerEntryMode.BARCODE,
@@ -152,6 +195,27 @@ class DashboardViewModelTest {
             ),
             vm.effects.first(),
         )
+
+        // Once API key is added, AI_PHOTO_VOICE opens logger with time-based default slot
+        keyStore.putString(SecureKeyStore.GEMINI_API_KEY, "AIzaValidKey")
+        vm.onIntent(DashboardIntent.ToggleSpeedDial)
+        assertTrue(vm.state.value.hasGeminiApiKey)
+        vm.onIntent(DashboardIntent.OpenLogger(mode = LoggerEntryMode.AI_PHOTO_VOICE, slot = null))
+        assertEquals(
+            DashboardEffect.OpenLoggerPlaceholder(
+                mode = LoggerEntryMode.AI_PHOTO_VOICE,
+                slot = MealSlot.LUNCH,
+                date = today,
+            ),
+            vm.effects.first(),
+        )
+
+        // Verify default slot mapping across all time-of-day windows
+        assertEquals(MealSlot.BREAKFAST, DashboardViewModel.defaultMealSlotForHour(7))
+        assertEquals(MealSlot.LUNCH, DashboardViewModel.defaultMealSlotForHour(12))
+        assertEquals(MealSlot.SNACK, DashboardViewModel.defaultMealSlotForHour(16))
+        assertEquals(MealSlot.DINNER, DashboardViewModel.defaultMealSlotForHour(20))
+        assertEquals(MealSlot.DINNER, DashboardViewModel.defaultMealSlotForHour(2))
 
         vm.onIntent(DashboardIntent.SelectTab(DashboardTab.SETTINGS))
         assertEquals(DashboardTab.SETTINGS, vm.state.value.selectedTab)
@@ -209,10 +273,12 @@ class DashboardViewModelTest {
     private fun createViewModel(
         initialMeals: List<LoggedMeal> = emptyList(),
         mealRepo: FakeMealRepo = FakeMealRepo(initialMeals),
+        minGoalDate: LocalDate = registrationDate,
+        keyStore: FakeSecureKeyStore = FakeSecureKeyStore("AIzaDefaultTestKey"),
     ): DashboardViewModel {
         val profileRepo = FakeProfileRepo(
             DailyGoals(
-                effectiveFromDate = today,
+                effectiveFromDate = minGoalDate,
                 caloriesKcal = 2000,
                 proteinG = 150,
                 carbsG = 200,
@@ -234,6 +300,8 @@ class DashboardViewModelTest {
                 uuidGenerator = { "w-${waterId++}" },
             ),
             mealRepository = mealRepo,
+            profileRepository = profileRepo,
+            secureKeyStore = keyStore,
             clock = clock,
             timeZoneProvider = { TimeZone.UTC },
         )
@@ -264,6 +332,19 @@ class DashboardViewModelTest {
 
     private class FixedClock(private val instant: Instant) : Clock {
         override fun now(): Instant = instant
+    }
+
+    private class FakeSecureKeyStore(initialKey: String? = null) : SecureKeyStore {
+        private val map = mutableMapOf<String, String>().apply {
+            if (initialKey != null) put(SecureKeyStore.GEMINI_API_KEY, initialKey)
+        }
+        override fun getString(key: String): String? = map[key]
+        override fun putString(key: String, value: String) {
+            map[key] = value
+        }
+        override fun remove(key: String) {
+            map.remove(key)
+        }
     }
 
     private class FakeProfileRepo(goals: DailyGoals) : ProfileRepository {

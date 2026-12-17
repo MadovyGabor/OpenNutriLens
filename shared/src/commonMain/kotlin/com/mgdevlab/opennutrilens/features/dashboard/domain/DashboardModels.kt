@@ -83,8 +83,11 @@ data class WeekDayBadge(
     val date: LocalDate,
     val isToday: Boolean,
     val isFuture: Boolean,
+    val isBeforeMinDate: Boolean = false,
     val status: DayBadgeStatus,
-)
+) {
+    val isLocked: Boolean get() = isFuture || isBeforeMinDate
+}
 
 /** Complete daily dashboard snapshot for [date]. */
 data class DashboardSnapshot(

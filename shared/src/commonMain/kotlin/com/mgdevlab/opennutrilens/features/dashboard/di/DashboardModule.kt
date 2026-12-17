@@ -22,6 +22,8 @@ val dashboardModule: Module = module {
             scaleMealGramsUseCase = get(),
             adjustWaterIntakeUseCase = get(),
             mealRepository = get(),
+            profileRepository = get(),
+            secureKeyStore = get(),
         )
     }
 }

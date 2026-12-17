@@ -43,21 +43,25 @@ enum class DashboardMessage {
     MEAL_SAVE_FAILED,
     MEAL_DELETE_FAILED,
     READ_ONLY_MEAL,
+    AI_API_KEY_REQUIRED,
 }
 
 /** Immutable MVI state for the Dashboard screen. */
 data class DashboardState(
     val today: LocalDate,
+    val minDate: LocalDate = today,
     val selectedDate: LocalDate,
     val weekDays: List<WeekDayBadge> = emptyList(),
     val snapshot: DashboardSnapshot? = null,
     val isLoading: Boolean = true,
     val expandedSlotOverrides: Map<MealSlot, Boolean> = emptyMap(),
     val isSpeedDialOpen: Boolean = false,
+    val hasGeminiApiKey: Boolean = false,
     val editingMeal: EditMealDraft? = null,
     val selectedTab: DashboardTab = DashboardTab.TODAY,
 ) {
     val isTodaySelected: Boolean get() = selectedDate == today
+    val canGoPreviousDay: Boolean get() = selectedDate > minDate
     val canGoNextDay: Boolean get() = selectedDate < today
 
     /**

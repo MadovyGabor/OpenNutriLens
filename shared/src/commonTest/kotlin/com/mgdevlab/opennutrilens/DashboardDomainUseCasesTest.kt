@@ -86,13 +86,13 @@ class DashboardDomainUseCasesTest {
         assertEquals(2500, snapshot.summary.hydration.goalMl)
         assertTrue(snapshot.summary.hydration.canSubtract)
         assertEquals(
-            listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.DINNER, MealSlot.SNACK),
+            listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.SNACK, MealSlot.DINNER),
             snapshot.sections.map { it.slot },
         )
         assertEquals(1, snapshot.sections[0].meals.size)
         assertEquals(0, snapshot.sections[1].meals.size)
-        assertEquals(1, snapshot.sections[2].meals.size)
-        assertEquals(0, snapshot.sections[3].meals.size)
+        assertEquals(0, snapshot.sections[2].meals.size)
+        assertEquals(1, snapshot.sections[3].meals.size)
     }
 
     @Test
@@ -121,18 +121,26 @@ class DashboardDomainUseCasesTest {
             ),
         )
 
-        val badges = ObserveWeekStripUseCase(profileRepo, mealRepo)(anchorDate = wednesday, today = wednesday).first()
+        val badges = ObserveWeekStripUseCase(profileRepo, mealRepo)(
+            anchorDate = wednesday,
+            today = wednesday,
+            minDate = tuesday,
+        ).first()
 
         assertEquals(7, badges.size)
         assertEquals(DayOfWeek.MONDAY, badges.first().date.dayOfWeek)
         assertEquals(DayOfWeek.SUNDAY, badges.last().date.dayOfWeek)
-        assertEquals(DayBadgeStatus.PARTIAL, badges[0].status)
+        assertTrue(badges[0].isBeforeMinDate)
+        assertTrue(badges[0].isLocked)
+        assertEquals(DayBadgeStatus.EMPTY, badges[0].status)
+        assertFalse(badges[1].isBeforeMinDate)
         assertEquals(DayBadgeStatus.ACHIEVED, badges[1].status)
         assertEquals(DayBadgeStatus.EXCEEDED, badges[2].status)
         assertTrue(badges[2].isToday)
         assertFalse(badges[2].isFuture)
         assertEquals(thursday, badges[3].date)
         assertTrue(badges[3].isFuture)
+        assertTrue(badges[3].isLocked)
         assertEquals(DayBadgeStatus.EMPTY, badges[3].status)
     }
 

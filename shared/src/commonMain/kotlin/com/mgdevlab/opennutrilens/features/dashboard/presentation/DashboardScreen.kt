@@ -32,7 +32,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +59,7 @@ import com.mgdevlab.opennutrilens.resources.dashboard_logger_barcode
 import com.mgdevlab.opennutrilens.resources.dashboard_logger_coming_soon
 import com.mgdevlab.opennutrilens.resources.dashboard_logger_manual
 import com.mgdevlab.opennutrilens.resources.dashboard_logger_templates
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_ai_api_key_required
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_delete_failed
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_deleted
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_readonly
@@ -65,20 +68,20 @@ import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_updated
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_added
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_failed
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_removed
+import com.mgdevlab.opennutrilens.resources.dashboard_section_hydration
+import com.mgdevlab.opennutrilens.resources.dashboard_section_meals
+import com.mgdevlab.opennutrilens.resources.dashboard_section_overview
 import com.mgdevlab.opennutrilens.resources.nav_settings
 import com.mgdevlab.opennutrilens.resources.nav_today
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
-import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-
-private const val MAX_HISTORY_DAYS = 365
-private const val PAGER_PAGE_COUNT = MAX_HISTORY_DAYS + 1
 
 /**
  * Koin-wired entry screen for the Dashboard route, bridging [DashboardViewModel] effects to
@@ -196,6 +199,7 @@ fun DashboardScreen(
                     // Bottom-right rotating speed-dial FAB
                     DashboardSpeedDialFab(
                         isOpen = state.isSpeedDialOpen,
+                        hasGeminiApiKey = state.hasGeminiApiKey,
                         onToggle = { onIntent(DashboardIntent.ToggleSpeedDial) },
                         onSelectMode = { mode ->
                             onIntent(DashboardIntent.OpenLogger(mode = mode, slot = null))
@@ -241,37 +245,17 @@ private fun TodayDashboardContent(
     onIntent: (DashboardIntent) -> Unit,
 ) {
     val spacing = OpenNutriLensTheme.spacing
-
-    val targetPage = pageIndexForDate(today = state.today, date = state.selectedDate)
-    val pagerState = rememberPagerState(
-        initialPage = targetPage,
-        pageCount = { PAGER_PAGE_COUNT },
-    )
-
-    // Sync state.selectedDate -> pager
-    LaunchedEffect(targetPage) {
-        if (pagerState.currentPage != targetPage) {
-            pagerState.animateScrollToPage(targetPage)
-        }
-    }
-
-    // Sync user horizontal swipe -> ViewModel selectedDate
-    LaunchedEffect(pagerState, state.today) {
-        snapshotFlow { pagerState.settledPage }
-            .distinctUntilChanged()
-            .collect { page ->
-                val date = dateForPageIndex(today = state.today, page = page)
-                if (date != state.selectedDate) {
-                    onIntent(DashboardIntent.SelectDate(date))
-                }
-            }
-    }
+    val totalDays = (state.minDate.daysUntil(state.today)).coerceAtLeast(0) + 1
+    val latestSelectedDate by rememberUpdatedState(state.selectedDate)
+    val latestOnIntent by rememberUpdatedState(onIntent)
 
     Column(modifier = Modifier.fillMaxSize()) {
         WeekDayStrip(
             today = state.today,
+            minDate = state.minDate,
             selectedDate = state.selectedDate,
             weekDays = state.weekDays,
+            canGoPreviousDay = state.canGoPreviousDay,
             canGoNextDay = state.canGoNextDay,
             onPreviousDay = { onIntent(DashboardIntent.PreviousDay) },
             onNextDay = { onIntent(DashboardIntent.NextDay) },
@@ -279,74 +263,139 @@ private fun TodayDashboardContent(
             onSelectDate = { onIntent(DashboardIntent.SelectDate(it)) },
         )
 
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-        ) { page ->
-            val pageDate = dateForPageIndex(today = state.today, page = page)
-            val snapshot = state.snapshot?.takeIf { it.date == pageDate }
+        // Keying by (minDate, today) keeps page indices cleanly bounded to minDate..today
+        // without stale-page jumps when minDate resolves asynchronously.
+        key(state.minDate, state.today) {
+            val targetPage = pageIndexForDate(
+                minDate = state.minDate,
+                today = state.today,
+                date = state.selectedDate,
+            )
+            val pagerState = rememberPagerState(
+                initialPage = targetPage,
+                pageCount = { totalDays },
+            )
 
-            if (snapshot == null) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            // Sync state.selectedDate -> pager (only when not currently dragging)
+            LaunchedEffect(targetPage) {
+                if (pagerState.settledPage != targetPage && !pagerState.isScrollInProgress) {
+                    pagerState.animateScrollToPage(targetPage)
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = spacing.lg,
-                        end = spacing.lg,
-                        top = spacing.sm,
-                        bottom = 96.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(spacing.md),
-                ) {
-                    item(key = "hero_${snapshot.date}") {
-                        DailyMacroHeroCard(summary = snapshot.summary)
-                    }
+            }
 
-                    items(
-                        items = snapshot.sections,
-                        key = { section -> "slot_${snapshot.date}_${section.slot.name}" },
-                    ) { section ->
-                        MealSlotSectionCard(
-                            section = section,
-                            isExpanded = state.isSlotExpanded(section.slot),
-                            onToggleExpanded = {
-                                onIntent(DashboardIntent.ToggleSlotExpanded(section.slot))
-                            },
-                            onAddMeal = {
-                                onIntent(
-                                    DashboardIntent.OpenLogger(
-                                        mode = LoggerEntryMode.AI_PHOTO_VOICE,
-                                        slot = section.slot,
-                                    ),
-                                )
-                            },
-                            onMealClick = { meal ->
-                                onIntent(DashboardIntent.OpenEditMeal(meal))
-                            },
+            // Sync user horizontal swipe -> ViewModel selectedDate using fresh latestSelectedDate
+            LaunchedEffect(pagerState) {
+                snapshotFlow { pagerState.settledPage }
+                    .distinctUntilChanged()
+                    .collect { page ->
+                        val date = dateForPageIndex(
+                            minDate = state.minDate,
+                            today = state.today,
+                            page = page,
                         )
+                        if (date != latestSelectedDate) {
+                            latestOnIntent(DashboardIntent.SelectDate(date))
+                        }
                     }
+            }
 
-                    item(key = "hydration_${snapshot.date}") {
-                        HydrationCard(
-                            hydration = snapshot.summary.hydration,
-                            onAddWater = { amountMl -> onIntent(DashboardIntent.AddWater(amountMl)) },
-                            onSubtractWater = { amountMl ->
-                                onIntent(DashboardIntent.SubtractWater(amountMl))
-                            },
-                        )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) { page ->
+                val pageDate = dateForPageIndex(
+                    minDate = state.minDate,
+                    today = state.today,
+                    page = page,
+                )
+                val snapshot = state.snapshot?.takeIf { it.date == pageDate }
+
+                if (snapshot == null) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = spacing.lg,
+                            end = spacing.lg,
+                            top = spacing.sm,
+                            bottom = 96.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(spacing.md),
+                    ) {
+                        item(key = "section_overview_${snapshot.date}") {
+                            DashboardSectionLabel(text = stringResource(Res.string.dashboard_section_overview))
+                        }
+
+                        item(key = "hero_${snapshot.date}") {
+                            DailyMacroHeroCard(summary = snapshot.summary)
+                        }
+
+                        item(key = "section_meals_${snapshot.date}") {
+                            DashboardSectionLabel(
+                                text = stringResource(Res.string.dashboard_section_meals),
+                                modifier = Modifier.padding(top = spacing.xs),
+                            )
+                        }
+
+                        items(
+                            items = snapshot.sections,
+                            key = { section -> "slot_${snapshot.date}_${section.slot.name}" },
+                        ) { section ->
+                            MealSlotSectionCard(
+                                section = section,
+                                isExpanded = state.isSlotExpanded(section.slot),
+                                onToggleExpanded = {
+                                    onIntent(DashboardIntent.ToggleSlotExpanded(section.slot))
+                                },
+                                onMealClick = { meal ->
+                                    onIntent(DashboardIntent.OpenEditMeal(meal))
+                                },
+                            )
+                        }
+
+                        item(key = "section_hydration_${snapshot.date}") {
+                            DashboardSectionLabel(
+                                text = stringResource(Res.string.dashboard_section_hydration),
+                                modifier = Modifier.padding(top = spacing.xs),
+                            )
+                        }
+
+                        item(key = "hydration_${snapshot.date}") {
+                            HydrationCard(
+                                hydration = snapshot.summary.hydration,
+                                waterLogs = snapshot.waterLogs,
+                                onAddWater = { amountMl -> onIntent(DashboardIntent.AddWater(amountMl)) },
+                                onSubtractWater = { amountMl ->
+                                    onIntent(DashboardIntent.SubtractWater(amountMl))
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun DashboardSectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(horizontal = OpenNutriLensTheme.spacing.xs),
+    )
 }
 
 @Composable
@@ -404,14 +453,23 @@ private fun DashboardBottomNavigationBar(
     }
 }
 
-private fun pageIndexForDate(today: LocalDate, date: LocalDate): Int {
-    val daysBack = date.daysUntil(today).coerceIn(0, MAX_HISTORY_DAYS)
-    return MAX_HISTORY_DAYS - daysBack
+internal fun pageIndexForDate(
+    minDate: LocalDate,
+    today: LocalDate,
+    date: LocalDate,
+): Int {
+    val maxIndex = minDate.daysUntil(today).coerceAtLeast(0)
+    return minDate.daysUntil(date).coerceIn(0, maxIndex)
 }
 
-private fun dateForPageIndex(today: LocalDate, page: Int): LocalDate {
-    val daysBack = (MAX_HISTORY_DAYS - page).coerceIn(0, MAX_HISTORY_DAYS)
-    return today.minus(daysBack, DateTimeUnit.DAY)
+internal fun dateForPageIndex(
+    minDate: LocalDate,
+    today: LocalDate,
+    page: Int,
+): LocalDate {
+    val maxIndex = minDate.daysUntil(today).coerceAtLeast(0)
+    val clampedPage = page.coerceIn(0, maxIndex)
+    return minDate.plus(clampedPage, DateTimeUnit.DAY).coerceAtMost(today)
 }
 
 private fun DashboardEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when (message) {
@@ -445,6 +503,10 @@ private fun DashboardEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when 
     )
     DashboardMessage.READ_ONLY_MEAL -> SnackbarEvent(
         message = UiText.StringRes(Res.string.dashboard_msg_meal_readonly),
+        kind = SnackbarKind.INFO,
+    )
+    DashboardMessage.AI_API_KEY_REQUIRED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_ai_api_key_required),
         kind = SnackbarKind.INFO,
     )
 }
