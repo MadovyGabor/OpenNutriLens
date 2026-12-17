@@ -64,10 +64,11 @@
   - [x] 4 fixed meal sections (*Breakfast / Lunch / Dinner / Snack*) with per-section subtotals, per-section `+` buttons, meal cards (source icon, name, grams, kcal), proportional gram editing (with manual macro override), and delete
   - [x] Floating `+` FAB (opens logger on AI tab) and Settings top bar action
 
-- [ ] **4. Manual Meal Log & 1-Tap Templates** (Branch: `feat/manual-meal-log`)
-  - [ ] Tabbed logging `BottomSheet` shell (`AI Photo & Voice | Barcode | Templates | Manual`), defaulting to AI tab and pre-selecting the chosen meal slot
-  - [ ] Manual meal/ingredient entry (name, grams, kcal, P/C/F)
-  - [ ] Save logged meal as a favorite template + **1-tap Templates** tab (100% offline, 0 API calls)
+- [x] **4. Manual Meal Log & 1-Tap Templates** (Branch: `feat/manual-meal-log`)
+  - [x] Dedicated focused `BottomSheet` per logging mode from `DashboardSpeedDialFab` (`Search`, `Templates`, `Manual`, plus clean placeholders for `AI Photo & Voice` & `Barcode`) with time-based automatic `MealSlot` pre-selection and editable slot chips (no redundant inner tab bar; meal-section `+` opens `Search` for that slot)
+  - [x] Dedicated `Search` sheet (searches all sources): filter chips (`All | History | Base Foods | Templates`), recent/frequent empty state, inline portion selector (`1 pc` / `100g` / custom g), and multi-add stay-open flow across built-in offline base food database (~120–150 Central European staples in EN/HU/SK), logged meal history, cached barcodes, and saved templates
+  - [x] Clean `Manual` sheet (no search bar): fast single-item form with auto-kcal calculation + optional expandable multi-ingredient composite meal builder + "Save as Template" toggle
+  - [x] Dedicated `Templates` sheet (100% offline, 0 API calls): searches **only user-created templates**, clearly badged as user-created templates, with 1-tap logging + save from `Manual` entry & `EditMealSheet`
 
 - [ ] **4b. Statistics & History** (Branch: `feat/statistics`)
   - [ ] 3rd Bottom `NavigationBar` tab (*Stats* / *Statisztika*) between *Today* and *Settings*
@@ -87,7 +88,7 @@
 
 - [ ] **7. Barcode Scanner & Self-Learning Label Reader** (Branch: `feat/barcode-scanner`)
   - [ ] `GmsBarcodeScanner` integration via `BarcodeScannerBridge`
-  - [ ] Lookup order: local `cached_barcodes` SQLDelight table → Open Food Facts v2 API
+  - [ ] Lookup order: local `cached_barcodes` SQLDelight table → Open Food Facts v2 API (plus online Open Food Facts text search with product images displayed below local results)
   - [ ] Portion quick-chips on log: `100g` / `1 serving` / `Whole package` / custom grams
   - [ ] Self-learning AI nutrition-label photo fallback that parses 100g values (plus serving/package weight when present) and caches the barcode locally
 

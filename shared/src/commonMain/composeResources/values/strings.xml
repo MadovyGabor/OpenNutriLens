@@ -232,4 +232,77 @@
     <string name="dashboard_hydration_history_entry">%1$s · +%2$d ml</string>
     <string name="dashboard_logger_api_key_required_hint">API key required</string>
     <string name="dashboard_msg_ai_api_key_required">Add your Gemini API key in Settings to use AI Photo &amp; Voice logging.</string>
+
+    <string name="dashboard_logger_search">Search</string>
+    <string name="edit_meal_save_as_template">Save as Template</string>
+    <string name="dashboard_msg_template_saved">Saved as template</string>
+    <string name="dashboard_msg_template_save_failed">Could not save template.</string>
+
+    <string name="logger_close_cd">Close</string>
+    <string name="logger_search_title">Search food</string>
+    <string name="logger_search_placeholder">Search foods, history, or templates…</string>
+    <string name="logger_search_clear_cd">Clear search</string>
+    <string name="logger_search_filter_all">All</string>
+    <string name="logger_search_filter_history">History</string>
+    <string name="logger_search_filter_base">Base Foods</string>
+    <string name="logger_search_filter_templates">Templates</string>
+    <string name="logger_search_section_recent">Recent &amp; Frequent</string>
+    <string name="logger_search_section_local">Local Results</string>
+    <string name="logger_search_portion_piece">1 pc</string>
+    <string name="logger_search_portion_slice">1 slice</string>
+    <string name="logger_search_portion_tbsp">1 tbsp</string>
+    <string name="logger_search_portion_tsp">1 tsp</string>
+    <string name="logger_search_portion_cup">1 cup</string>
+    <string name="logger_search_portion_serving">1 serving</string>
+    <string name="logger_search_portion_package">Whole pack</string>
+    <string name="logger_search_portion_with_grams">%1$s (%2$d g)</string>
+    <string name="logger_search_custom_grams_label">Custom weight</string>
+    <string name="logger_search_invalid_grams">Enter a valid gram amount.</string>
+    <string name="logger_search_add_cta">Add</string>
+    <string name="logger_search_added_banner">Added ✓ · %1$s</string>
+    <string name="logger_search_session_added">+%1$d added</string>
+    <string name="logger_search_empty_message">No matching local foods found.</string>
+    <string name="logger_search_empty_cta">Log manually</string>
+
+    <string name="logger_manual_title">Manual entry</string>
+    <string name="logger_manual_name_label">Meal name</string>
+    <string name="logger_manual_name_placeholder">e.g. Grilled chicken with rice</string>
+    <string name="logger_manual_auto_kcal_hint">Auto (4P+4C+9F)</string>
+    <string name="logger_manual_add_ingredients_toggle">Add ingredients (composite meal)</string>
+    <string name="logger_manual_add_ingredient_btn">+ Add ingredient</string>
+    <string name="logger_manual_ingredient_name_label">Ingredient name</string>
+    <string name="logger_manual_ingredient_remove_cd">Remove ingredient</string>
+    <string name="logger_manual_save_template_label">Save as Template</string>
+    <string name="logger_manual_save_template_subtitle">Reuse in 1 tap offline from Templates</string>
+    <string name="logger_manual_save_cta">Save meal</string>
+    <string name="logger_manual_error_name">Enter a meal name.</string>
+    <string name="logger_manual_error_grams">Enter a valid non-negative gram amount.</string>
+    <string name="logger_manual_error_macros">Enter valid non-negative macro and calorie values.</string>
+    <string name="logger_manual_error_ingredients">Check that all ingredients have a name and valid values.</string>
+
+    <string name="logger_templates_title">My templates</string>
+    <string name="logger_templates_search_placeholder">Search my templates…</string>
+    <string name="logger_templates_my_badge">My Template</string>
+    <string name="logger_templates_ingredient_count">%1$d ingredients</string>
+    <string name="logger_templates_delete_cd">Delete %1$s</string>
+    <string name="logger_templates_delete_title">Delete template?</string>
+    <string name="logger_templates_delete_message">Remove “%1$s” from your saved templates? Existing logged meals stay untouched.</string>
+    <string name="logger_templates_delete_confirm">Delete</string>
+    <string name="logger_templates_delete_cancel">Cancel</string>
+    <string name="logger_templates_empty_title">No templates saved yet</string>
+    <string name="logger_templates_empty_subtitle">Save any meal from Manual entry or Edit Meal to log it in 1 tap offline.</string>
+    <string name="logger_templates_empty_cta">Create manual meal &amp; save as template</string>
+
+    <string name="logger_coming_soon_ai_title">AI Photo &amp; Voice</string>
+    <string name="logger_coming_soon_ai_desc">Snap a meal photo or dictate what you ate for automatic ingredient &amp; hidden-fat breakdown. Arriving in Milestone 6.</string>
+    <string name="logger_coming_soon_barcode_title">Barcode Scanner</string>
+    <string name="logger_coming_soon_barcode_desc">Scan product barcodes with local cache + Open Food Facts lookup and AI nutrition-label fallback. Arriving in Milestone 7.</string>
+    <string name="logger_coming_soon_cta">Got it</string>
+
+    <string name="logger_msg_meal_logged">Logged %1$s</string>
+    <string name="logger_msg_meal_and_template_saved">Logged %1$s &amp; saved as template</string>
+    <string name="logger_msg_template_logged">Logged %1$s from template</string>
+    <string name="logger_msg_template_deleted">Deleted template %1$s</string>
+    <string name="logger_msg_save_failed">Could not save meal.</string>
+    <string name="logger_msg_delete_failed">Could not delete template.</string>
 </resources>

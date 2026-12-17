@@ -232,4 +232,77 @@
     <string name="dashboard_hydration_history_entry">%1$s · +%2$d ml</string>
     <string name="dashboard_logger_api_key_required_hint">API kulcs szükséges</string>
     <string name="dashboard_msg_ai_api_key_required">Add meg a Gemini API-kulcsodat a Beállításokban az AI Fotó &amp; Hang naplózáshoz.</string>
+
+    <string name="dashboard_logger_search">Keresés</string>
+    <string name="edit_meal_save_as_template">Mentés sablonként</string>
+    <string name="dashboard_msg_template_saved">Sablonként elmentve</string>
+    <string name="dashboard_msg_template_save_failed">Nem sikerült elmenteni a sablont.</string>
+
+    <string name="logger_close_cd">Bezárás</string>
+    <string name="logger_search_title">Étel keresése</string>
+    <string name="logger_search_placeholder">Ételek, előzmények vagy sablonok keresése…</string>
+    <string name="logger_search_clear_cd">Keresés törlése</string>
+    <string name="logger_search_filter_all">Mind</string>
+    <string name="logger_search_filter_history">Előzmény</string>
+    <string name="logger_search_filter_base">Alap ételek</string>
+    <string name="logger_search_filter_templates">Sablonok</string>
+    <string name="logger_search_section_recent">Legutóbbi és gyakori</string>
+    <string name="logger_search_section_local">Helyi találatok</string>
+    <string name="logger_search_portion_piece">1 db</string>
+    <string name="logger_search_portion_slice">1 szelet</string>
+    <string name="logger_search_portion_tbsp">1 ek</string>
+    <string name="logger_search_portion_tsp">1 tk</string>
+    <string name="logger_search_portion_cup">1 pohár</string>
+    <string name="logger_search_portion_serving">1 adag</string>
+    <string name="logger_search_portion_package">Teljes csomag</string>
+    <string name="logger_search_portion_with_grams">%1$s (%2$d g)</string>
+    <string name="logger_search_custom_grams_label">Egyéni súly</string>
+    <string name="logger_search_invalid_grams">Adj meg érvényes gramm értéket.</string>
+    <string name="logger_search_add_cta">Hozzáadás</string>
+    <string name="logger_search_added_banner">Hozzáadva ✓ · %1$s</string>
+    <string name="logger_search_session_added">+%1$d hozzáadva</string>
+    <string name="logger_search_empty_message">Nincs találat a helyi adatbázisban.</string>
+    <string name="logger_search_empty_cta">Kézi rögzítés</string>
+
+    <string name="logger_manual_title">Kézi bevitel</string>
+    <string name="logger_manual_name_label">Étel neve</string>
+    <string name="logger_manual_name_placeholder">pl. Grillezett csirkemell rizzsel</string>
+    <string name="logger_manual_auto_kcal_hint">Auto (4F+4CH+9ZS)</string>
+    <string name="logger_manual_add_ingredients_toggle">Összetevők hozzáadása (összetett étel)</string>
+    <string name="logger_manual_add_ingredient_btn">+ Összetevő hozzáadása</string>
+    <string name="logger_manual_ingredient_name_label">Összetevő neve</string>
+    <string name="logger_manual_ingredient_remove_cd">Összetevő eltávolítása</string>
+    <string name="logger_manual_save_template_label">Mentés sablonként</string>
+    <string name="logger_manual_save_template_subtitle">1 koppintással újra rögzíthető offline a Sablonokból</string>
+    <string name="logger_manual_save_cta">Étel mentése</string>
+    <string name="logger_manual_error_name">Add meg az étel nevét.</string>
+    <string name="logger_manual_error_grams">Adj meg érvényes, nem negatív gramm értéket.</string>
+    <string name="logger_manual_error_macros">Adj meg érvényes, nem negatív makró és kalória értékeket.</string>
+    <string name="logger_manual_error_ingredients">Ellenőrizd, hogy minden összetevőnek van-e neve és érvényes értéke.</string>
+
+    <string name="logger_templates_title">Saját sablonok</string>
+    <string name="logger_templates_search_placeholder">Keresés a sablonjaim között…</string>
+    <string name="logger_templates_my_badge">Saját sablon</string>
+    <string name="logger_templates_ingredient_count">%1$d összetevő</string>
+    <string name="logger_templates_delete_cd">%1$s törlése</string>
+    <string name="logger_templates_delete_title">Sablon törlése?</string>
+    <string name="logger_templates_delete_message">Eltávolítod a(z) „%1$s” sablont? A korábban naplózott étkezések megmaradnak.</string>
+    <string name="logger_templates_delete_confirm">Törlés</string>
+    <string name="logger_templates_delete_cancel">Mégse</string>
+    <string name="logger_templates_empty_title">Még nincsenek mentett sablonok</string>
+    <string name="logger_templates_empty_subtitle">Ments el bármely ételt a Kézi bevitelből vagy az Étel szerkesztéséből az 1-koppintásos offline rögzítéshez.</string>
+    <string name="logger_templates_empty_cta">Új kézi étel mentése sablonként</string>
+
+    <string name="logger_coming_soon_ai_title">AI Fotó &amp; Hang</string>
+    <string name="logger_coming_soon_ai_desc">Fotózd le vagy diktáld be az étkezésed az automatikus összetevő- és rejtett zsír elemzéshez. A 6. mérföldkőben érkezik.</string>
+    <string name="logger_coming_soon_barcode_title">Vonalkód olvasó</string>
+    <string name="logger_coming_soon_barcode_desc">Olvass be vonalkódokat helyi gyorsítótárral, Open Food Facts kereséssel és AI címkeolvasóval. A 7. mérföldkőben érkezik.</string>
+    <string name="logger_coming_soon_cta">Rendben</string>
+
+    <string name="logger_msg_meal_logged">Naplózva: %1$s</string>
+    <string name="logger_msg_meal_and_template_saved">Naplózva és sablonként mentve: %1$s</string>
+    <string name="logger_msg_template_logged">Sablon naplózva: %1$s</string>
+    <string name="logger_msg_template_deleted">Sablon törölve: %1$s</string>
+    <string name="logger_msg_save_failed">Nem sikerült menteni az ételt.</string>
+    <string name="logger_msg_delete_failed">Nem sikerült törölni a sablont.</string>
 </resources>

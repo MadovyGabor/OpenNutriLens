@@ -44,6 +44,8 @@ enum class DashboardMessage {
     MEAL_DELETE_FAILED,
     READ_ONLY_MEAL,
     AI_API_KEY_REQUIRED,
+    TEMPLATE_SAVED,
+    TEMPLATE_SAVE_FAILED,
 }
 
 /** Immutable MVI state for the Dashboard screen. */
@@ -101,13 +103,14 @@ sealed interface DashboardIntent {
     data class UpdateEditFat(val input: String) : DashboardIntent
     data class UpdateEditSlot(val slot: MealSlot) : DashboardIntent
     data object SaveEditedMeal : DashboardIntent
+    data object SaveEditedMealAsTemplate : DashboardIntent
     data object DeleteEditedMeal : DashboardIntent
     data class SelectTab(val tab: DashboardTab) : DashboardIntent
 }
 
 /** One-shot side effects emitted by [DashboardViewModel]. */
 sealed interface DashboardEffect {
-    data class OpenLoggerPlaceholder(
+    data class OpenLogger(
         val mode: LoggerEntryMode,
         val slot: MealSlot?,
         val date: LocalDate,

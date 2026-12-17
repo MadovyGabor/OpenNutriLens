@@ -13,8 +13,13 @@ import com.mgdevlab.opennutrilens.core.presentation.DashboardPlaceholderViewMode
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
 import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
+import com.mgdevlab.opennutrilens.features.dashboard.di.dashboardModule
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardViewModel
 import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
 import com.mgdevlab.opennutrilens.features.hydration.domain.WaterRepository
+import com.mgdevlab.opennutrilens.features.meallogger.di.mealLoggerModule
+import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodCatalog
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerViewModel
 import com.mgdevlab.opennutrilens.features.meals.di.mealsModule
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
@@ -99,6 +104,8 @@ class DatabaseAndDiHostTest {
                 barcodeModule,
                 hydrationModule,
                 onboardingModule,
+                mealLoggerModule,
+                dashboardModule,
             )
         }
 
@@ -114,6 +121,9 @@ class DatabaseAndDiHostTest {
         val appViewModel = koinApp.koin.get<AppViewModel>()
         val onboardingViewModel = koinApp.koin.get<OnboardingViewModel>()
         val dashboardPlaceholderViewModel = koinApp.koin.get<DashboardPlaceholderViewModel>()
+        val baseFoodCatalog = koinApp.koin.get<BaseFoodCatalog>()
+        val mealLoggerViewModel = koinApp.koin.get<MealLoggerViewModel>()
+        val dashboardViewModel = koinApp.koin.get<DashboardViewModel>()
         assertNotNull(database)
         assertNotNull(httpClient)
         assertNotNull(snackbarController)
@@ -126,6 +136,9 @@ class DatabaseAndDiHostTest {
         assertNotNull(appViewModel)
         assertNotNull(onboardingViewModel)
         assertNotNull(dashboardPlaceholderViewModel)
+        assertNotNull(baseFoodCatalog)
+        assertNotNull(mealLoggerViewModel)
+        assertNotNull(dashboardViewModel)
         httpClient.close()
     }
 }

@@ -12,6 +12,8 @@ import com.mgdevlab.opennutrilens.features.dashboard.domain.ScaleMealGramsUseCas
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
+import com.mgdevlab.opennutrilens.features.meallogger.domain.ResolveDefaultMealSlotUseCase
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SaveMealAsTemplateUseCase
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import kotlin.math.roundToInt
 import kotlin.time.Clock
@@ -46,6 +48,8 @@ class DashboardViewModel(
     private val observeWeekStripUseCase: ObserveWeekStripUseCase,
     private val scaleMealGramsUseCase: ScaleMealGramsUseCase,
     private val adjustWaterIntakeUseCase: AdjustWaterIntakeUseCase,
+    private val saveMealAsTemplateUseCase: SaveMealAsTemplateUseCase,
+    private val resolveDefaultMealSlotUseCase: ResolveDefaultMealSlotUseCase = ResolveDefaultMealSlotUseCase(),
     private val mealRepository: MealRepository,
     private val profileRepository: ProfileRepository,
     private val secureKeyStore: SecureKeyStore,
@@ -105,6 +109,7 @@ class DashboardViewModel(
             is DashboardIntent.UpdateEditFat -> updateEditMacro { copy(fatInput = sanitizeDecimalInput(intent.input)) }
             is DashboardIntent.UpdateEditSlot -> updateEditSlot(intent.slot)
             DashboardIntent.SaveEditedMeal -> saveEditedMeal()
+            DashboardIntent.SaveEditedMealAsTemplate -> saveEditedMealAsTemplate()
             DashboardIntent.DeleteEditedMeal -> deleteEditedMeal()
             is DashboardIntent.SelectTab -> _state.update {
                 it.copy(
@@ -268,11 +273,13 @@ class DashboardViewModel(
             _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.AI_API_KEY_REQUIRED))
             return
         }
-        val resolvedSlot = intent.slot ?: defaultMealSlotForHour(
-            clock.now().toLocalDateTime(timeZoneProvider()).hour,
+        val nowDateTime = clock.now().toLocalDateTime(timeZoneProvider())
+        val resolvedSlot = intent.slot ?: resolveDefaultMealSlotUseCase(
+            hour = nowDateTime.hour,
+            minute = nowDateTime.minute,
         )
         _effects.trySend(
-            DashboardEffect.OpenLoggerPlaceholder(
+            DashboardEffect.OpenLogger(
                 mode = intent.mode,
                 slot = resolvedSlot,
                 date = _state.value.selectedDate,
@@ -361,46 +368,8 @@ class DashboardViewModel(
         val draft = _state.value.editingMeal ?: return
         if (draft.isSaving || draft.originalMeal.isReadOnly) return
 
-        val grams = parseDecimal(draft.gramsInput)
-        if (grams == null || grams < 0.0) {
-            _state.update { it.copy(editingMeal = draft.copy(validationError = EditMealValidationError.INVALID_GRAMS)) }
-            return
-        }
-
         val now = clock.now().toEpochMilliseconds()
-        val updatedMeal = if (draft.isManualOverrideExpanded) {
-            val calories = parseDecimal(draft.caloriesInput)
-            val protein = parseDecimal(draft.proteinInput)
-            val carbs = parseDecimal(draft.carbsInput)
-            val fat = parseDecimal(draft.fatInput)
-            if (calories == null || calories < 0.0 ||
-                protein == null || protein < 0.0 ||
-                carbs == null || carbs < 0.0 ||
-                fat == null || fat < 0.0
-            ) {
-                _state.update {
-                    it.copy(editingMeal = draft.copy(validationError = EditMealValidationError.INVALID_MACROS))
-                }
-                return
-            }
-            scaleMealGramsUseCase.applyManualOverride(
-                meal = draft.originalMeal,
-                grams = grams,
-                caloriesKcal = calories,
-                proteinG = protein,
-                carbsG = carbs,
-                fatG = fat,
-                targetSlot = draft.selectedSlot,
-                nowEpochMs = now,
-            )
-        } else {
-            scaleMealGramsUseCase.scaleProportionally(
-                meal = draft.originalMeal,
-                newGrams = grams,
-                targetSlot = draft.selectedSlot,
-                nowEpochMs = now,
-            )
-        }
+        val updatedMeal = buildUpdatedMealFromDraft(draft, now) ?: return
 
         _state.update { it.copy(editingMeal = draft.copy(isSaving = true, validationError = null)) }
         viewModelScope.launch {
@@ -416,6 +385,74 @@ class DashboardViewModel(
                     _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.MEAL_SAVE_FAILED))
                 }
             }
+        }
+    }
+
+    private fun saveEditedMealAsTemplate() {
+        val draft = _state.value.editingMeal ?: return
+        if (draft.isSaving || draft.originalMeal.isReadOnly) return
+
+        val now = clock.now().toEpochMilliseconds()
+        val mealPreview = buildUpdatedMealFromDraft(draft, now) ?: return
+
+        _state.update { it.copy(editingMeal = draft.copy(isSaving = true, validationError = null)) }
+        viewModelScope.launch {
+            when (saveMealAsTemplateUseCase(meal = mealPreview, defaultSlot = draft.selectedSlot)) {
+                is OperationResult.Success -> {
+                    _state.update { current ->
+                        current.copy(editingMeal = current.editingMeal?.copy(isSaving = false))
+                    }
+                    _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.TEMPLATE_SAVED))
+                }
+                is OperationResult.Error -> {
+                    _state.update { current ->
+                        current.copy(editingMeal = current.editingMeal?.copy(isSaving = false))
+                    }
+                    _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.TEMPLATE_SAVE_FAILED))
+                }
+            }
+        }
+    }
+
+    private fun buildUpdatedMealFromDraft(draft: EditMealDraft, nowEpochMs: Long): LoggedMeal? {
+        val grams = parseDecimal(draft.gramsInput)
+        if (grams == null || grams < 0.0) {
+            _state.update { it.copy(editingMeal = draft.copy(validationError = EditMealValidationError.INVALID_GRAMS)) }
+            return null
+        }
+
+        return if (draft.isManualOverrideExpanded) {
+            val calories = parseDecimal(draft.caloriesInput)
+            val protein = parseDecimal(draft.proteinInput)
+            val carbs = parseDecimal(draft.carbsInput)
+            val fat = parseDecimal(draft.fatInput)
+            if (calories == null || calories < 0.0 ||
+                protein == null || protein < 0.0 ||
+                carbs == null || carbs < 0.0 ||
+                fat == null || fat < 0.0
+            ) {
+                _state.update {
+                    it.copy(editingMeal = draft.copy(validationError = EditMealValidationError.INVALID_MACROS))
+                }
+                return null
+            }
+            scaleMealGramsUseCase.applyManualOverride(
+                meal = draft.originalMeal,
+                grams = grams,
+                caloriesKcal = calories,
+                proteinG = protein,
+                carbsG = carbs,
+                fatG = fat,
+                targetSlot = draft.selectedSlot,
+                nowEpochMs = nowEpochMs,
+            )
+        } else {
+            scaleMealGramsUseCase.scaleProportionally(
+                meal = draft.originalMeal,
+                newGrams = grams,
+                targetSlot = draft.selectedSlot,
+                nowEpochMs = nowEpochMs,
+            )
         }
     }
 
@@ -477,19 +514,12 @@ class DashboardViewModel(
     }
 
     companion object {
+        private val slotResolver = ResolveDefaultMealSlotUseCase()
+
         /**
-         * Picks a sensible default [MealSlot] from local [hour] (0..23) when opening the logger
-         * from the unified speed-dial FAB:
-         * - 05:00–10:59 -> BREAKFAST
-         * - 11:00–14:59 -> LUNCH
-         * - 15:00–17:59 -> SNACK
-         * - otherwise -> DINNER
+         * Picks a sensible default [MealSlot] from local [hour] (0..23) and [minute] (0..59).
          */
-        fun defaultMealSlotForHour(hour: Int): MealSlot = when (hour) {
-            in 5..10 -> MealSlot.BREAKFAST
-            in 11..14 -> MealSlot.LUNCH
-            in 15..17 -> MealSlot.SNACK
-            else -> MealSlot.DINNER
-        }
+        fun defaultMealSlotForTime(hour: Int, minute: Int = 0): MealSlot =
+            slotResolver(hour = hour, minute = minute)
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -40,6 +41,7 @@ import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriMacroSummaryRow
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriNumberField
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriPrimaryButton
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSecondaryButton
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriTextAction
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.EditMealDraft
@@ -52,6 +54,7 @@ import com.mgdevlab.opennutrilens.resources.edit_meal_error_macros
 import com.mgdevlab.opennutrilens.resources.edit_meal_manual_override_toggle
 import com.mgdevlab.opennutrilens.resources.edit_meal_portion_label
 import com.mgdevlab.opennutrilens.resources.edit_meal_save
+import com.mgdevlab.opennutrilens.resources.edit_meal_save_as_template
 import com.mgdevlab.opennutrilens.resources.edit_meal_scaled_preview
 import com.mgdevlab.opennutrilens.resources.edit_meal_slot_label
 import com.mgdevlab.opennutrilens.resources.edit_meal_title
@@ -80,6 +83,7 @@ fun EditMealSheet(
     onUpdateFat: (String) -> Unit,
     onSelectSlot: (MealSlot) -> Unit,
     onSave: () -> Unit,
+    onSaveAsTemplate: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val spacing = OpenNutriLensTheme.spacing
@@ -276,6 +280,13 @@ fun EditMealSheet(
                     text = stringResource(Res.string.edit_meal_save),
                     onClick = onSave,
                     isLoading = draft.isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                NutriSecondaryButton(
+                    text = stringResource(Res.string.edit_meal_save_as_template),
+                    onClick = onSaveAsTemplate,
+                    enabled = !draft.isSaving && !draft.originalMeal.isReadOnly,
+                    leadingIcon = Icons.Rounded.BookmarkAdd,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 NutriTextAction(

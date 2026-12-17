@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
+import com.mgdevlab.opennutrilens.core.presentation.locale.LocalAppLocale
 import com.mgdevlab.opennutrilens.core.presentation.utils.UiText
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarEvent
@@ -52,25 +53,33 @@ import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.Hyd
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.MealSlotSectionCard
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.SettingsPlaceholderScreen
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.WeekDayStrip
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerEffect
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerIntent
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerMessage
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerViewModel
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.MealLoggerSheetHost
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.resources.Res
-import com.mgdevlab.opennutrilens.resources.dashboard_logger_ai
-import com.mgdevlab.opennutrilens.resources.dashboard_logger_barcode
-import com.mgdevlab.opennutrilens.resources.dashboard_logger_coming_soon
-import com.mgdevlab.opennutrilens.resources.dashboard_logger_manual
-import com.mgdevlab.opennutrilens.resources.dashboard_logger_templates
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_ai_api_key_required
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_delete_failed
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_deleted
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_readonly
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_save_failed
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_updated
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_template_save_failed
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_template_saved
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_added
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_failed
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_removed
 import com.mgdevlab.opennutrilens.resources.dashboard_section_hydration
 import com.mgdevlab.opennutrilens.resources.dashboard_section_meals
 import com.mgdevlab.opennutrilens.resources.dashboard_section_overview
+import com.mgdevlab.opennutrilens.resources.logger_msg_delete_failed
+import com.mgdevlab.opennutrilens.resources.logger_msg_meal_and_template_saved
+import com.mgdevlab.opennutrilens.resources.logger_msg_meal_logged
+import com.mgdevlab.opennutrilens.resources.logger_msg_save_failed
+import com.mgdevlab.opennutrilens.resources.logger_msg_template_deleted
+import com.mgdevlab.opennutrilens.resources.logger_msg_template_logged
 import com.mgdevlab.opennutrilens.resources.nav_settings
 import com.mgdevlab.opennutrilens.resources.nav_today
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -78,7 +87,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -96,37 +104,45 @@ fun DashboardRouteScreen(
     onOpenDiagnostics: () -> Unit,
     onOpenLogger: ((LoggerEntryMode, MealSlot?, LocalDate) -> Unit)? = null,
     viewModel: DashboardViewModel = koinViewModel(),
+    mealLoggerViewModel: MealLoggerViewModel = koinViewModel(),
     snackbarController: SnackbarController = koinInject(),
 ) {
     val state by viewModel.state.collectAsState()
+    val loggerState by mealLoggerViewModel.state.collectAsState()
+    val effectiveLocale = currentLanguageTag ?: LocalAppLocale.current
+
+    LaunchedEffect(effectiveLocale) {
+        mealLoggerViewModel.onIntent(MealLoggerIntent.UpdateLanguageTag(effectiveLocale))
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                is DashboardEffect.OpenLoggerPlaceholder -> {
+                is DashboardEffect.OpenLogger -> {
                     if (onOpenLogger != null) {
                         onOpenLogger(effect.mode, effect.slot, effect.date)
                     } else {
-                        val modeLabel = getString(
-                            when (effect.mode) {
-                                LoggerEntryMode.AI_PHOTO_VOICE -> Res.string.dashboard_logger_ai
-                                LoggerEntryMode.BARCODE -> Res.string.dashboard_logger_barcode
-                                LoggerEntryMode.TEMPLATES -> Res.string.dashboard_logger_templates
-                                LoggerEntryMode.MANUAL -> Res.string.dashboard_logger_manual
-                            },
-                        )
-                        snackbarController.showSnackbar(
-                            SnackbarEvent(
-                                message = UiText.StringRes(
-                                    Res.string.dashboard_logger_coming_soon,
-                                    arrayOf(modeLabel),
-                                ),
-                                kind = SnackbarKind.INFO,
+                        mealLoggerViewModel.onIntent(
+                            MealLoggerIntent.Open(
+                                mode = effect.mode,
+                                slot = effect.slot ?: MealSlot.BREAKFAST,
+                                date = effect.date,
+                                languageTag = effectiveLocale,
                             ),
                         )
                     }
                 }
                 is DashboardEffect.ShowMessage -> {
+                    snackbarController.showSnackbar(effect.toSnackbarEvent())
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(mealLoggerViewModel) {
+        mealLoggerViewModel.effects.collect { effect ->
+            when (effect) {
+                is MealLoggerEffect.ShowMessage -> {
                     snackbarController.showSnackbar(effect.toSnackbarEvent())
                 }
             }
@@ -141,6 +157,11 @@ fun DashboardRouteScreen(
         onToggleTheme = onToggleTheme,
         onSelectLanguage = onSelectLanguage,
         onOpenDiagnostics = onOpenDiagnostics,
+    )
+
+    MealLoggerSheetHost(
+        state = loggerState,
+        onIntent = mealLoggerViewModel::onIntent,
     )
 }
 
@@ -242,6 +263,7 @@ fun DashboardScreen(
             onUpdateFat = { onIntent(DashboardIntent.UpdateEditFat(it)) },
             onSelectSlot = { onIntent(DashboardIntent.UpdateEditSlot(it)) },
             onSave = { onIntent(DashboardIntent.SaveEditedMeal) },
+            onSaveAsTemplate = { onIntent(DashboardIntent.SaveEditedMealAsTemplate) },
             onDelete = { onIntent(DashboardIntent.DeleteEditedMeal) },
         )
     }
@@ -366,6 +388,14 @@ private fun TodayDashboardContent(
                                 isExpanded = state.isSlotExpanded(section.slot),
                                 onToggleExpanded = {
                                     onIntent(DashboardIntent.ToggleSlotExpanded(section.slot))
+                                },
+                                onAddMealClick = {
+                                    onIntent(
+                                        DashboardIntent.OpenLogger(
+                                            mode = LoggerEntryMode.SEARCH,
+                                            slot = section.slot,
+                                        ),
+                                    )
                                 },
                                 onMealClick = { meal ->
                                     onIntent(DashboardIntent.OpenEditMeal(meal))
@@ -526,5 +556,40 @@ private fun DashboardEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when 
     DashboardMessage.AI_API_KEY_REQUIRED -> SnackbarEvent(
         message = UiText.StringRes(Res.string.dashboard_msg_ai_api_key_required),
         kind = SnackbarKind.INFO,
+    )
+    DashboardMessage.TEMPLATE_SAVED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_template_saved),
+        kind = SnackbarKind.SUCCESS,
+    )
+    DashboardMessage.TEMPLATE_SAVE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_template_save_failed),
+        kind = SnackbarKind.ERROR,
+    )
+}
+
+private fun MealLoggerEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when (message) {
+    MealLoggerMessage.MEAL_LOGGED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_meal_logged, arrayOf(mealName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    MealLoggerMessage.MEAL_AND_TEMPLATE_SAVED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_meal_and_template_saved, arrayOf(mealName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    MealLoggerMessage.TEMPLATE_LOGGED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_template_logged, arrayOf(mealName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    MealLoggerMessage.TEMPLATE_DELETED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_template_deleted, arrayOf(mealName.orEmpty())),
+        kind = SnackbarKind.INFO,
+    )
+    MealLoggerMessage.SAVE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_save_failed),
+        kind = SnackbarKind.ERROR,
+    )
+    MealLoggerMessage.DELETE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_delete_failed),
+        kind = SnackbarKind.ERROR,
     )
 }
