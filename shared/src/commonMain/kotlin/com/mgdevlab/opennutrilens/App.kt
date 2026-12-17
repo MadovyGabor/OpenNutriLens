@@ -44,10 +44,10 @@ import com.mgdevlab.opennutrilens.core.platform.HealthConnectBridge
 import com.mgdevlab.opennutrilens.core.platform.SpeechRecognizerBridge
 import com.mgdevlab.opennutrilens.core.platform.getPlatformInfo
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
-import com.mgdevlab.opennutrilens.core.presentation.DashboardPlaceholderRouteScreen
 import com.mgdevlab.opennutrilens.core.presentation.components.AppLoadErrorScreen
 import com.mgdevlab.opennutrilens.core.presentation.components.MainScaffoldWrapper
 import com.mgdevlab.opennutrilens.core.presentation.locale.LocalAppLocale
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardRouteScreen
 import com.mgdevlab.opennutrilens.features.onboarding.presentation.OnboardingRouteScreen
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.back_label
@@ -144,7 +144,7 @@ fun App(
                                 )
                             }
                             entry<AppRoute.Dashboard> {
-                                DashboardPlaceholderRouteScreen(
+                                DashboardRouteScreen(
                                     isDarkTheme = useDarkTheme,
                                     onToggleTheme = {
                                         appViewModel.setThemeMode(

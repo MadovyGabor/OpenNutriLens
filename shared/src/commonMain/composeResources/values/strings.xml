@@ -145,4 +145,80 @@
     <string name="dashboard_daily_targets_title">Today&apos;s Daily Goals</string>
     <string name="dashboard_goals_loading">Loading your nutrition targets…</string>
     <string name="dashboard_toggle_theme">Switch theme</string>
+
+    <string name="nav_today">Today</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="dashboard_today">Today</string>
+    <string name="dashboard_yesterday">Yesterday</string>
+    <string name="dashboard_jump_to_today">Today</string>
+    <string name="dashboard_previous_day">Previous day</string>
+    <string name="dashboard_next_day">Next day</string>
+    <string name="weekday_mon_short">M</string>
+    <string name="weekday_tue_short">T</string>
+    <string name="weekday_wed_short">W</string>
+    <string name="weekday_thu_short">T</string>
+    <string name="weekday_fri_short">F</string>
+    <string name="weekday_sat_short">S</string>
+    <string name="weekday_sun_short">S</string>
+
+    <string name="dashboard_kcal_left">%1$d kcal left</string>
+    <string name="dashboard_kcal_over">+%1$d kcal over</string>
+    <string name="dashboard_kcal_progress">%1$d / %2$d kcal</string>
+    <string name="dashboard_macro_progress">%1$d / %2$d g</string>
+    <string name="dashboard_goal_reached_badge">Goal reached</string>
+
+    <string name="meal_slot_breakfast">Breakfast</string>
+    <string name="meal_slot_lunch">Lunch</string>
+    <string name="meal_slot_dinner">Dinner</string>
+    <string name="meal_slot_snack">Snack</string>
+    <string name="dashboard_slot_empty">No meals logged yet</string>
+    <string name="dashboard_slot_add_cd">Add meal to %1$s</string>
+    <string name="dashboard_slot_toggle_cd">Expand or collapse %1$s</string>
+    <string name="dashboard_meal_grams">%1$d g</string>
+    <string name="dashboard_meal_kcal">%1$d kcal</string>
+    <string name="dashboard_meal_macros_compact">P %1$dg · C %2$dg · F %3$dg</string>
+    <string name="dashboard_meal_readonly_badge">Read-only · %1$s</string>
+    <string name="dashboard_meal_source_health_connect">Health Connect</string>
+
+    <string name="dashboard_hydration_title">Hydration</string>
+    <string name="dashboard_hydration_progress">%1$d / %2$d ml</string>
+    <string name="dashboard_hydration_plus_250">+250 ml</string>
+    <string name="dashboard_hydration_plus_500">+500 ml</string>
+    <string name="dashboard_hydration_minus_250">-250 ml</string>
+    <string name="dashboard_hydration_goal_reached">Hydration goal reached</string>
+
+    <string name="dashboard_fab_open">Log meal</string>
+    <string name="dashboard_fab_close">Close log menu</string>
+    <string name="dashboard_logger_ai">AI Photo &amp; Voice</string>
+    <string name="dashboard_logger_barcode">Barcode</string>
+    <string name="dashboard_logger_templates">Templates</string>
+    <string name="dashboard_logger_manual">Manual</string>
+    <string name="dashboard_logger_coming_soon">%1$s logger opens here in the next milestone.</string>
+
+    <string name="edit_meal_title">Edit Meal</string>
+    <string name="edit_meal_slot_label">Meal slot</string>
+    <string name="edit_meal_portion_label">Portion weight</string>
+    <string name="edit_meal_scaled_preview">Live scaled macros</string>
+    <string name="edit_meal_manual_override_toggle">Manual macro override</string>
+    <string name="edit_meal_save">Save changes</string>
+    <string name="edit_meal_delete">Delete meal</string>
+    <string name="edit_meal_error_grams">Enter a valid gram amount (0 or more).</string>
+    <string name="edit_meal_error_macros">Enter valid non-negative calorie and macro values.</string>
+
+    <string name="dashboard_msg_water_added">Added %1$d ml of water</string>
+    <string name="dashboard_msg_water_removed">Removed %1$d ml of water</string>
+    <string name="dashboard_msg_water_failed">Could not update hydration log.</string>
+    <string name="dashboard_msg_meal_updated">Meal updated</string>
+    <string name="dashboard_msg_meal_deleted">Meal deleted</string>
+    <string name="dashboard_msg_meal_save_failed">Could not save meal changes.</string>
+    <string name="dashboard_msg_meal_delete_failed">Could not delete meal.</string>
+    <string name="dashboard_msg_meal_readonly">External Health Connect meals are read-only.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_dark_mode_label">Dark mode</string>
+    <string name="settings_dark_mode_subtitle">Switch between Warm Cream and Deep Charcoal themes</string>
+    <string name="settings_placeholder_title">More settings coming next</string>
+    <string name="settings_placeholder_subtitle">BYOK Gemini API key management, AI model selector, daily goal editor, and language settings arrive in Milestone 5.</string>
 </resources>

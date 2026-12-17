@@ -1,0 +1,450 @@
+package com.mgdevlab.opennutrilens.features.dashboard.presentation
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
+import com.mgdevlab.opennutrilens.core.presentation.utils.UiText
+import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
+import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarEvent
+import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarKind
+import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.DailyMacroHeroCard
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.DashboardSpeedDialFab
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.EditMealSheet
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.HydrationCard
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.MealSlotSectionCard
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.SettingsPlaceholderScreen
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.WeekDayStrip
+import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
+import com.mgdevlab.opennutrilens.resources.Res
+import com.mgdevlab.opennutrilens.resources.dashboard_logger_ai
+import com.mgdevlab.opennutrilens.resources.dashboard_logger_barcode
+import com.mgdevlab.opennutrilens.resources.dashboard_logger_coming_soon
+import com.mgdevlab.opennutrilens.resources.dashboard_logger_manual
+import com.mgdevlab.opennutrilens.resources.dashboard_logger_templates
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_delete_failed
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_deleted
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_readonly
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_save_failed
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_updated
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_added
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_failed
+import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_removed
+import com.mgdevlab.opennutrilens.resources.nav_settings
+import com.mgdevlab.opennutrilens.resources.nav_today
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+private const val MAX_HISTORY_DAYS = 365
+private const val PAGER_PAGE_COUNT = MAX_HISTORY_DAYS + 1
+
+/**
+ * Koin-wired entry screen for the Dashboard route, bridging [DashboardViewModel] effects to
+ * [SnackbarController] and logger/settings callbacks.
+ */
+@Composable
+fun DashboardRouteScreen(
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    onOpenLogger: ((LoggerEntryMode, MealSlot?, LocalDate) -> Unit)? = null,
+    viewModel: DashboardViewModel = koinViewModel(),
+    snackbarController: SnackbarController = koinInject(),
+) {
+    val state by viewModel.state.collectAsState()
+
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is DashboardEffect.OpenLoggerPlaceholder -> {
+                    if (onOpenLogger != null) {
+                        onOpenLogger(effect.mode, effect.slot, effect.date)
+                    } else {
+                        val modeLabel = getString(
+                            when (effect.mode) {
+                                LoggerEntryMode.AI_PHOTO_VOICE -> Res.string.dashboard_logger_ai
+                                LoggerEntryMode.BARCODE -> Res.string.dashboard_logger_barcode
+                                LoggerEntryMode.TEMPLATES -> Res.string.dashboard_logger_templates
+                                LoggerEntryMode.MANUAL -> Res.string.dashboard_logger_manual
+                            },
+                        )
+                        snackbarController.showSnackbar(
+                            SnackbarEvent(
+                                message = UiText.StringRes(
+                                    Res.string.dashboard_logger_coming_soon,
+                                    arrayOf(modeLabel),
+                                ),
+                                kind = SnackbarKind.INFO,
+                            ),
+                        )
+                    }
+                }
+                is DashboardEffect.ShowMessage -> {
+                    snackbarController.showSnackbar(effect.toSnackbarEvent())
+                }
+            }
+        }
+    }
+
+    DashboardScreen(
+        state = state,
+        isDarkTheme = isDarkTheme,
+        onIntent = viewModel::onIntent,
+        onToggleTheme = onToggleTheme,
+        onOpenDiagnostics = onOpenDiagnostics,
+    )
+}
+
+/**
+ * Stateless Dashboard screen hosting the 2-tab `NavigationBar` (Today / Settings), 7-day strip,
+ * horizontal day `HorizontalPager`, hero calorie ring & macros, collapsible meal sections,
+ * hydration card, rotating speed-dial FAB, and `EditMealSheet`.
+ */
+@Composable
+fun DashboardScreen(
+    state: DashboardState,
+    isDarkTheme: Boolean,
+    onIntent: (DashboardIntent) -> Unit,
+    onToggleTheme: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            DashboardBottomNavigationBar(
+                selectedTab = state.selectedTab,
+                onSelectTab = { onIntent(DashboardIntent.SelectTab(it)) },
+            )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            when (state.selectedTab) {
+                DashboardTab.TODAY -> {
+                    TodayDashboardContent(
+                        state = state,
+                        onIntent = onIntent,
+                    )
+
+                    // Dimmed scrim when speed-dial is open
+                    AnimatedVisibility(
+                        visible = state.isSpeedDialOpen,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f))
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { onIntent(DashboardIntent.DismissSpeedDial) },
+                                ),
+                        )
+                    }
+
+                    // Bottom-right rotating speed-dial FAB
+                    DashboardSpeedDialFab(
+                        isOpen = state.isSpeedDialOpen,
+                        onToggle = { onIntent(DashboardIntent.ToggleSpeedDial) },
+                        onSelectMode = { mode ->
+                            onIntent(DashboardIntent.OpenLogger(mode = mode, slot = null))
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(spacing.lg),
+                    )
+                }
+
+                DashboardTab.SETTINGS -> {
+                    SettingsPlaceholderScreen(
+                        isDarkTheme = isDarkTheme,
+                        onToggleTheme = onToggleTheme,
+                        onOpenDiagnostics = onOpenDiagnostics,
+                    )
+                }
+            }
+        }
+    }
+
+    val editingDraft = state.editingMeal
+    if (editingDraft != null) {
+        EditMealSheet(
+            draft = editingDraft,
+            onDismiss = { onIntent(DashboardIntent.DismissEditMeal) },
+            onUpdateGrams = { onIntent(DashboardIntent.UpdateEditGrams(it)) },
+            onToggleManualOverride = { onIntent(DashboardIntent.ToggleManualMacroOverride) },
+            onUpdateCalories = { onIntent(DashboardIntent.UpdateEditCalories(it)) },
+            onUpdateProtein = { onIntent(DashboardIntent.UpdateEditProtein(it)) },
+            onUpdateCarbs = { onIntent(DashboardIntent.UpdateEditCarbs(it)) },
+            onUpdateFat = { onIntent(DashboardIntent.UpdateEditFat(it)) },
+            onSelectSlot = { onIntent(DashboardIntent.UpdateEditSlot(it)) },
+            onSave = { onIntent(DashboardIntent.SaveEditedMeal) },
+            onDelete = { onIntent(DashboardIntent.DeleteEditedMeal) },
+        )
+    }
+}
+
+@Composable
+private fun TodayDashboardContent(
+    state: DashboardState,
+    onIntent: (DashboardIntent) -> Unit,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+
+    val targetPage = pageIndexForDate(today = state.today, date = state.selectedDate)
+    val pagerState = rememberPagerState(
+        initialPage = targetPage,
+        pageCount = { PAGER_PAGE_COUNT },
+    )
+
+    // Sync state.selectedDate -> pager
+    LaunchedEffect(targetPage) {
+        if (pagerState.currentPage != targetPage) {
+            pagerState.animateScrollToPage(targetPage)
+        }
+    }
+
+    // Sync user horizontal swipe -> ViewModel selectedDate
+    LaunchedEffect(pagerState, state.today) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect { page ->
+                val date = dateForPageIndex(today = state.today, page = page)
+                if (date != state.selectedDate) {
+                    onIntent(DashboardIntent.SelectDate(date))
+                }
+            }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        WeekDayStrip(
+            today = state.today,
+            selectedDate = state.selectedDate,
+            weekDays = state.weekDays,
+            canGoNextDay = state.canGoNextDay,
+            onPreviousDay = { onIntent(DashboardIntent.PreviousDay) },
+            onNextDay = { onIntent(DashboardIntent.NextDay) },
+            onJumpToToday = { onIntent(DashboardIntent.JumpToToday) },
+            onSelectDate = { onIntent(DashboardIntent.SelectDate(it)) },
+        )
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+        ) { page ->
+            val pageDate = dateForPageIndex(today = state.today, page = page)
+            val snapshot = state.snapshot?.takeIf { it.date == pageDate }
+
+            if (snapshot == null) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = spacing.lg,
+                        end = spacing.lg,
+                        top = spacing.sm,
+                        bottom = 96.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
+                ) {
+                    item(key = "hero_${snapshot.date}") {
+                        DailyMacroHeroCard(summary = snapshot.summary)
+                    }
+
+                    items(
+                        items = snapshot.sections,
+                        key = { section -> "slot_${snapshot.date}_${section.slot.name}" },
+                    ) { section ->
+                        MealSlotSectionCard(
+                            section = section,
+                            isExpanded = state.isSlotExpanded(section.slot),
+                            onToggleExpanded = {
+                                onIntent(DashboardIntent.ToggleSlotExpanded(section.slot))
+                            },
+                            onAddMeal = {
+                                onIntent(
+                                    DashboardIntent.OpenLogger(
+                                        mode = LoggerEntryMode.AI_PHOTO_VOICE,
+                                        slot = section.slot,
+                                    ),
+                                )
+                            },
+                            onMealClick = { meal ->
+                                onIntent(DashboardIntent.OpenEditMeal(meal))
+                            },
+                        )
+                    }
+
+                    item(key = "hydration_${snapshot.date}") {
+                        HydrationCard(
+                            hydration = snapshot.summary.hydration,
+                            onAddWater = { amountMl -> onIntent(DashboardIntent.AddWater(amountMl)) },
+                            onSubtractWater = { amountMl ->
+                                onIntent(DashboardIntent.SubtractWater(amountMl))
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardBottomNavigationBar(
+    selectedTab: DashboardTab,
+    onSelectTab: (DashboardTab) -> Unit,
+) {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        val itemColors = NavigationBarItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.primary,
+            selectedTextColor = MaterialTheme.colorScheme.primary,
+            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        NavigationBarItem(
+            selected = selectedTab == DashboardTab.TODAY,
+            onClick = { onSelectTab(DashboardTab.TODAY) },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Today,
+                    contentDescription = null,
+                )
+            },
+            label = {
+                Text(
+                    text = stringResource(Res.string.nav_today),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            },
+            colors = itemColors,
+        )
+
+        // Note: A center "Stats" tab slots cleanly between TODAY and SETTINGS in v1.1.
+        NavigationBarItem(
+            selected = selectedTab == DashboardTab.SETTINGS,
+            onClick = { onSelectTab(DashboardTab.SETTINGS) },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = null,
+                )
+            },
+            label = {
+                Text(
+                    text = stringResource(Res.string.nav_settings),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            },
+            colors = itemColors,
+        )
+    }
+}
+
+private fun pageIndexForDate(today: LocalDate, date: LocalDate): Int {
+    val daysBack = date.daysUntil(today).coerceIn(0, MAX_HISTORY_DAYS)
+    return MAX_HISTORY_DAYS - daysBack
+}
+
+private fun dateForPageIndex(today: LocalDate, page: Int): LocalDate {
+    val daysBack = (MAX_HISTORY_DAYS - page).coerceIn(0, MAX_HISTORY_DAYS)
+    return today.minus(daysBack, DateTimeUnit.DAY)
+}
+
+private fun DashboardEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when (message) {
+    DashboardMessage.WATER_ADDED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_water_added, arrayOf(amountMl ?: 0)),
+        kind = SnackbarKind.SUCCESS,
+    )
+    DashboardMessage.WATER_REMOVED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_water_removed, arrayOf(amountMl ?: 0)),
+        kind = SnackbarKind.INFO,
+    )
+    DashboardMessage.WATER_UPDATE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_water_failed),
+        kind = SnackbarKind.ERROR,
+    )
+    DashboardMessage.MEAL_UPDATED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_meal_updated),
+        kind = SnackbarKind.SUCCESS,
+    )
+    DashboardMessage.MEAL_DELETED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_meal_deleted),
+        kind = SnackbarKind.INFO,
+    )
+    DashboardMessage.MEAL_SAVE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_meal_save_failed),
+        kind = SnackbarKind.ERROR,
+    )
+    DashboardMessage.MEAL_DELETE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_meal_delete_failed),
+        kind = SnackbarKind.ERROR,
+    )
+    DashboardMessage.READ_ONLY_MEAL -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.dashboard_msg_meal_readonly),
+        kind = SnackbarKind.INFO,
+    )
+}
