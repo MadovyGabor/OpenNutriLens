@@ -18,9 +18,23 @@ This document defines the strict, non-negotiable engineering, architectural, and
 
 ---
 
-## 2. Proportional Planning & Testing (Smart Velocity)
+## 2. Proportional Planning, 3-Role Workflow & Testing (Smart Velocity)
 
-* **Major Features & Bugfixes:** Must start with a step-by-step plan in `.ai/plans/<feature-name>.md` (and wait for user approval before coding), followed by running `./gradlew testDebugUnitTest :shared:testAndroidHostTest assembleDebug` before finishing.
+* **Default 3-Role Multi-Agent Workflow (for Major Features, unless user explicitly says otherwise):**
+  All cross-agent communication happens **exclusively via files** (`.ai/handoff/`, `.ai/plans/`, and `.ai/outputs/`), without duplicating context that already lives in the repo or plan.
+  1. **Role 1 — Coordinator & Brainstormer (Main Session):** Holds full project context, brainstorms UX/architecture with the user (`/grill-me`), never jumps straight into coding or detailed implementation plans while brainstorming, and orchestrates handoffs and reviews.
+  2. **Role 2 — Planner Agent (`handoff-<ID>.md` → `.ai/plans/<feature-name>.md` + `report-<ID>.md`):** Receives brainstormed requirements from Role 1, inspects the codebase, writes a detailed file-by-file implementation plan into `.ai/plans/<feature-name>.md`, and writes a plan review + any open questions/edge cases into `.ai/handoff/report-<ID>.md` (does **not** write production code or run builds).
+  3. **Role 3 — Implementer Agent (works directly from `.ai/plans/<feature-name>.md`):** Once `.ai/plans/<feature-name>.md` is approved, Role 3 does **not** need a duplicate `handoff-<ID>.md`—launch it directly against `.ai/plans/<feature-name>.md`. It implements the feature + unit tests, runs `./gradlew testDebugUnitTest :shared:testAndroidHostTest assembleDebug`, updates `ROADMAP.md` and `.ai/outputs/<feature-name>-verify.md`, and writes a concise completion/self-review report to `.ai/handoff/report-<feature-name>-impl.md`.
+* **File-Based Clarification & Fix Loop (Delta-Only):**
+  * Only create a follow-up `.ai/handoff/handoff-<NEW_ID>.md` when Role 2 or Role 3 needs **answers, review-driven changes, or bugfixes**—include only the delta/answers and reference the existing `report` and `.ai/plans/<feature-name>.md` (never repeat context the agent already has).
+  * **Short Launch Prompts:**
+    * **Planner (or any Clarification/Fix handoff):** `Execute task from .ai/handoff/handoff-<ID>.md`
+    * **Implementer (directly from approved plan):** `Implement the approved plan from .ai/plans/<feature-name>.md`
+    * **Return to Role 1 after Planner/Fix:** `Task <ID> completed. Read .ai/handoff/report-<ID>.md`
+    * **Return to Role 1 after Implementation:** `Implementation completed. Read .ai/outputs/<feature-name>-verify.md and .ai/handoff/report-<feature-name>-impl.md`
+  * When the user sends a completion prompt (or says an agent finished), Role 1 immediately reads the referenced report/verify file to review and decide whether anything else needs fixing.
+* **Brainstorming Before Planning:** While discussing or brainstorming a feature with the user, **do NOT** create `.ai/plans/<feature-name>.md`, switch/create branches, or start coding—only discuss, propose options, and brainstorm until the user explicitly tells you to hand off or plan.
+* **Major Features & Bugfixes:** Must follow the `.ai/plans/<feature-name>.md` plan (reviewed/approved before coding) and run `./gradlew testDebugUnitTest :shared:testAndroidHostTest assembleDebug` before finishing.
   * *Note on Gradle test tasks:* Under AGP 9.x `androidMultiplatformLibrary`, `:androidApp` exposes `testDebugUnitTest` and `assembleDebug`, while `:shared` exposes `:shared:testAndroidHostTest`. Run both test tasks together with `assembleDebug`.
 * **Minor UI / Cosmetic Tweaks (e.g., changing button colors, padding, labels):** Do NOT require a full `.ai/plans/` document or full unit test suite run—implement directly, ensure the project compiles, and visually verify/describe the UI change so the user can check it on the emulator.
 * **Immediate Bugfixes:** If a bug is discovered during testing, fix it immediately on the active branch (or a `fix/<name>` branch) and verify the fix.

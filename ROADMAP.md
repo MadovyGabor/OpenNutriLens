@@ -69,6 +69,11 @@
   - [ ] Manual meal/ingredient entry (name, grams, kcal, P/C/F)
   - [ ] Save logged meal as a favorite template + **1-tap Templates** tab (100% offline, 0 API calls)
 
+- [ ] **4b. Statistics & History** (Branch: `feat/statistics`)
+  - [ ] 3rd Bottom `NavigationBar` tab (*Stats* / *Statisztika*) between *Today* and *Settings*
+  - [ ] Weekly & monthly calorie, macro, and hydration trend charts (`tnum`) with date-range & calendar picker (`onboardingDate..today`)
+  - [ ] Day drill-down view showing full meal breakdown, ingredient rows, and daily goal adherence
+
 - [ ] **5. Settings** (Branch: `feat/settings`)
   - [ ] Encrypted BYOK Gemini API key management (`SecureKeyStore`) + **"Test Key"** button
   - [ ] 2-way model toggle (*Fast* vs. *Complex* with model IDs managed in code)
