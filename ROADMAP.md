@@ -57,17 +57,22 @@
   - [x] 9-step single-decision-per-screen onboarding wizard (`onboarding_completed` flag): branded Welcome (`app_logo`), primary goal (`-20%` / `TDEE` / `+12%`), biological sex cards, 3-in-1 tactile snap-scrolling ruler/direct-type/stepper pickers (`TactileRulerPicker` for age, height, weight), activity level (`1.2×`..`1.9×`), animated plan summary (`AnimatedPlanSummaryCard` with Terracotta calorie ring, macro share bars & hydration pill), and optional BYOK Gemini API key setup with Google AI Studio launcher & expandable guide ("Skip for now")
   - [x] Navigation routing from `Onboarding` to `Dashboard`
 
-- [ ] **3. Dashboard — Daily Overview** (Branch: `feat/dashboard`)
-  - [ ] Replace `SetupHome` with production Dashboard (`domain/`, `data/`, `presentation/` MVI)
-  - [ ] `< Ma >` date switcher for reviewing past days and logging retroactively
-  - [ ] 4 macro progress bars (`KCAL` / `P` / `C` / `F`) with tabular figures (`tnum`)
-  - [ ] 4 fixed meal sections (*Breakfast / Lunch / Dinner / Snack*) with per-section subtotals, per-section `+` buttons, meal cards (source icon, name, grams, kcal), proportional gram editing (with manual macro override), and delete
-  - [ ] Floating `+` FAB (opens logger on AI tab) and Settings top bar action
+- [x] **3. Dashboard — Daily Overview** (Branch: `feat/dashboard`)
+  - [x] Replace `SetupHome` with production Dashboard (`domain/`, `data/`, `presentation/` MVI)
+  - [x] `< Ma >` date switcher for reviewing past days and logging retroactively
+  - [x] 4 macro progress bars (`KCAL` / `P` / `C` / `F`) with tabular figures (`tnum`)
+  - [x] 4 fixed meal sections (*Breakfast / Lunch / Dinner / Snack*) with per-section subtotals, per-section `+` buttons, meal cards (source icon, name, grams, kcal), proportional gram editing (with manual macro override), and delete
+  - [x] Floating `+` FAB (opens logger on AI tab) and Settings top bar action
 
 - [ ] **4. Manual Meal Log & 1-Tap Templates** (Branch: `feat/manual-meal-log`)
   - [ ] Tabbed logging `BottomSheet` shell (`AI Photo & Voice | Barcode | Templates | Manual`), defaulting to AI tab and pre-selecting the chosen meal slot
   - [ ] Manual meal/ingredient entry (name, grams, kcal, P/C/F)
   - [ ] Save logged meal as a favorite template + **1-tap Templates** tab (100% offline, 0 API calls)
+
+- [ ] **4b. Statistics & History** (Branch: `feat/statistics`)
+  - [ ] 3rd Bottom `NavigationBar` tab (*Stats* / *Statisztika*) between *Today* and *Settings*
+  - [ ] Weekly & monthly calorie, macro, and hydration trend charts (`tnum`) with date-range & calendar picker (`onboardingDate..today`)
+  - [ ] Day drill-down view showing full meal breakdown, ingredient rows, and daily goal adherence
 
 - [ ] **5. Settings** (Branch: `feat/settings`)
   - [ ] Encrypted BYOK Gemini API key management (`SecureKeyStore`) + **"Test Key"** button

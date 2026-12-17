@@ -145,4 +145,91 @@
     <string name="dashboard_daily_targets_title">Mai napi célok</string>
     <string name="dashboard_goals_loading">Napi célok betöltése…</string>
     <string name="dashboard_toggle_theme">Téma váltása</string>
+
+    <string name="nav_today">Ma</string>
+    <string name="nav_settings">Beállítások</string>
+
+    <string name="dashboard_today">Ma</string>
+    <string name="dashboard_yesterday">Tegnap</string>
+    <string name="dashboard_jump_to_today">Ugrás a mai napra</string>
+    <string name="dashboard_previous_day">Előző nap</string>
+    <string name="dashboard_next_day">Következő nap</string>
+    <string name="weekday_mon_short">H</string>
+    <string name="weekday_tue_short">K</string>
+    <string name="weekday_wed_short">Sze</string>
+    <string name="weekday_thu_short">Cs</string>
+    <string name="weekday_fri_short">P</string>
+    <string name="weekday_sat_short">Szo</string>
+    <string name="weekday_sun_short">V</string>
+
+    <string name="dashboard_kcal_left">%1$d kcal maradt</string>
+    <string name="dashboard_kcal_over">+%1$d kcal felette</string>
+    <string name="dashboard_kcal_progress">%1$d / %2$d kcal</string>
+    <string name="dashboard_macro_progress">%1$d / %2$d g</string>
+    <string name="dashboard_goal_reached_badge">Cél elérve</string>
+
+    <string name="meal_slot_breakfast">Reggeli</string>
+    <string name="meal_slot_lunch">Ebéd</string>
+    <string name="meal_slot_dinner">Vacsora</string>
+    <string name="meal_slot_snack">Uzsonna</string>
+    <string name="dashboard_slot_empty">Még nincs rögzített étkezés</string>
+    <string name="dashboard_slot_add_cd">Étkezés hozzáadása ide: %1$s</string>
+    <string name="dashboard_slot_toggle_cd">%1$s kinyitása vagy összecsukása</string>
+    <string name="dashboard_meal_grams">%1$d g</string>
+    <string name="dashboard_meal_kcal">%1$d kcal</string>
+    <string name="dashboard_meal_macros_compact">F %1$dg · Sz %2$dg · Zs %3$dg</string>
+    <string name="dashboard_meal_readonly_badge">Csak olvasható · %1$s</string>
+    <string name="dashboard_meal_source_health_connect">Health Connect</string>
+
+    <string name="dashboard_hydration_title">Hidratálás</string>
+    <string name="dashboard_hydration_progress">%1$d / %2$d ml</string>
+    <string name="dashboard_hydration_plus_250">+250 ml</string>
+    <string name="dashboard_hydration_plus_500">+500 ml</string>
+    <string name="dashboard_hydration_minus_250">-250 ml</string>
+    <string name="dashboard_hydration_goal_reached">Vízcél elérve</string>
+
+    <string name="dashboard_fab_open">Étkezés naplózása</string>
+    <string name="dashboard_fab_close">Naplózási menü bezárása</string>
+    <string name="dashboard_logger_ai">AI Fotó &amp; Hang</string>
+    <string name="dashboard_logger_barcode">Vonalkód</string>
+    <string name="dashboard_logger_templates">Sablonok</string>
+    <string name="dashboard_logger_manual">Manuális</string>
+    <string name="dashboard_logger_coming_soon">A(z) %1$s naplózó a következő mérföldkőben nyílik meg itt.</string>
+
+    <string name="edit_meal_title">Étkezés szerkesztése</string>
+    <string name="edit_meal_slot_label">Étkezési kategória</string>
+    <string name="edit_meal_portion_label">Adag tömege</string>
+    <string name="edit_meal_scaled_preview">Arányosan számított makrók</string>
+    <string name="edit_meal_manual_override_toggle">Kézi makró felülírás</string>
+    <string name="edit_meal_save">Módosítások mentése</string>
+    <string name="edit_meal_delete">Étkezés törlése</string>
+    <string name="edit_meal_error_grams">Adj meg érvényes gramm értéket (0 vagy nagyobb).</string>
+    <string name="edit_meal_error_macros">Adj meg érvényes, nem negatív kalória- és makróértékeket.</string>
+
+    <string name="dashboard_msg_water_added">+%1$d ml víz hozzáadva</string>
+    <string name="dashboard_msg_water_removed">-%1$d ml víz levonva</string>
+    <string name="dashboard_msg_water_failed">Nem sikerült frissíteni a víznaplót.</string>
+    <string name="dashboard_msg_meal_updated">Étkezés frissítve</string>
+    <string name="dashboard_msg_meal_deleted">Étkezés törölve</string>
+    <string name="dashboard_msg_meal_save_failed">Nem sikerült elmenteni az étkezést.</string>
+    <string name="dashboard_msg_meal_delete_failed">Nem sikerült törölni az étkezést.</string>
+    <string name="dashboard_msg_meal_readonly">A külső Health Connect étkezések csak olvashatók.</string>
+
+    <string name="settings_title">Beállítások</string>
+    <string name="settings_appearance_title">Megjelenés</string>
+    <string name="settings_dark_mode_label">Sötét mód</string>
+    <string name="settings_dark_mode_subtitle">Váltás a meleg krém és mély szén téma között</string>
+    <string name="settings_placeholder_title">További beállítások hamarosan</string>
+    <string name="settings_placeholder_subtitle">A BYOK Gemini API-kulcs kezelése, az AI modellválasztó, a napi célok szerkesztője és a nyelvválasztás az 5. mérföldkőben érkezik.</string>
+
+    <string name="dashboard_pick_date_cd">Dátum kiválasztása</string>
+    <string name="date_picker_confirm">Kiválasztás</string>
+    <string name="date_picker_cancel">Mégse</string>
+    <string name="dashboard_section_overview">Napi áttekintés</string>
+    <string name="dashboard_section_meals">Étkezések</string>
+    <string name="dashboard_section_hydration">Hidratáció</string>
+    <string name="dashboard_hydration_history_toggle">Előzmény (%1$d)</string>
+    <string name="dashboard_hydration_history_entry">%1$s · +%2$d ml</string>
+    <string name="dashboard_logger_api_key_required_hint">API kulcs szükséges</string>
+    <string name="dashboard_msg_ai_api_key_required">Add meg a Gemini API-kulcsodat a Beállításokban az AI Fotó &amp; Hang naplózáshoz.</string>
 </resources>

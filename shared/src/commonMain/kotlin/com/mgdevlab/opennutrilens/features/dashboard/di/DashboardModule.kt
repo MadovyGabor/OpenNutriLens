@@ -1,0 +1,29 @@
+package com.mgdevlab.opennutrilens.features.dashboard.di
+
+import com.mgdevlab.opennutrilens.features.dashboard.domain.AdjustWaterIntakeUseCase
+import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
+import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveWeekStripUseCase
+import com.mgdevlab.opennutrilens.features.dashboard.domain.ScaleMealGramsUseCase
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardViewModel
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.module
+
+val dashboardModule: Module = module {
+    factoryOf(::ObserveDashboardUseCase)
+    factoryOf(::ObserveWeekStripUseCase)
+    factoryOf(::ScaleMealGramsUseCase)
+    factory { AdjustWaterIntakeUseCase(waterRepository = get()) }
+    viewModel {
+        DashboardViewModel(
+            observeDashboardUseCase = get(),
+            observeWeekStripUseCase = get(),
+            scaleMealGramsUseCase = get(),
+            adjustWaterIntakeUseCase = get(),
+            mealRepository = get(),
+            profileRepository = get(),
+            secureKeyStore = get(),
+        )
+    }
+}

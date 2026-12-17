@@ -145,4 +145,91 @@
     <string name="dashboard_daily_targets_title">Dnešné denné ciele</string>
     <string name="dashboard_goals_loading">Načítavajú sa vaše ciele…</string>
     <string name="dashboard_toggle_theme">Prepnúť tému</string>
+
+    <string name="nav_today">Dnes</string>
+    <string name="nav_settings">Nastavenia</string>
+
+    <string name="dashboard_today">Dnes</string>
+    <string name="dashboard_yesterday">Včera</string>
+    <string name="dashboard_jump_to_today">Prejsť na dnešok</string>
+    <string name="dashboard_previous_day">Predchádzajúci deň</string>
+    <string name="dashboard_next_day">Nasledujúci deň</string>
+    <string name="weekday_mon_short">Po</string>
+    <string name="weekday_tue_short">Ut</string>
+    <string name="weekday_wed_short">St</string>
+    <string name="weekday_thu_short">Št</string>
+    <string name="weekday_fri_short">Pi</string>
+    <string name="weekday_sat_short">So</string>
+    <string name="weekday_sun_short">Ne</string>
+
+    <string name="dashboard_kcal_left">Zostáva %1$d kcal</string>
+    <string name="dashboard_kcal_over">+%1$d kcal navyše</string>
+    <string name="dashboard_kcal_progress">%1$d / %2$d kcal</string>
+    <string name="dashboard_macro_progress">%1$d / %2$d g</string>
+    <string name="dashboard_goal_reached_badge">Cieľ splnený</string>
+
+    <string name="meal_slot_breakfast">Raňajky</string>
+    <string name="meal_slot_lunch">Obed</string>
+    <string name="meal_slot_dinner">Večera</string>
+    <string name="meal_slot_snack">Olovrant</string>
+    <string name="dashboard_slot_empty">Zatiaľ bez zapísaných jedál</string>
+    <string name="dashboard_slot_add_cd">Pridať jedlo do %1$s</string>
+    <string name="dashboard_slot_toggle_cd">Rozbaliť alebo zbaliť %1$s</string>
+    <string name="dashboard_meal_grams">%1$d g</string>
+    <string name="dashboard_meal_kcal">%1$d kcal</string>
+    <string name="dashboard_meal_macros_compact">B %1$dg · S %2$dg · T %3$dg</string>
+    <string name="dashboard_meal_readonly_badge">Len na čítanie · %1$s</string>
+    <string name="dashboard_meal_source_health_connect">Health Connect</string>
+
+    <string name="dashboard_hydration_title">Hydratácia</string>
+    <string name="dashboard_hydration_progress">%1$d / %2$d ml</string>
+    <string name="dashboard_hydration_plus_250">+250 ml</string>
+    <string name="dashboard_hydration_plus_500">+500 ml</string>
+    <string name="dashboard_hydration_minus_250">-250 ml</string>
+    <string name="dashboard_hydration_goal_reached">Pitný cieľ splnený</string>
+
+    <string name="dashboard_fab_open">Zapísať jedlo</string>
+    <string name="dashboard_fab_close">Zavrieť menu zápisu</string>
+    <string name="dashboard_logger_ai">AI Foto &amp; Hlas</string>
+    <string name="dashboard_logger_barcode">Čiarový kód</string>
+    <string name="dashboard_logger_templates">Šablóny</string>
+    <string name="dashboard_logger_manual">Manuálne</string>
+    <string name="dashboard_logger_coming_soon">Zapisovanie %1$s sa tu otvorí v ďalšom míľniku.</string>
+
+    <string name="edit_meal_title">Upraviť jedlo</string>
+    <string name="edit_meal_slot_label">Kategória jedla</string>
+    <string name="edit_meal_portion_label">Hmotnosť porcie</string>
+    <string name="edit_meal_scaled_preview">Prepočítané makrá</string>
+    <string name="edit_meal_manual_override_toggle">Manuálna úprava makier</string>
+    <string name="edit_meal_save">Uložiť zmeny</string>
+    <string name="edit_meal_delete">Odstrániť jedlo</string>
+    <string name="edit_meal_error_grams">Zadajte platnú hmotnosť v gramoch (0 alebo viac).</string>
+    <string name="edit_meal_error_macros">Zadajte platné nezáporné hodnoty kalórií a makier.</string>
+
+    <string name="dashboard_msg_water_added">Pridaných %1$d ml vody</string>
+    <string name="dashboard_msg_water_removed">Odobraných %1$d ml vody</string>
+    <string name="dashboard_msg_water_failed">Nepodarilo sa aktualizovať záznam vody.</string>
+    <string name="dashboard_msg_meal_updated">Jedlo aktualizované</string>
+    <string name="dashboard_msg_meal_deleted">Jedlo odstránené</string>
+    <string name="dashboard_msg_meal_save_failed">Nepodarilo sa uložiť zmeny jedla.</string>
+    <string name="dashboard_msg_meal_delete_failed">Nepodarilo sa odstrániť jedlo.</string>
+    <string name="dashboard_msg_meal_readonly">Externé záznamy z Health Connect sú len na čítanie.</string>
+
+    <string name="settings_title">Nastavenia</string>
+    <string name="settings_appearance_title">Vzhľad</string>
+    <string name="settings_dark_mode_label">Tmavý režim</string>
+    <string name="settings_dark_mode_subtitle">Prepínanie medzi svetlou a tmavou témou</string>
+    <string name="settings_placeholder_title">Ďalšie nastavenia čoskoro</string>
+    <string name="settings_placeholder_subtitle">Správa BYOK Gemini API kľúča, výber AI modelu, editor denných cieľov a jazyk aplikácie prídu v 5. míľniku.</string>
+
+    <string name="dashboard_pick_date_cd">Vybrať dátum</string>
+    <string name="date_picker_confirm">Vybrať</string>
+    <string name="date_picker_cancel">Zrušiť</string>
+    <string name="dashboard_section_overview">Denný prehľad</string>
+    <string name="dashboard_section_meals">Jedlá</string>
+    <string name="dashboard_section_hydration">Hydratácia</string>
+    <string name="dashboard_hydration_history_toggle">História (%1$d)</string>
+    <string name="dashboard_hydration_history_entry">%1$s · +%2$d ml</string>
+    <string name="dashboard_logger_api_key_required_hint">Vyžaduje sa API kľúč</string>
+    <string name="dashboard_msg_ai_api_key_required">Pridajte svoj Gemini API kľúč v Nastaveniach pre AI Foto &amp; Hlas zapisovanie.</string>
 </resources>

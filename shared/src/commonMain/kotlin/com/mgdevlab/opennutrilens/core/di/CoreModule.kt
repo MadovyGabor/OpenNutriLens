@@ -7,6 +7,7 @@ import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesReposito
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
 import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
+import com.mgdevlab.opennutrilens.features.dashboard.di.dashboardModule
 import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
 import com.mgdevlab.opennutrilens.features.meals.di.mealsModule
 import com.mgdevlab.opennutrilens.features.onboarding.di.onboardingModule
@@ -61,4 +62,5 @@ fun appModules(): List<Module> = listOf(
     barcodeModule,
     hydrationModule,
     onboardingModule,
+    dashboardModule,
 )

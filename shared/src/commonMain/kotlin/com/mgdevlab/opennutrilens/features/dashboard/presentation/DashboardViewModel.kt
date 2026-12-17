@@ -1,0 +1,495 @@
+package com.mgdevlab.opennutrilens.features.dashboard.presentation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
+import com.mgdevlab.opennutrilens.features.dashboard.domain.AdjustWaterIntakeUseCase
+import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
+import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
+import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveWeekStripUseCase
+import com.mgdevlab.opennutrilens.features.dashboard.domain.ScaleMealGramsUseCase
+import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
+import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
+import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
+import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
+import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
+
+/**
+ * Unidirectional MVI ViewModel powering the Daily Overview Dashboard.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class DashboardViewModel(
+    private val observeDashboardUseCase: ObserveDashboardUseCase,
+    private val observeWeekStripUseCase: ObserveWeekStripUseCase,
+    private val scaleMealGramsUseCase: ScaleMealGramsUseCase,
+    private val adjustWaterIntakeUseCase: AdjustWaterIntakeUseCase,
+    private val mealRepository: MealRepository,
+    private val profileRepository: ProfileRepository,
+    private val secureKeyStore: SecureKeyStore,
+    private val clock: Clock = Clock.System,
+    private val timeZoneProvider: () -> TimeZone = { TimeZone.currentSystemDefault() },
+) : ViewModel() {
+
+    private val initialToday: LocalDate = clock.todayIn(timeZoneProvider())
+    private val selectedDateFlow = MutableStateFlow(initialToday)
+    private val minDateFlow = MutableStateFlow(initialToday)
+
+    private val _state = MutableStateFlow(
+        DashboardState(
+            today = initialToday,
+            minDate = initialToday,
+            selectedDate = initialToday,
+            hasGeminiApiKey = hasStoredGeminiKey(),
+        ),
+    )
+    val state: StateFlow<DashboardState> = _state.asStateFlow()
+
+    private val _effects = Channel<DashboardEffect>(Channel.BUFFERED)
+    val effects: Flow<DashboardEffect> = _effects.receiveAsFlow()
+
+    init {
+        loadMinDate()
+        observeSelectedDateSnapshot()
+        observeSelectedWeekStrip()
+    }
+
+    fun onIntent(intent: DashboardIntent) {
+        when (intent) {
+            is DashboardIntent.SelectDate -> selectDate(intent.date)
+            DashboardIntent.PreviousDay -> selectDate(_state.value.selectedDate.minus(1, DateTimeUnit.DAY))
+            DashboardIntent.NextDay -> selectDate(_state.value.selectedDate.plus(1, DateTimeUnit.DAY))
+            DashboardIntent.JumpToToday -> selectDate(_state.value.today)
+            DashboardIntent.PreviousWeek -> selectDate(_state.value.selectedDate.minus(7, DateTimeUnit.DAY))
+            DashboardIntent.NextWeek -> selectDate(_state.value.selectedDate.plus(7, DateTimeUnit.DAY))
+            is DashboardIntent.ToggleSlotExpanded -> toggleSlotExpanded(intent.slot)
+            is DashboardIntent.AddWater -> addWater(intent.amountMl)
+            is DashboardIntent.SubtractWater -> subtractWater(intent.amountMl)
+            DashboardIntent.ToggleSpeedDial -> _state.update {
+                it.copy(
+                    isSpeedDialOpen = !it.isSpeedDialOpen,
+                    hasGeminiApiKey = hasStoredGeminiKey(),
+                )
+            }
+            DashboardIntent.DismissSpeedDial -> _state.update { it.copy(isSpeedDialOpen = false) }
+            is DashboardIntent.OpenLogger -> openLogger(intent)
+            is DashboardIntent.OpenEditMeal -> openEditMeal(intent.meal)
+            DashboardIntent.DismissEditMeal -> _state.update { it.copy(editingMeal = null) }
+            is DashboardIntent.UpdateEditGrams -> updateEditGrams(intent.input)
+            DashboardIntent.ToggleManualMacroOverride -> toggleManualMacroOverride()
+            is DashboardIntent.UpdateEditCalories -> updateEditMacro { copy(caloriesInput = sanitizeDecimalInput(intent.input)) }
+            is DashboardIntent.UpdateEditProtein -> updateEditMacro { copy(proteinInput = sanitizeDecimalInput(intent.input)) }
+            is DashboardIntent.UpdateEditCarbs -> updateEditMacro { copy(carbsInput = sanitizeDecimalInput(intent.input)) }
+            is DashboardIntent.UpdateEditFat -> updateEditMacro { copy(fatInput = sanitizeDecimalInput(intent.input)) }
+            is DashboardIntent.UpdateEditSlot -> updateEditSlot(intent.slot)
+            DashboardIntent.SaveEditedMeal -> saveEditedMeal()
+            DashboardIntent.DeleteEditedMeal -> deleteEditedMeal()
+            is DashboardIntent.SelectTab -> _state.update {
+                it.copy(
+                    selectedTab = intent.tab,
+                    isSpeedDialOpen = false,
+                    hasGeminiApiKey = hasStoredGeminiKey(),
+                )
+            }
+        }
+    }
+
+    private fun loadMinDate() {
+        viewModelScope.launch {
+            val today = _state.value.today
+            val earliestGoalDate = when (val result = profileRepository.getAllDailyGoals()) {
+                is OperationResult.Success -> result.data.minOfOrNull { it.effectiveFromDate }
+                is OperationResult.Error -> null
+            }
+            val resolvedMinDate = earliestGoalDate
+                ?: profileRepository.observeProfile()
+                    .firstOrNull()
+                    ?.let { profile ->
+                        Instant.fromEpochMilliseconds(profile.updatedAtEpochMs)
+                            .toLocalDateTime(timeZoneProvider())
+                            .date
+                    }
+                ?: today
+
+            val clampedMinDate = if (resolvedMinDate > today) today else resolvedMinDate
+            minDateFlow.value = clampedMinDate
+            _state.update { current ->
+                val adjustedSelected = current.selectedDate.coerceIn(clampedMinDate, current.today)
+                if (adjustedSelected != current.selectedDate) {
+                    selectedDateFlow.value = adjustedSelected
+                }
+                current.copy(
+                    minDate = clampedMinDate,
+                    selectedDate = adjustedSelected,
+                )
+            }
+        }
+    }
+
+    private fun observeSelectedDateSnapshot() {
+        viewModelScope.launch {
+            selectedDateFlow
+                .flatMapLatest { date -> observeDashboardUseCase(date) }
+                .catch {
+                    _state.update { it.copy(isLoading = false) }
+                }
+                .collect { snapshot ->
+                    _state.update { current ->
+                        current.copy(
+                            snapshot = snapshot,
+                            isLoading = false,
+                        )
+                    }
+                }
+        }
+    }
+
+    private fun observeSelectedWeekStrip() {
+        viewModelScope.launch {
+            combine(selectedDateFlow, minDateFlow) { date, minDate -> date to minDate }
+                .flatMapLatest { (date, minDate) ->
+                    observeWeekStripUseCase(
+                        anchorDate = date,
+                        today = _state.value.today,
+                        minDate = minDate,
+                    )
+                }
+                .catch { /* keep previous badges on transient error */ }
+                .collect { badges ->
+                    _state.update { current ->
+                        current.copy(weekDays = badges)
+                    }
+                }
+        }
+    }
+
+    private fun selectDate(candidate: LocalDate) {
+        val current = _state.value
+        val clamped = candidate.coerceIn(current.minDate, current.today)
+        if (clamped == current.selectedDate) return
+        _state.update {
+            it.copy(
+                selectedDate = clamped,
+                expandedSlotOverrides = emptyMap(),
+                isSpeedDialOpen = false,
+                editingMeal = null,
+            )
+        }
+        selectedDateFlow.value = clamped
+    }
+
+    private fun toggleSlotExpanded(slot: MealSlot) {
+        _state.update { current ->
+            val nextExpanded = !current.isSlotExpanded(slot)
+            current.copy(
+                expandedSlotOverrides = current.expandedSlotOverrides + (slot to nextExpanded),
+            )
+        }
+    }
+
+    private fun addWater(amountMl: Int) {
+        val targetDate = _state.value.selectedDate
+        viewModelScope.launch {
+            when (adjustWaterIntakeUseCase.addWater(targetDate, amountMl)) {
+                is OperationResult.Success -> {
+                    _effects.trySend(
+                        DashboardEffect.ShowMessage(
+                            message = DashboardMessage.WATER_ADDED,
+                            amountMl = amountMl,
+                        ),
+                    )
+                }
+                is OperationResult.Error -> {
+                    _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.WATER_UPDATE_FAILED))
+                }
+            }
+        }
+    }
+
+    private fun subtractWater(amountMl: Int) {
+        val currentState = _state.value
+        val currentLogs = currentState.snapshot?.waterLogs.orEmpty()
+        viewModelScope.launch {
+            when (
+                val result = adjustWaterIntakeUseCase.subtractWater(
+                    date = currentState.selectedDate,
+                    amountMl = amountMl,
+                    currentLogs = currentLogs,
+                )
+            ) {
+                is OperationResult.Success -> {
+                    if (result.data > 0) {
+                        _effects.trySend(
+                            DashboardEffect.ShowMessage(
+                                message = DashboardMessage.WATER_REMOVED,
+                                amountMl = result.data,
+                            ),
+                        )
+                    }
+                }
+                is OperationResult.Error -> {
+                    _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.WATER_UPDATE_FAILED))
+                }
+            }
+        }
+    }
+
+    private fun openLogger(intent: DashboardIntent.OpenLogger) {
+        val hasKey = hasStoredGeminiKey()
+        _state.update {
+            it.copy(
+                isSpeedDialOpen = false,
+                hasGeminiApiKey = hasKey,
+            )
+        }
+        if (intent.mode == LoggerEntryMode.AI_PHOTO_VOICE && !hasKey) {
+            _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.AI_API_KEY_REQUIRED))
+            return
+        }
+        val resolvedSlot = intent.slot ?: defaultMealSlotForHour(
+            clock.now().toLocalDateTime(timeZoneProvider()).hour,
+        )
+        _effects.trySend(
+            DashboardEffect.OpenLoggerPlaceholder(
+                mode = intent.mode,
+                slot = resolvedSlot,
+                date = _state.value.selectedDate,
+            ),
+        )
+    }
+
+    private fun openEditMeal(meal: LoggedMeal) {
+        if (meal.isReadOnly) {
+            _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.READ_ONLY_MEAL))
+            return
+        }
+        _state.update {
+            it.copy(
+                isSpeedDialOpen = false,
+                editingMeal = EditMealDraft(
+                    originalMeal = meal,
+                    selectedSlot = meal.mealSlot,
+                    gramsInput = formatNumberInput(meal.totalGrams),
+                    isManualOverrideExpanded = false,
+                    caloriesInput = formatNumberInput(meal.totalCaloriesKcal),
+                    proteinInput = formatNumberInput(meal.totalProteinG),
+                    carbsInput = formatNumberInput(meal.totalCarbsG),
+                    fatInput = formatNumberInput(meal.totalFatG),
+                ),
+            )
+        }
+    }
+
+    private fun updateEditGrams(rawInput: String) {
+        val sanitized = sanitizeDecimalInput(rawInput)
+        _state.update { current ->
+            val draft = current.editingMeal ?: return@update current
+            val parsedGrams = parseDecimal(sanitized)
+            val updatedDraft = if (!draft.isManualOverrideExpanded && parsedGrams != null && parsedGrams >= 0.0) {
+                val preview = scaleMealGramsUseCase.scaleProportionally(
+                    meal = draft.originalMeal,
+                    newGrams = parsedGrams,
+                    targetSlot = draft.selectedSlot,
+                )
+                draft.copy(
+                    gramsInput = sanitized,
+                    caloriesInput = formatNumberInput(preview.totalCaloriesKcal),
+                    proteinInput = formatNumberInput(preview.totalProteinG),
+                    carbsInput = formatNumberInput(preview.totalCarbsG),
+                    fatInput = formatNumberInput(preview.totalFatG),
+                    validationError = null,
+                )
+            } else {
+                draft.copy(
+                    gramsInput = sanitized,
+                    validationError = null,
+                )
+            }
+            current.copy(editingMeal = updatedDraft)
+        }
+    }
+
+    private fun toggleManualMacroOverride() {
+        _state.update { current ->
+            val draft = current.editingMeal ?: return@update current
+            current.copy(
+                editingMeal = draft.copy(
+                    isManualOverrideExpanded = !draft.isManualOverrideExpanded,
+                    validationError = null,
+                ),
+            )
+        }
+    }
+
+    private fun updateEditMacro(transform: EditMealDraft.() -> EditMealDraft) {
+        _state.update { current ->
+            val draft = current.editingMeal ?: return@update current
+            current.copy(editingMeal = draft.transform().copy(validationError = null))
+        }
+    }
+
+    private fun updateEditSlot(slot: MealSlot) {
+        _state.update { current ->
+            val draft = current.editingMeal ?: return@update current
+            current.copy(editingMeal = draft.copy(selectedSlot = slot))
+        }
+    }
+
+    private fun saveEditedMeal() {
+        val draft = _state.value.editingMeal ?: return
+        if (draft.isSaving || draft.originalMeal.isReadOnly) return
+
+        val grams = parseDecimal(draft.gramsInput)
+        if (grams == null || grams < 0.0) {
+            _state.update { it.copy(editingMeal = draft.copy(validationError = EditMealValidationError.INVALID_GRAMS)) }
+            return
+        }
+
+        val now = clock.now().toEpochMilliseconds()
+        val updatedMeal = if (draft.isManualOverrideExpanded) {
+            val calories = parseDecimal(draft.caloriesInput)
+            val protein = parseDecimal(draft.proteinInput)
+            val carbs = parseDecimal(draft.carbsInput)
+            val fat = parseDecimal(draft.fatInput)
+            if (calories == null || calories < 0.0 ||
+                protein == null || protein < 0.0 ||
+                carbs == null || carbs < 0.0 ||
+                fat == null || fat < 0.0
+            ) {
+                _state.update {
+                    it.copy(editingMeal = draft.copy(validationError = EditMealValidationError.INVALID_MACROS))
+                }
+                return
+            }
+            scaleMealGramsUseCase.applyManualOverride(
+                meal = draft.originalMeal,
+                grams = grams,
+                caloriesKcal = calories,
+                proteinG = protein,
+                carbsG = carbs,
+                fatG = fat,
+                targetSlot = draft.selectedSlot,
+                nowEpochMs = now,
+            )
+        } else {
+            scaleMealGramsUseCase.scaleProportionally(
+                meal = draft.originalMeal,
+                newGrams = grams,
+                targetSlot = draft.selectedSlot,
+                nowEpochMs = now,
+            )
+        }
+
+        _state.update { it.copy(editingMeal = draft.copy(isSaving = true, validationError = null)) }
+        viewModelScope.launch {
+            when (mealRepository.upsertMeal(updatedMeal)) {
+                is OperationResult.Success -> {
+                    _state.update { it.copy(editingMeal = null) }
+                    _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.MEAL_UPDATED))
+                }
+                is OperationResult.Error -> {
+                    _state.update { current ->
+                        current.copy(editingMeal = current.editingMeal?.copy(isSaving = false))
+                    }
+                    _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.MEAL_SAVE_FAILED))
+                }
+            }
+        }
+    }
+
+    private fun deleteEditedMeal() {
+        val draft = _state.value.editingMeal ?: return
+        if (draft.isSaving) return
+        if (draft.originalMeal.isReadOnly) {
+            _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.READ_ONLY_MEAL))
+            return
+        }
+
+        _state.update { it.copy(editingMeal = draft.copy(isSaving = true)) }
+        viewModelScope.launch {
+            when (mealRepository.deleteMeal(draft.originalMeal.uuid)) {
+                is OperationResult.Success -> {
+                    _state.update { it.copy(editingMeal = null) }
+                    _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.MEAL_DELETED))
+                }
+                is OperationResult.Error -> {
+                    _state.update { current ->
+                        current.copy(editingMeal = current.editingMeal?.copy(isSaving = false))
+                    }
+                    _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.MEAL_DELETE_FAILED))
+                }
+            }
+        }
+    }
+
+    private fun hasStoredGeminiKey(): Boolean =
+        !secureKeyStore.getString(SecureKeyStore.GEMINI_API_KEY).isNullOrBlank()
+
+    private fun sanitizeDecimalInput(input: String): String {
+        val normalized = input.replace(',', '.')
+        val builder = StringBuilder()
+        var hasDot = false
+        for (ch in normalized) {
+            when {
+                ch.isDigit() -> builder.append(ch)
+                ch == '.' && !hasDot -> {
+                    hasDot = true
+                    builder.append(ch)
+                }
+            }
+        }
+        return builder.toString().take(8)
+    }
+
+    private fun parseDecimal(input: String): Double? =
+        input.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+
+    private fun formatNumberInput(value: Double): String {
+        if (!value.isFinite()) return "0"
+        val rounded = (value * 10.0).roundToInt() / 10.0
+        return if (rounded % 1.0 == 0.0) {
+            rounded.roundToInt().toString()
+        } else {
+            rounded.toString()
+        }
+    }
+
+    companion object {
+        /**
+         * Picks a sensible default [MealSlot] from local [hour] (0..23) when opening the logger
+         * from the unified speed-dial FAB:
+         * - 05:00–10:59 -> BREAKFAST
+         * - 11:00–14:59 -> LUNCH
+         * - 15:00–17:59 -> SNACK
+         * - otherwise -> DINNER
+         */
+        fun defaultMealSlotForHour(hour: Int): MealSlot = when (hour) {
+            in 5..10 -> MealSlot.BREAKFAST
+            in 11..14 -> MealSlot.LUNCH
+            in 15..17 -> MealSlot.SNACK
+            else -> MealSlot.DINNER
+        }
+    }
+}
