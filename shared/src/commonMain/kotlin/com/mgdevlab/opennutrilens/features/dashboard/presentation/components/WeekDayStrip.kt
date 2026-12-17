@@ -1,5 +1,6 @@
 package com.mgdevlab.opennutrilens.features.dashboard.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -111,10 +112,10 @@ fun WeekDayStrip(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = spacing.md, vertical = spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                .padding(start = spacing.md, end = spacing.md, top = spacing.sm, bottom = 0.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
-            // Header row: < [Calendar + Date Label] [Today pill] >
+            // Header row: < [Calendar + Date Label] > (perfectly centered)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -137,58 +138,29 @@ fun WeekDayStrip(
                 }
 
                 Row(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = spacing.touchTargetMin)
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(Res.string.dashboard_pick_date_cd),
+                            onClick = { showDatePicker = true },
+                        )
+                        .padding(horizontal = spacing.sm, vertical = spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = spacing.touchTargetMin)
-                            .clip(MaterialTheme.shapes.small)
-                            .clickable(
-                                role = Role.Button,
-                                onClickLabel = stringResource(Res.string.dashboard_pick_date_cd),
-                                onClick = { showDatePicker = true },
-                            )
-                            .padding(horizontal = spacing.sm, vertical = spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CalendarMonth,
-                            contentDescription = stringResource(Res.string.dashboard_pick_date_cd),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = dateHeaderLabel,
-                            style = MaterialTheme.typography.titleLarge.withTabularFigures(),
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-
-                    if (selectedDate != today) {
-                        Surface(
-                            onClick = onJumpToToday,
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                            ),
-                            modifier = Modifier.defaultMinSize(minHeight = 36.dp),
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs),
-                            ) {
-                                Text(
-                                    text = stringResource(Res.string.dashboard_jump_to_today),
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
-                            }
-                        }
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.CalendarMonth,
+                        contentDescription = stringResource(Res.string.dashboard_pick_date_cd),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = dateHeaderLabel,
+                        style = MaterialTheme.typography.titleLarge.withTabularFigures(),
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
                 }
 
                 IconButton(
@@ -223,6 +195,27 @@ fun WeekDayStrip(
                             modifier = Modifier.weight(1f),
                         )
                     }
+                }
+            }
+
+            // Centered flat quick-jump action sitting tight under the 7-day strip on past dates
+            AnimatedVisibility(visible = selectedDate != today) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.dashboard_jump_to_today),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.small)
+                            .clickable(
+                                role = Role.Button,
+                                onClick = onJumpToToday,
+                            )
+                            .padding(horizontal = spacing.md, vertical = spacing.xs),
+                    )
                 }
             }
         }

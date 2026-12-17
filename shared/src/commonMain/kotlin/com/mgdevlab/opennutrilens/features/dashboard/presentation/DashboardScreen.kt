@@ -90,7 +90,9 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun DashboardRouteScreen(
     isDarkTheme: Boolean,
+    currentLanguageTag: String? = null,
     onToggleTheme: () -> Unit,
+    onSelectLanguage: (String?) -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     onOpenLogger: ((LoggerEntryMode, MealSlot?, LocalDate) -> Unit)? = null,
     viewModel: DashboardViewModel = koinViewModel(),
@@ -134,8 +136,10 @@ fun DashboardRouteScreen(
     DashboardScreen(
         state = state,
         isDarkTheme = isDarkTheme,
+        currentLanguageTag = currentLanguageTag,
         onIntent = viewModel::onIntent,
         onToggleTheme = onToggleTheme,
+        onSelectLanguage = onSelectLanguage,
         onOpenDiagnostics = onOpenDiagnostics,
     )
 }
@@ -149,8 +153,10 @@ fun DashboardRouteScreen(
 fun DashboardScreen(
     state: DashboardState,
     isDarkTheme: Boolean,
+    currentLanguageTag: String? = null,
     onIntent: (DashboardIntent) -> Unit,
     onToggleTheme: () -> Unit,
+    onSelectLanguage: (String?) -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -213,7 +219,9 @@ fun DashboardScreen(
                 DashboardTab.SETTINGS -> {
                     SettingsPlaceholderScreen(
                         isDarkTheme = isDarkTheme,
+                        currentLanguageTag = currentLanguageTag,
                         onToggleTheme = onToggleTheme,
+                        onSelectLanguage = onSelectLanguage,
                         onOpenDiagnostics = onOpenDiagnostics,
                     )
                 }
@@ -249,20 +257,7 @@ private fun TodayDashboardContent(
     val latestSelectedDate by rememberUpdatedState(state.selectedDate)
     val latestOnIntent by rememberUpdatedState(onIntent)
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        WeekDayStrip(
-            today = state.today,
-            minDate = state.minDate,
-            selectedDate = state.selectedDate,
-            weekDays = state.weekDays,
-            canGoPreviousDay = state.canGoPreviousDay,
-            canGoNextDay = state.canGoNextDay,
-            onPreviousDay = { onIntent(DashboardIntent.PreviousDay) },
-            onNextDay = { onIntent(DashboardIntent.NextDay) },
-            onJumpToToday = { onIntent(DashboardIntent.JumpToToday) },
-            onSelectDate = { onIntent(DashboardIntent.SelectDate(it)) },
-        )
-
+    Box(modifier = Modifier.fillMaxSize()) {
         // Keying by (minDate, today) keeps page indices cleanly bounded to minDate..today
         // without stale-page jumps when minDate resolves asynchronously.
         key(state.minDate, state.today) {
@@ -301,9 +296,7 @@ private fun TodayDashboardContent(
 
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
+                modifier = Modifier.fillMaxSize(),
             ) { page ->
                 val pageDate = dateForPageIndex(
                     minDate = state.minDate,
@@ -322,26 +315,45 @@ private fun TodayDashboardContent(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = spacing.lg,
-                            end = spacing.lg,
-                            top = spacing.sm,
-                            bottom = 96.dp,
-                        ),
+                        contentPadding = PaddingValues(bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(spacing.md),
                     ) {
+                        item(key = "week_day_strip") {
+                            WeekDayStrip(
+                                today = state.today,
+                                minDate = state.minDate,
+                                selectedDate = state.selectedDate,
+                                weekDays = state.weekDays,
+                                canGoPreviousDay = state.canGoPreviousDay,
+                                canGoNextDay = state.canGoNextDay,
+                                onPreviousDay = { onIntent(DashboardIntent.PreviousDay) },
+                                onNextDay = { onIntent(DashboardIntent.NextDay) },
+                                onJumpToToday = { onIntent(DashboardIntent.JumpToToday) },
+                                onSelectDate = { onIntent(DashboardIntent.SelectDate(it)) },
+                            )
+                        }
                         item(key = "section_overview_${snapshot.date}") {
-                            DashboardSectionLabel(text = stringResource(Res.string.dashboard_section_overview))
+                            DashboardSectionLabel(
+                                text = stringResource(Res.string.dashboard_section_overview),
+                                modifier = Modifier.padding(horizontal = spacing.lg),
+                            )
                         }
 
                         item(key = "hero_${snapshot.date}") {
-                            DailyMacroHeroCard(summary = snapshot.summary)
+                            DailyMacroHeroCard(
+                                summary = snapshot.summary,
+                                modifier = Modifier.padding(horizontal = spacing.lg),
+                            )
                         }
 
                         item(key = "section_meals_${snapshot.date}") {
                             DashboardSectionLabel(
                                 text = stringResource(Res.string.dashboard_section_meals),
-                                modifier = Modifier.padding(top = spacing.xs),
+                                modifier = Modifier.padding(
+                                    start = spacing.lg,
+                                    end = spacing.lg,
+                                    top = spacing.xs,
+                                ),
                             )
                         }
 
@@ -358,13 +370,18 @@ private fun TodayDashboardContent(
                                 onMealClick = { meal ->
                                     onIntent(DashboardIntent.OpenEditMeal(meal))
                                 },
+                                modifier = Modifier.padding(horizontal = spacing.lg),
                             )
                         }
 
                         item(key = "section_hydration_${snapshot.date}") {
                             DashboardSectionLabel(
                                 text = stringResource(Res.string.dashboard_section_hydration),
-                                modifier = Modifier.padding(top = spacing.xs),
+                                modifier = Modifier.padding(
+                                    start = spacing.lg,
+                                    end = spacing.lg,
+                                    top = spacing.xs,
+                                ),
                             )
                         }
 
@@ -376,6 +393,7 @@ private fun TodayDashboardContent(
                                 onSubtractWater = { amountMl ->
                                     onIntent(DashboardIntent.SubtractWater(amountMl))
                                 },
+                                modifier = Modifier.padding(horizontal = spacing.lg),
                             )
                         }
                     }

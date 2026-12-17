@@ -151,7 +151,7 @@
 
     <string name="dashboard_today">Ma</string>
     <string name="dashboard_yesterday">Tegnap</string>
-    <string name="dashboard_jump_to_today">Ma</string>
+    <string name="dashboard_jump_to_today">Ugrás a mai napra</string>
     <string name="dashboard_previous_day">Előző nap</string>
     <string name="dashboard_next_day">Következő nap</string>
     <string name="weekday_mon_short">H</string>

@@ -151,7 +151,7 @@
 
     <string name="dashboard_today">Dnes</string>
     <string name="dashboard_yesterday">Včera</string>
-    <string name="dashboard_jump_to_today">Dnes</string>
+    <string name="dashboard_jump_to_today">Prejsť na dnešok</string>
     <string name="dashboard_previous_day">Predchádzajúci deň</string>
     <string name="dashboard_next_day">Nasledujúci deň</string>
     <string name="weekday_mon_short">Po</string>

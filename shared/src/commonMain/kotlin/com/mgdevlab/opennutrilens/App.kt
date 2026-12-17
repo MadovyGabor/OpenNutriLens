@@ -146,11 +146,13 @@ fun App(
                             entry<AppRoute.Dashboard> {
                                 DashboardRouteScreen(
                                     isDarkTheme = useDarkTheme,
+                                    currentLanguageTag = loadedState.languageTag,
                                     onToggleTheme = {
                                         appViewModel.setThemeMode(
                                             if (useDarkTheme) ThemeMode.LIGHT else ThemeMode.DARK,
                                         )
                                     },
+                                    onSelectLanguage = appViewModel::setLanguage,
                                     onOpenDiagnostics = {
                                         backStack.add(AppRoute.Diagnostics)
                                     },

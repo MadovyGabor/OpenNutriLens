@@ -151,7 +151,7 @@
 
     <string name="dashboard_today">Today</string>
     <string name="dashboard_yesterday">Yesterday</string>
-    <string name="dashboard_jump_to_today">Today</string>
+    <string name="dashboard_jump_to_today">Jump to today</string>
     <string name="dashboard_previous_day">Previous day</string>
     <string name="dashboard_next_day">Next day</string>
     <string name="weekday_mon_short">M</string>
