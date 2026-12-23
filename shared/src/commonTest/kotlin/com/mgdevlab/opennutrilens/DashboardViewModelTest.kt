@@ -173,7 +173,8 @@ class DashboardViewModelTest {
 
     @Test
     fun speedDialApiKeyGateAndTimeBasedDefaultSlotWorkAsExpected() = runTest(testDispatcher) {
-        // Without Gemini API key: AI_PHOTO_VOICE emits AI_API_KEY_REQUIRED instead of opening logger
+        // Without Gemini API key: AI_PHOTO_VOICE still opens AiLoggerScreen so it can show the dedicated
+        // API-key-required empty state with its "Open Settings" CTA.
         val keyStore = FakeSecureKeyStore(initialKey = null)
         val vm = createViewModel(keyStore = keyStore)
         advanceUntilIdle()
@@ -185,7 +186,11 @@ class DashboardViewModelTest {
         vm.onIntent(DashboardIntent.OpenLogger(mode = LoggerEntryMode.AI_PHOTO_VOICE, slot = null))
         assertFalse(vm.state.value.isSpeedDialOpen)
         assertEquals(
-            DashboardEffect.ShowMessage(DashboardMessage.AI_API_KEY_REQUIRED),
+            DashboardEffect.OpenLogger(
+                mode = LoggerEntryMode.AI_PHOTO_VOICE,
+                slot = MealSlot.LUNCH,
+                date = today,
+            ),
             vm.effects.first(),
         )
 

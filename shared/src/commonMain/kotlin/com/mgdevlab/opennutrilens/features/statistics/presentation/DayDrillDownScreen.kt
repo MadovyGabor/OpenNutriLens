@@ -53,6 +53,7 @@ import com.mgdevlab.opennutrilens.core.designsystem.components.NutriHeroCard
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSecondaryButton
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionCard
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
+import com.mgdevlab.opennutrilens.features.ailogger.presentation.components.MealPhotoImage
 import com.mgdevlab.opennutrilens.features.dashboard.domain.MealSlotSection
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.mealSlotIcon
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.mealSlotTitle
@@ -492,6 +493,18 @@ private fun DrillDownMealBlock(meal: LoggedMeal) {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
+        val photoUri = meal.photoUri
+        if (!photoUri.isNullOrBlank()) {
+            MealPhotoImage(
+                relativePath = photoUri,
+                contentDescription = meal.name,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .clip(MaterialTheme.shapes.medium),
+            )
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

@@ -52,6 +52,15 @@ sealed interface AppRoute : NavKey {
     ) : AppRoute
 
     @Serializable
+    data class AiLogger(
+        val dateIso: String,
+        val slotName: String,
+    ) : AppRoute
+
+    @Serializable
+    data object AiPreview : AppRoute
+
+    @Serializable
     data class StatsDayDetail(
         val dateIso: String,
     ) : AppRoute

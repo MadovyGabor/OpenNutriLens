@@ -29,6 +29,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -43,6 +44,7 @@ import com.mgdevlab.opennutrilens.core.designsystem.components.NutriNumberField
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriPrimaryButton
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSecondaryButton
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriTextAction
+import com.mgdevlab.opennutrilens.features.ailogger.presentation.components.MealPhotoImage
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.EditMealDraft
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.EditMealValidationError
@@ -117,6 +119,18 @@ fun EditMealSheet(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            val photoUri = draft.originalMeal.photoUri
+            if (!photoUri.isNullOrBlank()) {
+                MealPhotoImage(
+                    relativePath = photoUri,
+                    contentDescription = draft.originalMeal.name,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .clip(MaterialTheme.shapes.medium),
                 )
             }
 

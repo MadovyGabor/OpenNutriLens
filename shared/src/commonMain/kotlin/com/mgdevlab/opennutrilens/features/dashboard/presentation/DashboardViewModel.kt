@@ -284,10 +284,6 @@ class DashboardViewModel(
                 hasGeminiApiKey = hasKey,
             )
         }
-        if (intent.mode == LoggerEntryMode.AI_PHOTO_VOICE && !hasKey) {
-            _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.AI_API_KEY_REQUIRED))
-            return
-        }
         val nowDateTime = clock.now().toLocalDateTime(timeZoneProvider())
         val resolvedSlot = intent.slot ?: resolveDefaultMealSlotUseCase(
             hour = nowDateTime.hour,

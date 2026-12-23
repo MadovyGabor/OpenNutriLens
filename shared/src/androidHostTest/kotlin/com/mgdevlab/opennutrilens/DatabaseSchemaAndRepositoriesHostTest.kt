@@ -305,6 +305,8 @@ class DatabaseSchemaAndRepositoriesHostTest {
             override suspend fun deleteIfExists(relativePath: String) {
                 deletedPhotos.add(relativePath)
             }
+            override suspend fun readBytes(relativePath: String): ByteArray? = null
+            override fun resolveDisplayModel(relativePath: String): Any? = null
         }
         val repo = LocalMealRepository(database, photoStorage)
         val date = LocalDate(2026, 5, 10)
