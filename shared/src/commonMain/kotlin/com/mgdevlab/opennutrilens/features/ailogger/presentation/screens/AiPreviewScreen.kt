@@ -33,6 +33,8 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,6 +45,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -60,6 +63,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriBottomActionBar
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriHeroCard
@@ -68,6 +72,7 @@ import com.mgdevlab.opennutrilens.core.designsystem.components.NutriPrimaryButto
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSearchField
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSecondaryButton
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionCard
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionHeader
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriTextAction
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriTonalTextField
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
@@ -91,22 +96,31 @@ import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.Me
 import com.mgdevlab.opennutrilens.features.meals.domain.AiConfidence
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.ai_logger_add_confirm
+import com.mgdevlab.opennutrilens.resources.ai_logger_add_hidden_fat
 import com.mgdevlab.opennutrilens.resources.ai_logger_add_hidden_fat_title
 import com.mgdevlab.opennutrilens.resources.ai_logger_add_ingredient
 import com.mgdevlab.opennutrilens.resources.ai_logger_add_item_title
 import com.mgdevlab.opennutrilens.resources.ai_logger_back_to_search
+import com.mgdevlab.opennutrilens.resources.ai_logger_hidden_fat_title
 import com.mgdevlab.opennutrilens.resources.ai_logger_ingredients_title
 import com.mgdevlab.opennutrilens.resources.ai_logger_item_name_placeholder
+import com.mgdevlab.opennutrilens.resources.ai_logger_leave_confirm
+import com.mgdevlab.opennutrilens.resources.ai_logger_leave_dialog_body
+import com.mgdevlab.opennutrilens.resources.ai_logger_leave_dialog_title
+import com.mgdevlab.opennutrilens.resources.ai_logger_leave_stay
 import com.mgdevlab.opennutrilens.resources.ai_logger_manual_entry_cta
 import com.mgdevlab.opennutrilens.resources.ai_logger_meal_name_placeholder
 import com.mgdevlab.opennutrilens.resources.ai_logger_photo_section_title
 import com.mgdevlab.opennutrilens.resources.ai_logger_preview_title
 import com.mgdevlab.opennutrilens.resources.ai_logger_reanalyze_complex
 import com.mgdevlab.opennutrilens.resources.ai_logger_reanalyze_complex_low_hint
+import com.mgdevlab.opennutrilens.resources.ai_logger_refine_label
 import com.mgdevlab.opennutrilens.resources.ai_logger_save_as_template
 import com.mgdevlab.opennutrilens.resources.ai_logger_save_meal
 import com.mgdevlab.opennutrilens.resources.ai_logger_search_empty
 import com.mgdevlab.opennutrilens.resources.ai_logger_search_food_placeholder
+import com.mgdevlab.opennutrilens.resources.ai_logger_section_nutrition
+import com.mgdevlab.opennutrilens.resources.ai_logger_section_save_options
 import com.mgdevlab.opennutrilens.resources.back_label
 import com.mgdevlab.opennutrilens.resources.logger_close_cd
 import com.mgdevlab.opennutrilens.resources.macro_carbs_title
@@ -305,17 +319,25 @@ fun AiPreviewScreen(
                 }
             }
 
-            // 2. Calories & 3 Macro Mini-Cards
+            // 2. Nutrition Summary section (clear separation below hero)
             item(key = "macro_summary") {
-                MacroBreakdownSummaryCard(
-                    caloriesKcal = draft.totalCaloriesKcal,
-                    proteinG = draft.totalProteinG,
-                    carbsG = draft.totalCarbsG,
-                    fatG = draft.totalFatG,
-                    totalGrams = draft.totalGrams,
-                    kcalUnit = kcalUnit,
-                    gramsUnit = gramsUnit,
-                )
+                Column(
+                    modifier = Modifier.padding(top = spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    NutriSectionHeader(
+                        title = stringResource(Res.string.ai_logger_section_nutrition),
+                    )
+                    MacroBreakdownSummaryCard(
+                        caloriesKcal = draft.totalCaloriesKcal,
+                        proteinG = draft.totalProteinG,
+                        carbsG = draft.totalCarbsG,
+                        fatG = draft.totalFatG,
+                        totalGrams = draft.totalGrams,
+                        kcalUnit = kcalUnit,
+                        gramsUnit = gramsUnit,
+                    )
+                }
             }
 
             // 3. Preview error banner (preserves draft)
@@ -339,14 +361,19 @@ fun AiPreviewScreen(
             // 4. Ingredients header + Search-first "+ Add" action
             item(key = "ingredients_header") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = spacing.sm, start = spacing.xs),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = stringResource(Res.string.ai_logger_ingredients_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        text = stringResource(Res.string.ai_logger_ingredients_title).uppercase(),
+                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.6.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                     NutriTextAction(
                         text = stringResource(Res.string.ai_logger_add_ingredient),
@@ -383,60 +410,116 @@ fun AiPreviewScreen(
 
             // 5. Dedicated Hidden Fat / Cooking Oil section
             item(key = "hidden_fats") {
-                AiHiddenFatSection(
-                    hiddenFats = draft.hiddenFats,
-                    onGramsChange = { id, raw -> onIntent(AiLoggerIntent.UpdateItemGrams(id, raw)) },
-                    onDeleteItem = { id -> onIntent(AiLoggerIntent.DeleteItem(id)) },
-                    onAddHiddenFat = { onIntent(AiLoggerIntent.OpenAddItem(isHiddenFat = true)) },
-                )
-            }
-
-            // 6. Scrollable "Adjust with AI" card (clear breathing room, scrolls cleanly above keyboard)
-            item(key = "adjust_with_ai") {
-                AiRefinementBar(
-                    value = state.refinementInput,
-                    isRefining = state.isRefining,
-                    canSubmit = state.canSubmitRefinement,
-                    isSpeechAvailable = speechLauncher.isAvailable,
-                    onValueChange = { onIntent(AiLoggerIntent.UpdateRefinementInput(it)) },
-                    onMicClick = { speechLauncher.launch(state.effectiveDictationLanguageTag) },
-                    onSubmit = { onIntent(AiLoggerIntent.SubmitRefinement) },
-                )
-            }
-
-            // 7. Tidy "Save as reusable template" card row
-            item(key = "save_as_template") {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 52.dp)
-                        .clickable(enabled = !state.isSaving) {
-                            onIntent(AiLoggerIntent.ToggleSaveAsTemplate)
-                        },
+                val macroColors = OpenNutriLensTheme.macroColors
+                Column(
+                    modifier = Modifier.padding(top = spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = spacing.sm, vertical = spacing.xs),
+                            .padding(start = spacing.xs),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                     ) {
-                        Checkbox(
-                            checked = state.saveAsTemplate,
-                            onCheckedChange = { onIntent(AiLoggerIntent.ToggleSaveAsTemplate) },
-                            enabled = !state.isSaving,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.WaterDrop,
+                                contentDescription = null,
+                                tint = macroColors.fat,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = stringResource(Res.string.ai_logger_hidden_fat_title).uppercase(),
+                                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.6.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        NutriTextAction(
+                            text = stringResource(Res.string.ai_logger_add_hidden_fat),
+                            onClick = { onIntent(AiLoggerIntent.OpenAddItem(isHiddenFat = true)) },
+                            leadingIcon = Icons.Rounded.Add,
                         )
-                        Text(
-                            text = stringResource(Res.string.ai_logger_save_as_template),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
+                    }
+                    AiHiddenFatSection(
+                        hiddenFats = draft.hiddenFats,
+                        onGramsChange = { id, raw -> onIntent(AiLoggerIntent.UpdateItemGrams(id, raw)) },
+                        onDeleteItem = { id -> onIntent(AiLoggerIntent.DeleteItem(id)) },
+                        onAddHiddenFat = { onIntent(AiLoggerIntent.OpenAddItem(isHiddenFat = true)) },
+                        showHeader = false,
+                    )
+                }
+            }
+
+            // 6. Scrollable "Adjust with AI" section
+            item(key = "adjust_with_ai") {
+                Column(
+                    modifier = Modifier.padding(top = spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    NutriSectionHeader(
+                        title = stringResource(Res.string.ai_logger_refine_label),
+                    )
+                    AiRefinementBar(
+                        value = state.refinementInput,
+                        isRefining = state.isRefining,
+                        canSubmit = state.canSubmitRefinement,
+                        isSpeechAvailable = speechLauncher.isAvailable,
+                        onValueChange = { onIntent(AiLoggerIntent.UpdateRefinementInput(it)) },
+                        onMicClick = { speechLauncher.launch(state.effectiveDictationLanguageTag) },
+                        onSubmit = { onIntent(AiLoggerIntent.SubmitRefinement) },
+                        showHeader = false,
+                    )
+                }
+            }
+
+            // 7. Save Options section
+            item(key = "save_as_template") {
+                Column(
+                    modifier = Modifier.padding(top = spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                ) {
+                    NutriSectionHeader(
+                        title = stringResource(Res.string.ai_logger_section_save_options),
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 52.dp)
+                            .clickable(enabled = !state.isSaving) {
+                                onIntent(AiLoggerIntent.ToggleSaveAsTemplate)
+                            },
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = spacing.sm, vertical = spacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        ) {
+                            Checkbox(
+                                checked = state.saveAsTemplate,
+                                onCheckedChange = { onIntent(AiLoggerIntent.ToggleSaveAsTemplate) },
+                                enabled = !state.isSaving,
+                            )
+                            Text(
+                                text = stringResource(Res.string.ai_logger_save_as_template),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                     }
                 }
             }
@@ -470,6 +553,39 @@ fun AiPreviewScreen(
                         isHiddenFat = addMode == AddItemMode.HIDDEN_FAT,
                     ),
                 )
+            },
+        )
+    }
+
+    // 9. Accidental back-navigation guard so users don't waste AI quota
+    if (state.showDiscardPreviewDialog) {
+        AlertDialog(
+            onDismissRequest = { onIntent(AiLoggerIntent.DismissLeavePreview) },
+            title = {
+                Text(text = stringResource(Res.string.ai_logger_leave_dialog_title))
+            },
+            text = {
+                Text(text = stringResource(Res.string.ai_logger_leave_dialog_body))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onIntent(AiLoggerIntent.DismissLeavePreview) },
+                ) {
+                    Text(
+                        text = stringResource(Res.string.ai_logger_leave_stay),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { onIntent(AiLoggerIntent.ConfirmLeavePreview) },
+                ) {
+                    Text(
+                        text = stringResource(Res.string.ai_logger_leave_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             },
         )
     }

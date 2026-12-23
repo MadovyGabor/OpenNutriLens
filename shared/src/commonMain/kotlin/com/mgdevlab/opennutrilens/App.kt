@@ -192,6 +192,11 @@ fun App(
                         AiLoggerEffect.NavigateToAiSettings -> {
                             backStack.add(AppRoute.AiSettings)
                         }
+                        AiLoggerEffect.PopPreview -> {
+                            if (backStack.lastOrNull() == AppRoute.AiPreview && backStack.size > 1) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                        }
                         AiLoggerEffect.PopToDashboard -> {
                             while (backStack.size > 1 && backStack.lastOrNull() != AppRoute.Dashboard) {
                                 backStack.removeAt(backStack.lastIndex)
@@ -239,7 +244,9 @@ fun App(
                     NavDisplay(
                         backStack = backStack,
                         onBack = {
-                            if (backStack.size > 1) {
+                            if (backStack.lastOrNull() == AppRoute.AiPreview && aiLoggerState.draft != null) {
+                                aiLoggerViewModel.onIntent(AiLoggerIntent.RequestLeavePreview)
+                            } else if (backStack.size > 1) {
                                 backStack.removeAt(backStack.lastIndex)
                             }
                         },
@@ -474,9 +481,7 @@ fun App(
                                     onIntent = aiLoggerViewModel::onIntent,
                                     onPlatformMessage = aiLoggerViewModel::emitMessage,
                                     onBack = {
-                                        if (backStack.size > 1) {
-                                            backStack.removeAt(backStack.lastIndex)
-                                        }
+                                        aiLoggerViewModel.onIntent(AiLoggerIntent.RequestLeavePreview)
                                     },
                                 )
                             }

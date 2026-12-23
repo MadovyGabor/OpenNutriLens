@@ -266,6 +266,33 @@ class AiLoggerViewModelTest {
         assertTrue(vm.state.value.draft?.items?.any { it.name == "Csirkemell" && it.grams == 150.0 } == true)
     }
 
+    @Test
+    fun leavePreviewRequiresConfirmationWhenDraftExists() = runTest(testDispatcher) {
+        val analyzer = FakeAnalyzer(
+            onAnalyze = { req -> OperationResult.Success(sampleResult(req.modelTier, req.modelId)) },
+        )
+        val vm = createViewModel(FakeKeyRepo("valid"), RecordingPhotoStorage(), analyzer)
+        vm.onIntent(AiLoggerIntent.StartSession(MealSlot.LUNCH, testDate, "hu"))
+        vm.onIntent(AiLoggerIntent.UpdatePromptText("gulyás"))
+        vm.onIntent(AiLoggerIntent.Analyze)
+        advanceUntilIdle()
+        // Drain NavigateToPreview effect
+        assertEquals(AiLoggerEffect.NavigateToPreview, vm.effects.first())
+
+        vm.onIntent(AiLoggerIntent.RequestLeavePreview)
+        assertTrue(vm.state.value.showDiscardPreviewDialog)
+
+        vm.onIntent(AiLoggerIntent.DismissLeavePreview)
+        assertFalse(vm.state.value.showDiscardPreviewDialog)
+        assertNotNull(vm.state.value.draft)
+
+        vm.onIntent(AiLoggerIntent.RequestLeavePreview)
+        assertTrue(vm.state.value.showDiscardPreviewDialog)
+        vm.onIntent(AiLoggerIntent.ConfirmLeavePreview)
+        assertFalse(vm.state.value.showDiscardPreviewDialog)
+        assertEquals(AiLoggerEffect.PopPreview, vm.effects.first())
+    }
+
     private fun createViewModel(
         keyRepo: GeminiKeyRepository,
         photoStorage: MealPhotoStorage,

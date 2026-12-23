@@ -647,4 +647,10 @@
     <string name="ai_logger_confidence_high_short">High</string>
     <string name="ai_logger_confidence_medium_short">Medium</string>
     <string name="ai_logger_confidence_low_short">Low</string>
+    <string name="ai_logger_section_nutrition">Nutrition summary</string>
+    <string name="ai_logger_section_save_options">Save options</string>
+    <string name="ai_logger_leave_dialog_title">Leave AI breakdown?</string>
+    <string name="ai_logger_leave_dialog_body">Your analyzed meal hasn\'t been saved yet. Going back means you\'ll need to run the AI analysis again.</string>
+    <string name="ai_logger_leave_stay">Stay</string>
+    <string name="ai_logger_leave_confirm">Go back</string>
 </resources>

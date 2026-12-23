@@ -647,4 +647,10 @@
     <string name="ai_logger_confidence_high_short">Vysoká</string>
     <string name="ai_logger_confidence_medium_short">Stredná</string>
     <string name="ai_logger_confidence_low_short">Nízka</string>
+    <string name="ai_logger_section_nutrition">Prehľad živín</string>
+    <string name="ai_logger_section_save_options">Možnosti uloženia</string>
+    <string name="ai_logger_leave_dialog_title">Opustiť AI rozpis?</string>
+    <string name="ai_logger_leave_dialog_body">Analyzované jedlo ešte nie je uložené. Ak sa vrátite späť, AI analýzu bude potrebné spustiť znova.</string>
+    <string name="ai_logger_leave_stay">Zostať</string>
+    <string name="ai_logger_leave_confirm">Vrátiť sa</string>
 </resources>

@@ -46,6 +46,7 @@ data class AiLoggerState(
     val ingredientSearchQuery: String = "",
     val ingredientSearchResults: List<FoodSearchResult> = emptyList(),
     val isManualAddFormVisible: Boolean = false,
+    val showDiscardPreviewDialog: Boolean = false,
 ) {
     val effectiveDictationLanguageTag: String
         get() = dictationLanguageTag ?: languageTag
@@ -127,11 +128,15 @@ sealed interface AiLoggerIntent {
     data object ReanalyzeWithComplex : AiLoggerIntent
     data object ToggleSaveAsTemplate : AiLoggerIntent
     data object SaveMeal : AiLoggerIntent
+    data object RequestLeavePreview : AiLoggerIntent
+    data object DismissLeavePreview : AiLoggerIntent
+    data object ConfirmLeavePreview : AiLoggerIntent
 }
 
 sealed interface AiLoggerEffect {
     data object NavigateToPreview : AiLoggerEffect
     data object NavigateToAiSettings : AiLoggerEffect
+    data object PopPreview : AiLoggerEffect
     data object PopToDashboard : AiLoggerEffect
     data class ShowMessage(
         val message: AiLoggerMessage,

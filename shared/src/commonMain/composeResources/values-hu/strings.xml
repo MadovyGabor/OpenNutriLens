@@ -647,4 +647,10 @@
     <string name="ai_logger_confidence_high_short">Magas</string>
     <string name="ai_logger_confidence_medium_short">Közepes</string>
     <string name="ai_logger_confidence_low_short">Alacsony</string>
+    <string name="ai_logger_section_nutrition">Tápérték összegzés</string>
+    <string name="ai_logger_section_save_options">Mentési beállítások</string>
+    <string name="ai_logger_leave_dialog_title">Elhagyod az AI lebontást?</string>
+    <string name="ai_logger_leave_dialog_body">Az elemzett étel még nincs elmentve. Ha most visszalépsz, újra le kell futtatnod az AI elemzést.</string>
+    <string name="ai_logger_leave_stay">Maradok</string>
+    <string name="ai_logger_leave_confirm">Visszalépés</string>
 </resources>

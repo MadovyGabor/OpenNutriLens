@@ -56,6 +56,7 @@ fun AiHiddenFatSection(
     onDeleteItem: (itemId: String) -> Unit,
     onAddHiddenFat: () -> Unit,
     modifier: Modifier = Modifier,
+    showHeader: Boolean = true,
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val macroColors = OpenNutriLensTheme.macroColors
@@ -67,34 +68,36 @@ fun AiHiddenFatSection(
         contentPadding = PaddingValues(spacing.md),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (showHeader) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.WaterDrop,
-                        contentDescription = null,
-                        tint = macroColors.fat,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = stringResource(Res.string.ai_logger_hidden_fat_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WaterDrop,
+                            contentDescription = null,
+                            tint = macroColors.fat,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(Res.string.ai_logger_hidden_fat_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+
+                    NutriTextAction(
+                        text = stringResource(Res.string.ai_logger_add_hidden_fat),
+                        onClick = onAddHiddenFat,
+                        leadingIcon = Icons.Rounded.Add,
+                        contentColor = MaterialTheme.colorScheme.primary,
                     )
                 }
-
-                NutriTextAction(
-                    text = stringResource(Res.string.ai_logger_add_hidden_fat),
-                    onClick = onAddHiddenFat,
-                    leadingIcon = Icons.Rounded.Add,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                )
             }
 
             if (hiddenFats.isEmpty()) {

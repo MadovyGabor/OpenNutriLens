@@ -124,6 +124,20 @@ class AiLoggerViewModel(
                 it.copy(saveAsTemplate = !it.saveAsTemplate)
             }
             AiLoggerIntent.SaveMeal -> saveMeal()
+            AiLoggerIntent.RequestLeavePreview -> {
+                if (_state.value.draft != null) {
+                    _state.update { it.copy(showDiscardPreviewDialog = true) }
+                } else {
+                    _effects.trySend(AiLoggerEffect.PopPreview)
+                }
+            }
+            AiLoggerIntent.DismissLeavePreview -> _state.update {
+                it.copy(showDiscardPreviewDialog = false)
+            }
+            AiLoggerIntent.ConfirmLeavePreview -> {
+                _state.update { it.copy(showDiscardPreviewDialog = false) }
+                _effects.trySend(AiLoggerEffect.PopPreview)
+            }
         }
     }
 
