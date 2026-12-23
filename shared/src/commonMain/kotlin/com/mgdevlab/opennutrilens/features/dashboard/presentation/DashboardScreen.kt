@@ -52,9 +52,10 @@ import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.Das
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.EditMealSheet
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.HydrationCard
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.MealSlotSectionCard
-import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.SettingsPlaceholderScreen
+import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.WeekDayStrip
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
+import com.mgdevlab.opennutrilens.features.settings.presentation.SettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.statistics.presentation.StatsRouteScreen
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_ai_api_key_required
@@ -89,10 +90,13 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 fun DashboardRouteScreen(
-    isDarkTheme: Boolean,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
     currentLanguageTag: String? = null,
-    onToggleTheme: () -> Unit,
+    onSelectThemeMode: (ThemeMode) -> Unit = {},
     onSelectLanguage: (String?) -> Unit = {},
+    onOpenProfileSettings: () -> Unit = {},
+    onOpenGoalsSettings: () -> Unit = {},
+    onOpenAiSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     onOpenLogger: (LoggerEntryMode, MealSlot?, LocalDate) -> Unit = { _, _, _ -> },
     onOpenDayDrillDown: (LocalDate) -> Unit = {},
@@ -125,11 +129,14 @@ fun DashboardRouteScreen(
 
     DashboardScreen(
         state = state,
-        isDarkTheme = isDarkTheme,
+        themeMode = themeMode,
         currentLanguageTag = currentLanguageTag,
         onIntent = viewModel::onIntent,
-        onToggleTheme = onToggleTheme,
+        onSelectThemeMode = onSelectThemeMode,
         onSelectLanguage = onSelectLanguage,
+        onOpenProfileSettings = onOpenProfileSettings,
+        onOpenGoalsSettings = onOpenGoalsSettings,
+        onOpenAiSettings = onOpenAiSettings,
         onOpenDiagnostics = onOpenDiagnostics,
         onOpenDayDrillDown = onOpenDayDrillDown,
     )
@@ -143,11 +150,14 @@ fun DashboardRouteScreen(
 @Composable
 fun DashboardScreen(
     state: DashboardState,
-    isDarkTheme: Boolean,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
     currentLanguageTag: String? = null,
     onIntent: (DashboardIntent) -> Unit,
-    onToggleTheme: () -> Unit,
+    onSelectThemeMode: (ThemeMode) -> Unit = {},
     onSelectLanguage: (String?) -> Unit = {},
+    onOpenProfileSettings: () -> Unit = {},
+    onOpenGoalsSettings: () -> Unit = {},
+    onOpenAiSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     onOpenDayDrillDown: (LocalDate) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -216,11 +226,14 @@ fun DashboardScreen(
                 }
 
                 DashboardTab.SETTINGS -> {
-                    SettingsPlaceholderScreen(
-                        isDarkTheme = isDarkTheme,
+                    SettingsRouteScreen(
+                        themeMode = themeMode,
                         currentLanguageTag = currentLanguageTag,
-                        onToggleTheme = onToggleTheme,
+                        onSelectThemeMode = onSelectThemeMode,
                         onSelectLanguage = onSelectLanguage,
+                        onOpenProfileSettings = onOpenProfileSettings,
+                        onOpenGoalsSettings = onOpenGoalsSettings,
+                        onOpenAiSettings = onOpenAiSettings,
                         onOpenDiagnostics = onOpenDiagnostics,
                     )
                 }

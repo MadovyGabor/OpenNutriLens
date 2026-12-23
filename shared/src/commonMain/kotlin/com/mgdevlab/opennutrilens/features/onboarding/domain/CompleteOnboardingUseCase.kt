@@ -33,6 +33,7 @@ data class CompleteOnboardingInput(
     val waterGoalMl: Int,
     val isCustomOverride: Boolean,
     val geminiApiKey: String? = null,
+    val isTakingCreatine: Boolean = false,
 )
 
 /**
@@ -93,6 +94,7 @@ class CompleteOnboardingUseCase(
             goalType = input.goalType,
             updatedAtEpochMs = nowEpochMs,
             firstName = normalizedName,
+            isTakingCreatine = input.isTakingCreatine,
         )
         if (profileRepository.saveProfile(profile) is OperationResult.Error) {
             return OperationResult.Error(CompleteOnboardingError.PROFILE_SAVE_FAILED)

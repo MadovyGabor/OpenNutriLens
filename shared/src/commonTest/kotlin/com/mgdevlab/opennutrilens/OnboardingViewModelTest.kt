@@ -503,6 +503,19 @@ class OnboardingViewModelTest {
             flow.value = flow.value.copy(healthConnectSyncEnabled = enabled)
             return OperationResult.Success(Unit)
         }
+
+        override suspend fun setModelOverrides(
+            fastModelId: String?,
+            complexModelId: String?,
+            liteModelId: String?,
+        ): OperationResult<Unit, AppPreferencesError> {
+            flow.value = flow.value.copy(
+                liteModelIdOverride = liteModelId,
+                fastModelIdOverride = fastModelId,
+                complexModelIdOverride = complexModelId,
+            )
+            return OperationResult.Success(Unit)
+        }
     }
 
     private class FakeProfileRepository(

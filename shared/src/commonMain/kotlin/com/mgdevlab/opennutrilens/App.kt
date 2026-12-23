@@ -67,6 +67,9 @@ import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.Templ
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.TemplatesScreen
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.onboarding.presentation.OnboardingRouteScreen
+import com.mgdevlab.opennutrilens.features.settings.presentation.AiSettingsRouteScreen
+import com.mgdevlab.opennutrilens.features.settings.presentation.GoalsSettingsRouteScreen
+import com.mgdevlab.opennutrilens.features.settings.presentation.ProfileSettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.statistics.presentation.DayDrillDownRouteScreen
 import kotlinx.datetime.LocalDate
 import com.mgdevlab.opennutrilens.resources.Res
@@ -109,6 +112,9 @@ private val AppNavSavedStateConfig = SavedStateConfiguration {
             subclass(AppRoute.TemplateComposer::class, AppRoute.TemplateComposer.serializer())
             subclass(AppRoute.ComingSoonLogger::class, AppRoute.ComingSoonLogger.serializer())
             subclass(AppRoute.StatsDayDetail::class, AppRoute.StatsDayDetail.serializer())
+            subclass(AppRoute.ProfileSettings::class, AppRoute.ProfileSettings.serializer())
+            subclass(AppRoute.GoalsSettings::class, AppRoute.GoalsSettings.serializer())
+            subclass(AppRoute.AiSettings::class, AppRoute.AiSettings.serializer())
         }
     }
 }
@@ -213,14 +219,19 @@ fun App(
                             }
                             entry<AppRoute.Dashboard> {
                                 DashboardRouteScreen(
-                                    isDarkTheme = useDarkTheme,
+                                    themeMode = loadedState.themeMode,
                                     currentLanguageTag = loadedState.languageTag,
-                                    onToggleTheme = {
-                                        appViewModel.setThemeMode(
-                                            if (useDarkTheme) ThemeMode.LIGHT else ThemeMode.DARK,
-                                        )
-                                    },
+                                    onSelectThemeMode = appViewModel::setThemeMode,
                                     onSelectLanguage = appViewModel::setLanguage,
+                                    onOpenProfileSettings = {
+                                        backStack.add(AppRoute.ProfileSettings)
+                                    },
+                                    onOpenGoalsSettings = {
+                                        backStack.add(AppRoute.GoalsSettings)
+                                    },
+                                    onOpenAiSettings = {
+                                        backStack.add(AppRoute.AiSettings)
+                                    },
                                     onOpenDiagnostics = {
                                         backStack.add(AppRoute.Diagnostics)
                                     },
@@ -404,6 +415,33 @@ fun App(
                                     onOpenOnTodayTab = { date ->
                                         pendingTodayJumpDate = date
                                         while (backStack.size > 1 && backStack.lastOrNull() != AppRoute.Dashboard) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.ProfileSettings> {
+                                ProfileSettingsRouteScreen(
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.GoalsSettings> {
+                                GoalsSettingsRouteScreen(
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.AiSettings> {
+                                AiSettingsRouteScreen(
+                                    onBack = {
+                                        if (backStack.size > 1) {
                                             backStack.removeAt(backStack.lastIndex)
                                         }
                                     },

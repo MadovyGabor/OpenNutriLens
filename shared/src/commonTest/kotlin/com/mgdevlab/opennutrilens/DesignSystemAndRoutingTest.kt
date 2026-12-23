@@ -57,9 +57,15 @@ class DesignSystemAndRoutingTest {
         val onboardingEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.Onboarding)
         val dashboardEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.Dashboard)
         val diagEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.Diagnostics)
+        val profileSettingsEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.ProfileSettings)
+        val goalsSettingsEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.GoalsSettings)
+        val aiSettingsEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.AiSettings)
 
         assertEquals(AppRoute.Onboarding, json.decodeFromString(AppRoute.serializer(), onboardingEncoded))
         assertEquals(AppRoute.Dashboard, json.decodeFromString(AppRoute.serializer(), dashboardEncoded))
         assertEquals(AppRoute.Diagnostics, json.decodeFromString(AppRoute.serializer(), diagEncoded))
+        assertEquals(AppRoute.ProfileSettings, json.decodeFromString(AppRoute.serializer(), profileSettingsEncoded))
+        assertEquals(AppRoute.GoalsSettings, json.decodeFromString(AppRoute.serializer(), goalsSettingsEncoded))
+        assertEquals(AppRoute.AiSettings, json.decodeFromString(AppRoute.serializer(), aiSettingsEncoded))
     }
 }

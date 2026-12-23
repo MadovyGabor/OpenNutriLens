@@ -17,6 +17,7 @@
     <string name="macro_protein_title">Fehérje</string>
     <string name="macro_carbs_title">Szénhidrát</string>
     <string name="macro_fat_title">Zsír</string>
+    <string name="macro_water_title">Víz</string>
     <string name="open_diagnostics">Platform diagnosztika</string>
     <string name="diagnostics_title">Platform diagnosztika</string>
     <string name="back_label">Vissza</string>
@@ -453,4 +454,123 @@
     <string name="stats_day_empty_subtitle">Nyisd meg ezt a napot a Ma fülön étkezés vagy víz hozzáadásához.</string>
     <string name="stats_day_ingredients_label">Összetevők</string>
     <string name="stats_day_hidden_fat_badge">Rejtett zsír</string>
+
+    <!-- Settings (Milestone 5) -->
+    <string name="settings_section_profile_goals">Profil és célok</string>
+    <string name="settings_section_ai">AI és intelligencia</string>
+    <string name="settings_section_appearance">Megjelenés és nyelv</string>
+    <string name="settings_section_system">Rendszer</string>
+    <string name="settings_profile_row_title">Profil és testadatok</string>
+    <string name="settings_goals_row_title">Célok és terv</string>
+    <string name="settings_ai_row_title">AI és API-kulcs</string>
+    <string name="settings_theme_system">Rendszer</string>
+    <string name="settings_theme_light">Világos</string>
+    <string name="settings_theme_dark">Sötét</string>
+    <string name="settings_version_label">Alkalmazás verzió</string>
+    <string name="settings_ai_status_connected">Csatlakozva</string>
+    <string name="settings_ai_status_not_set">Nincs beállítva</string>
+    <string name="settings_goals_custom_badge">Egyéni</string>
+
+    <string name="settings_profile_title">Profil és testadatok</string>
+    <string name="settings_profile_sex_section">Biológiai nem</string>
+    <string name="settings_profile_metrics_section">Testadatok</string>
+    <string name="settings_profile_activity_section">Aktivitási szint</string>
+    <string name="settings_profile_metric_age">Kor</string>
+    <string name="settings_profile_metric_height">Magasság</string>
+    <string name="settings_profile_metric_weight">Testsúly</string>
+    <string name="settings_profile_sheet_done">Kész</string>
+    <string name="settings_profile_recalc_title">Napi célok újraszámolása mától</string>
+    <string name="settings_profile_recalc_subtitle">Frissíti a kalória-, makró- és víz-célokat az új adatok alapján.</string>
+    <string name="settings_profile_recalc_history_note">A Statisztika korábbi napjai változatlanok maradnak.</string>
+    <string name="settings_profile_save">Változások mentése</string>
+    <string name="settings_profile_saved">Profil frissítve</string>
+
+    <string name="settings_goals_title">Célok és terv</string>
+    <string name="settings_goals_effective_today">Mától érvényes</string>
+    <string name="settings_goals_plan_section">Táplálkozási terv</string>
+    <string name="settings_goals_targets_section">Napi célok</string>
+    <string name="settings_goals_reset_recommended">Visszaállítás ajánlott TDEE-re</string>
+    <string name="settings_goals_save">Célok mentése</string>
+    <string name="settings_goals_saved">Napi célok frissítve mától</string>
+
+    <string name="settings_ai_title">AI és API-kulcs (BYOK)</string>
+    <string name="settings_ai_key_section">Gemini API-kulcs</string>
+    <string name="settings_ai_test_key">Kulcs tesztelése</string>
+    <string name="settings_ai_testing">Tesztelés…</string>
+    <string name="settings_ai_save_key">Kulcs mentése</string>
+    <string name="settings_ai_remove_key">Mentett kulcs törlése</string>
+    <string name="settings_ai_remove_dialog_title">Törlöd a Gemini API-kulcsot?</string>
+    <string name="settings_ai_remove_dialog_body">Az AI fotó-, hang- és címkefelismerés szünetelni fog, amíg újra nem adsz meg kulcsot. A kézi naplózás és a sablonok offline is működnek.</string>
+    <string name="settings_ai_remove_confirm">Törlés</string>
+    <string name="settings_ai_key_saved">API-kulcs biztonságosan elmentve</string>
+    <string name="settings_ai_key_removed">API-kulcs törölve</string>
+    <string name="settings_ai_test_valid">A kulcs érvényes és használatra kész.</string>
+    <string name="settings_ai_test_invalid">Érvénytelen API-kulcs vagy hiányzó jogosultság.</string>
+    <string name="settings_ai_test_rate_limited">Elérted a lekérdezési limitet. Próbáld újra később.</string>
+    <string name="settings_ai_test_server_error">A Gemini API hibát adott vissza (HTTP %1$d).</string>
+    <string name="settings_ai_test_network_error">Nem sikerült elérni a Gemini API-t. Ellenőrizd az internetkapcsolatot.</string>
+    <string name="settings_ai_test_blank">Előbb adj meg egy Gemini API-kulcsot.</string>
+    <string name="settings_ai_model_section">AI modell</string>
+    <string name="settings_ai_model_lite_title">Lite (Címke és szöveg)</string>
+    <string name="settings_ai_model_lite_subtitle">Legolcsóbb és leggyorsabb — tápérték-címkékhez és szöveghez</string>
+    <string name="settings_ai_model_lite_badge">Lite</string>
+    <string name="settings_ai_model_fast_title">Gyors</string>
+    <string name="settings_ai_model_fast_subtitle">Gyors válasz és alacsony költség a mindennapi naplózáshoz.</string>
+    <string name="settings_ai_model_fast_badge">Flash</string>
+    <string name="settings_ai_model_complex_title">Összetett</string>
+    <string name="settings_ai_model_complex_subtitle">Alaposabb elemzés több összetevős ételekhez és bonyolult címkékhez.</string>
+    <string name="settings_ai_model_complex_badge">Pro</string>
+    <string name="settings_ai_model_updated">AI modell beállítás frissítve</string>
+
+    <string name="settings_error_save_failed">Nem sikerült menteni a módosításokat. Próbáld újra.</string>
+    <string name="settings_error_invalid_number">Adj meg egy érvényes egész számot.</string>
+    <string name="settings_error_must_be_positive">Az értéknek nullánál nagyobbnak kell lennie.</string>
+
+    <!-- Settings Polish & Advanced AI Models -->
+    <string name="settings_profile_row_subtitle">Nem, kor, magasság, testsúly és aktivitás</string>
+    <string name="settings_goals_row_subtitle">Napi kalória-, makró- és vízcél</string>
+    <string name="settings_theme_dialog_title">Téma kiválasztása</string>
+    <string name="settings_language_dialog_title">Nyelv kiválasztása</string>
+
+    <string name="unit_years_short">év</string>
+    <string name="settings_profile_save_recalc">Mentés és újraszámolás</string>
+    <string name="settings_profile_confirm_title">Frissíted a profilt és a célokat?</string>
+    <string name="settings_profile_confirm_recalc_action">Mentés és újraszámolás</string>
+    <string name="settings_profile_confirm_profile_only_action">Csak a profil mentése</string>
+    <string name="settings_profile_custom_override_note">Jelenleg egyéni makrócélokat használsz. Válaszd a „Csak a profil mentése” gombot, ha meg szeretnéd tartani őket.</string>
+
+    <string name="settings_goals_active_plan_title">Aktív terv</string>
+    <string name="settings_goals_energy_burn_line">Alapanyagcsere: %1$d kcal · Napi szükséglet: %2$d kcal</string>
+    <string name="settings_goals_energy_info_title">Mi az a BMR és TDEE?</string>
+    <string name="settings_goals_energy_info_body">A BMR (alapanyagcsere) az a kalória, amit a tested teljes nyugalomban eléget. A TDEE (teljes napi energiaigény) ehhez adja hozzá a napi mozgásodat és edzéseidet, ez alapján számítjuk a célodat.</string>
+    <string name="settings_goals_confirm_title">Frissíted a napi célokat?</string>
+    <string name="settings_goals_confirm_action">Megerősítés</string>
+    <string name="settings_goals_bmr_short">BMR</string>
+    <string name="settings_goals_tdee_short">TDEE</string>
+    <string name="settings_goals_applies_today_note">Mától érvényes · A korábbi napok változatlanok.</string>
+    <string name="settings_theme_system_subtitle">Követi a készülék beállítását</string>
+    <string name="settings_theme_light_subtitle">Meleg krém felület</string>
+    <string name="settings_theme_dark_subtitle">Mély szén felület</string>
+    <string name="settings_language_tag_system">SYS</string>
+    <string name="settings_language_system_subtitle">Készülék nyelvének követése</string>
+    <string name="language_name_en">English</string>
+    <string name="language_name_hu">Magyar</string>
+    <string name="language_name_sk">Slovenčina</string>
+
+    <string name="settings_ai_advanced_title">Haladó</string>
+    <string name="settings_ai_advanced_subtitle">Gemini modellazonosítók felülírása (Gyors / Összetett)</string>
+    <string name="settings_ai_fetch_models">Elérhető modellek lekérése</string>
+    <string name="settings_ai_fetching_models">Modellek lekérése…</string>
+    <string name="settings_ai_lite_model_label">Lite modell ID</string>
+    <string name="settings_ai_fast_model_label">Gyors modell ID</string>
+    <string name="settings_ai_complex_model_label">Összetett modell ID</string>
+    <string name="settings_ai_model_default_badge">Alapért.</string>
+    <string name="settings_ai_reset_models">Alapértelmezések visszaállítása</string>
+    <string name="settings_ai_models_reset_msg">Modell felülírások visszaállítva</string>
+    <string name="settings_ai_picker_lite_title">Lite modell kiválasztása</string>
+    <string name="settings_ai_picker_fast_title">Gyors modell kiválasztása</string>
+    <string name="settings_ai_picker_complex_title">Összetett modell kiválasztása</string>
+    <string name="settings_ai_models_empty">Nem érkezett generateContent-képes Gemini modell ehhez a kulcshoz.</string>
+    <string name="settings_ai_free_tier_note">A Gemini modelllistája nem jelzi az ingyenes kvóta-elérhetőséget. Ha a Kulcs tesztelése 429 vagy 403 hibát ad, válts vissza egy Flash modellre vagy állítsd vissza az alapértelmezést.</string>
+    <string name="dialog_ok">Rendben</string>
 </resources>

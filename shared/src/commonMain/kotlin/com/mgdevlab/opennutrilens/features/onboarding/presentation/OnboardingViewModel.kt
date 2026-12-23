@@ -239,6 +239,7 @@ class OnboardingViewModel(
                         waterGoalMl = plan.waterGoalMl,
                         isCustomOverride = false,
                         geminiApiKey = geminiApiKey,
+                        isTakingCreatine = current.isTakingCreatine && supportsCreatine(current.selectedGoalType),
                     ),
                 )
             } finally {

@@ -11,6 +11,7 @@ enum class ThemeMode {
 
 /** Selected Gemini model tier for AI meal & label analysis. */
 enum class AiModelTier {
+    LITE,
     FAST,
     COMPLEX,
 }
@@ -24,6 +25,9 @@ enum class AiModelTier {
  * @property aiModelTier Selected AI model tier ([AiModelTier.FAST] by default).
  * @property isOnboardingCompleted Whether initial daily macro goals have been configured.
  * @property healthConnectSyncEnabled Whether bidirectional Health Connect sync is enabled.
+ * @property liteModelIdOverride Optional custom Gemini model ID override for [AiModelTier.LITE].
+ * @property fastModelIdOverride Optional custom Gemini model ID override for [AiModelTier.FAST].
+ * @property complexModelIdOverride Optional custom Gemini model ID override for [AiModelTier.COMPLEX].
  */
 data class AppPreferences(
     val languageTag: String? = null,
@@ -31,6 +35,9 @@ data class AppPreferences(
     val aiModelTier: AiModelTier = AiModelTier.FAST,
     val isOnboardingCompleted: Boolean = false,
     val healthConnectSyncEnabled: Boolean = false,
+    val liteModelIdOverride: String? = null,
+    val fastModelIdOverride: String? = null,
+    val complexModelIdOverride: String? = null,
 )
 
 /** Typed domain errors for [AppPreferencesRepository] operations. */

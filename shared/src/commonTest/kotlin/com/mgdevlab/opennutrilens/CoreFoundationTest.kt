@@ -183,6 +183,19 @@ class CoreFoundationTest {
                 prefsFlow.value = prefsFlow.value.copy(healthConnectSyncEnabled = enabled)
                 return OperationResult.Success(Unit)
             }
+
+            override suspend fun setModelOverrides(
+                fastModelId: String?,
+                complexModelId: String?,
+                liteModelId: String?,
+            ): OperationResult<Unit, AppPreferencesError> {
+                prefsFlow.value = prefsFlow.value.copy(
+                    liteModelIdOverride = liteModelId,
+                    fastModelIdOverride = fastModelId,
+                    complexModelIdOverride = complexModelId,
+                )
+                return OperationResult.Success(Unit)
+            }
         }
         val snackbarController = SnackbarController()
         val viewModel = AppViewModel(

@@ -55,4 +55,13 @@ sealed interface AppRoute : NavKey {
     data class StatsDayDetail(
         val dateIso: String,
     ) : AppRoute
+
+    @Serializable
+    data object ProfileSettings : AppRoute
+
+    @Serializable
+    data object GoalsSettings : AppRoute
+
+    @Serializable
+    data object AiSettings : AppRoute
 }

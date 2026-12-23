@@ -1,0 +1,1 @@
+ALTER TABLE app_preferences ADD COLUMN lite_model_id_override TEXT;
