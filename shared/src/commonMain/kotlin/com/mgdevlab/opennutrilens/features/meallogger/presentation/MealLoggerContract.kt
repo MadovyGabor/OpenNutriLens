@@ -3,13 +3,14 @@ package com.mgdevlab.opennutrilens.features.meallogger.presentation
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
+import com.mgdevlab.opennutrilens.features.meallogger.domain.DailyConsumedMacros
+import com.mgdevlab.opennutrilens.features.meallogger.domain.DailyMacroTargets
+import com.mgdevlab.opennutrilens.features.meallogger.domain.DetailPortionOption
 import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchResult
 import com.mgdevlab.opennutrilens.features.meallogger.domain.MacroCalculator
 import com.mgdevlab.opennutrilens.features.meallogger.domain.MacroTotals
 import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualAmountUnit
-import com.mgdevlab.opennutrilens.features.meallogger.domain.MeasurementUnit
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchFilter
-import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePreset
 import kotlinx.datetime.LocalDate
 
 /** State for `FoodSearchScreen` (both normal meal logging and `pickerMode` for templates). */
@@ -17,47 +18,33 @@ data class SearchScreenState(
     val query: String = "",
     val activeFilter: SearchFilter = SearchFilter.ALL,
     val isLoading: Boolean = false,
-    val isShowingRecentEmptyState: Boolean = true,
-    val isShowingPopularFallback: Boolean = false,
     val hasHistory: Boolean = false,
     val hasTemplates: Boolean = false,
+    val recentHistoryResults: List<FoodSearchResult> = emptyList(),
+    val popularBaseResults: List<FoodSearchResult> = emptyList(),
     val localResults: List<FoodSearchResult> = emptyList(),
-    val lastAddedName: String? = null,
-    val sessionAddedCount: Int = 0,
     val isPickerMode: Boolean = false,
 )
 
-/** State for `FoodDetailScreen` with flexible units (`g`, `pc`, `ml`, `l`) and size presets. */
+/** State for `FoodDetailScreen` with a unified Kalorické Tabuľky-style 2-field portion row. */
 data class FoodDetailState(
     val result: FoodSearchResult? = null,
-    val selectedUnit: MeasurementUnit = MeasurementUnit.GRAMS,
-    val amountInput: String = "100",
-    val pieceQuantityInput: String = "1",
-    val gramsPerPieceInput: String = "50",
-    val selectedPresetId: String? = null,
+    val portionOptions: List<DetailPortionOption> = emptyList(),
+    val selectedOptionId: String = "",
+    val quantityInput: String = "1",
     val isInvalidAmount: Boolean = false,
     val isSaving: Boolean = false,
     val isPickerMode: Boolean = false,
 ) {
-    /** Computes the total gram weight for the current unit & input fields, or `null` if invalid. */
+    val selectedOption: DetailPortionOption?
+        get() = portionOptions.firstOrNull { it.id == selectedOptionId }
+
     fun computedGrams(): Double? {
-        val currentResult = result ?: return null
-        val density = currentResult.densityGPerMl.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
-        val raw = when (selectedUnit) {
-            MeasurementUnit.GRAMS -> parsePositiveOrZero(amountInput)
-            MeasurementUnit.MILLILITERS -> parsePositiveOrZero(amountInput)?.let { it * density }
-            MeasurementUnit.LITERS -> parsePositiveOrZero(amountInput)?.let { it * 1000.0 * density }
-            MeasurementUnit.PIECE -> {
-                val qty = parsePositiveOrZero(pieceQuantityInput) ?: return null
-                val perPiece = parsePositiveOrZero(gramsPerPieceInput) ?: return null
-                if (qty <= 0.0 || perPiece <= 0.0) return null
-                qty * perPiece
-            }
-        } ?: return null
-        return MacroCalculator.roundOneDecimal(raw)
+        val option = selectedOption ?: return null
+        val qty = parsePositiveOrZero(quantityInput) ?: return null
+        return MacroCalculator.roundOneDecimal(qty * option.gramsPerUnit)
     }
 
-    /** Returns live scaled [MacroTotals] for the current inputs, or `null` if not computable. */
     fun liveMacros(): MacroTotals? {
         val currentResult = result ?: return null
         val grams = computedGrams() ?: return null
@@ -68,11 +55,35 @@ data class FoodDetailState(
         raw.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
 }
 
+/** Quick preset kinds shown in the Manual Entry custom portions section. */
+enum class CustomPortionPresetKind {
+    PIECE,
+    SMALL,
+    LARGE,
+    PACKAGE,
+}
+
+/** Editable custom portion draft row inside `ManualEntryScreen`. */
+data class ManualCustomPortionDraft(
+    val id: String,
+    val label: String,
+    val gramsInput: String,
+)
+
+/** Dialog state for adding a custom-named portion inside `ManualEntryScreen`. */
+data class CustomPortionDialogDraft(
+    val label: String = "",
+    val gramsInput: String = "",
+    val isLabelError: Boolean = false,
+    val isWeightError: Boolean = false,
+)
+
 /** Inline validation errors for `ManualEntryScreen`. */
 enum class ManualValidationError {
     NAME_REQUIRED,
     INVALID_GRAMS,
     INVALID_MACROS,
+    INVALID_CUSTOM_PORTIONS,
 }
 
 /** State for the clean single-item `ManualEntryScreen`. */
@@ -86,6 +97,8 @@ data class ManualEntryState(
     val caloriesInput: String = "",
     val isCaloriesManuallyEdited: Boolean = false,
     val saveAsTemplate: Boolean = false,
+    val customPortions: List<ManualCustomPortionDraft> = emptyList(),
+    val customPortionDialog: CustomPortionDialogDraft? = null,
     val validationError: ManualValidationError? = null,
     val isSaving: Boolean = false,
 )
@@ -149,6 +162,8 @@ data class MealLoggerState(
     val targetDate: LocalDate? = null,
     val selectedSlot: MealSlot = MealSlot.BREAKFAST,
     val languageTag: String = "en",
+    val dailyTargets: DailyMacroTargets = DailyMacroTargets(),
+    val dailyConsumed: DailyConsumedMacros = DailyConsumedMacros(),
     val search: SearchScreenState = SearchScreenState(),
     val detail: FoodDetailState = FoodDetailState(),
     val manual: ManualEntryState = ManualEntryState(),
@@ -176,15 +191,10 @@ sealed interface MealLoggerIntent {
         val result: FoodSearchResult,
         val pickerMode: Boolean = false,
     ) : MealLoggerIntent
-    data object ClearSearchAddedBanner : MealLoggerIntent
 
     // Food Detail intents
-    data class SelectDetailUnit(val unit: MeasurementUnit) : MealLoggerIntent
-    data class SelectDetailSizePreset(val preset: SizePreset) : MealLoggerIntent
-    data class UpdateDetailAmount(val input: String) : MealLoggerIntent
-    data class UpdateDetailPieceQuantity(val input: String) : MealLoggerIntent
-    data class StepDetailPieceQuantity(val delta: Int) : MealLoggerIntent
-    data class UpdateDetailGramsPerPiece(val input: String) : MealLoggerIntent
+    data class UpdateDetailQuantity(val input: String) : MealLoggerIntent
+    data class SelectDetailPortionOption(val optionId: String) : MealLoggerIntent
     data object ConfirmFoodDetail : MealLoggerIntent
 
     // Manual Entry intents (single-item)
@@ -202,11 +212,26 @@ sealed interface MealLoggerIntent {
     data class UpdateManualFat(val input: String) : MealLoggerIntent
     data class UpdateManualCalories(val input: String) : MealLoggerIntent
     data object ToggleSaveAsTemplate : MealLoggerIntent
+    data class AddManualCustomPortionPreset(
+        val label: String,
+        val presetKind: CustomPortionPresetKind,
+    ) : MealLoggerIntent
+    data class UpdateManualCustomPortionWeight(
+        val id: String,
+        val input: String,
+    ) : MealLoggerIntent
+    data class RemoveManualCustomPortion(val id: String) : MealLoggerIntent
+    data object OpenCustomPortionDialog : MealLoggerIntent
+    data object DismissCustomPortionDialog : MealLoggerIntent
+    data class UpdateCustomPortionDialogLabel(val label: String) : MealLoggerIntent
+    data class UpdateCustomPortionDialogWeight(val input: String) : MealLoggerIntent
+    data object ConfirmCustomPortionDialog : MealLoggerIntent
     data object SubmitManualMeal : MealLoggerIntent
 
     // Templates intents
     data class UpdateTemplateQuery(val query: String) : MealLoggerIntent
     data class LogTemplate(val template: SavedTemplate) : MealLoggerIntent
+    data class SelectTemplateForDetail(val template: SavedTemplate) : MealLoggerIntent
     data class RequestDeleteTemplate(val template: SavedTemplate) : MealLoggerIntent
     data object CancelDeleteTemplate : MealLoggerIntent
     data object ConfirmDeleteTemplate : MealLoggerIntent
@@ -244,8 +269,10 @@ sealed interface MealLoggerEffect {
     data class ShowMessage(
         val message: MealLoggerMessage,
         val mealName: String? = null,
+        val caloriesKcal: Int? = null,
     ) : MealLoggerEffect
 
     data object PopBack : MealLoggerEffect
+    data object PopToDashboard : MealLoggerEffect
     data object PopToTemplateComposer : MealLoggerEffect
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
+import com.mgdevlab.opennutrilens.core.presentation.components.ProvideBottomBarHeight
 import com.mgdevlab.opennutrilens.core.presentation.utils.UiText
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarEvent
@@ -137,6 +138,7 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = OpenNutriLensTheme.spacing
+    ProvideBottomBarHeight(80.dp)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

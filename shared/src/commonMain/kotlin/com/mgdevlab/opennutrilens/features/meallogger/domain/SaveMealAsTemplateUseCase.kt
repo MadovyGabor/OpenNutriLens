@@ -6,6 +6,7 @@ import com.mgdevlab.opennutrilens.features.meals.domain.MealError
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateItem
+import com.mgdevlab.opennutrilens.features.meals.domain.TemplatePortion
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
@@ -24,6 +25,8 @@ class SaveMealAsTemplateUseCase(
     suspend operator fun invoke(
         meal: LoggedMeal,
         defaultSlot: MealSlot = meal.mealSlot,
+        isLiquid: Boolean = false,
+        customPortions: List<ManualCustomPortionInput> = emptyList(),
     ): OperationResult<SavedTemplate, MealError> {
         val trimmedName = meal.name.trim()
         if (trimmedName.isEmpty()) {
@@ -45,6 +48,16 @@ class SaveMealAsTemplateUseCase(
                 sortOrder = index,
             )
         }
+        val templatePortions = customPortions
+            .filter { it.label.trim().isNotEmpty() && it.grams.isFinite() && it.grams > 0.0 }
+            .mapIndexed { index, portion ->
+                TemplatePortion(
+                    uuid = uuidGenerator(),
+                    label = portion.label.trim(),
+                    grams = MacroCalculator.roundOneDecimal(portion.grams),
+                    sortOrder = index,
+                )
+            }
 
         val template = SavedTemplate(
             uuid = uuidGenerator(),
@@ -58,7 +71,9 @@ class SaveMealAsTemplateUseCase(
             createdAtEpochMs = now,
             updatedAtEpochMs = now,
             lastUsedAtEpochMs = null,
+            isLiquid = isLiquid,
             items = templateItems,
+            portions = templatePortions,
         ).withRecomputedTotals()
 
         return when (val result = templateRepository.upsertTemplate(template)) {

@@ -9,7 +9,8 @@ CREATE TABLE saved_templates (
     total_fat_g REAL NOT NULL,
     created_at_epoch_ms INTEGER NOT NULL,
     updated_at_epoch_ms INTEGER NOT NULL,
-    last_used_at_epoch_ms INTEGER
+    last_used_at_epoch_ms INTEGER,
+    is_liquid INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX idx_saved_templates_sort
@@ -37,9 +38,10 @@ INSERT OR IGNORE INTO saved_templates (
     total_fat_g,
     created_at_epoch_ms,
     updated_at_epoch_ms,
-    last_used_at_epoch_ms
+    last_used_at_epoch_ms,
+    is_liquid
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateByUuid:
 UPDATE saved_templates
@@ -53,7 +55,8 @@ SET
     total_fat_g = ?,
     created_at_epoch_ms = ?,
     updated_at_epoch_ms = ?,
-    last_used_at_epoch_ms = ?
+    last_used_at_epoch_ms = ?,
+    is_liquid = ?
 WHERE uuid = ?;
 
 markUsed:

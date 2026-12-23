@@ -1,7 +1,7 @@
 package com.mgdevlab.opennutrilens.features.meallogger.presentation.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,119 +9,121 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.BakeryDining
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.Eco
-import androidx.compose.material.icons.rounded.Egg
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material.icons.rounded.LocalFlorist
-import androidx.compose.material.icons.rounded.QrCode2
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.RestaurantMenu
-import androidx.compose.material.icons.rounded.SetMeal
-import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
-import com.mgdevlab.opennutrilens.core.designsystem.components.NutriHeroCard
-import com.mgdevlab.opennutrilens.core.designsystem.components.NutriMacroSummaryRow
-import com.mgdevlab.opennutrilens.core.designsystem.components.NutriNumberField
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriBottomActionBar
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriMacroStrip
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriPrimaryButton
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionCard
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
-import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodCategory
-import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchResult
-import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchSource
-import com.mgdevlab.opennutrilens.features.meallogger.domain.MeasurementUnit
-import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePreset
-import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePresetKind
+import com.mgdevlab.opennutrilens.features.meallogger.domain.DailyConsumedMacros
+import com.mgdevlab.opennutrilens.features.meallogger.domain.DailyMacroTargets
+import com.mgdevlab.opennutrilens.features.meallogger.domain.DetailPortionOption
+import com.mgdevlab.opennutrilens.features.meallogger.domain.PortionOptionKind
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.FoodDetailState
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerIntent
-import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.MealSlotChipRow
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.DailyIntakeImpactCard
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.MealSlotDropdown
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.foodCategoryBadgeColors
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.foodCategoryOrSourceIcon
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.back_label
-import com.mgdevlab.opennutrilens.resources.logger_detail_add_cta
-import com.mgdevlab.opennutrilens.resources.logger_detail_add_to_template_cta
-import com.mgdevlab.opennutrilens.resources.logger_detail_amount_label
-import com.mgdevlab.opennutrilens.resources.logger_detail_decrease_qty_cd
-import com.mgdevlab.opennutrilens.resources.logger_detail_increase_qty_cd
-import com.mgdevlab.opennutrilens.resources.logger_detail_per_100g
-import com.mgdevlab.opennutrilens.resources.logger_detail_per_100ml
+import com.mgdevlab.opennutrilens.resources.logger_detail_add_to_template_with_kcal_cta
+import com.mgdevlab.opennutrilens.resources.logger_detail_add_with_kcal_cta
 import com.mgdevlab.opennutrilens.resources.logger_detail_picker_title
-import com.mgdevlab.opennutrilens.resources.logger_detail_piece_total_format
-import com.mgdevlab.opennutrilens.resources.logger_detail_presets_label
-import com.mgdevlab.opennutrilens.resources.logger_detail_qty_label
+import com.mgdevlab.opennutrilens.resources.logger_detail_portion_selector_cd
 import com.mgdevlab.opennutrilens.resources.logger_detail_title
-import com.mgdevlab.opennutrilens.resources.logger_detail_unit_label
-import com.mgdevlab.opennutrilens.resources.logger_detail_weight_per_piece_label
-import com.mgdevlab.opennutrilens.resources.logger_preset_bowl
-import com.mgdevlab.opennutrilens.resources.logger_preset_cup
-import com.mgdevlab.opennutrilens.resources.logger_preset_glass
-import com.mgdevlab.opennutrilens.resources.logger_preset_large
-import com.mgdevlab.opennutrilens.resources.logger_preset_medium
-import com.mgdevlab.opennutrilens.resources.logger_preset_package
-import com.mgdevlab.opennutrilens.resources.logger_preset_serving
-import com.mgdevlab.opennutrilens.resources.logger_preset_slice
-import com.mgdevlab.opennutrilens.resources.logger_preset_small
-import com.mgdevlab.opennutrilens.resources.logger_preset_tbsp
-import com.mgdevlab.opennutrilens.resources.logger_preset_tsp
-import com.mgdevlab.opennutrilens.resources.logger_preset_with_amount
+import com.mgdevlab.opennutrilens.resources.logger_portion_1g
+import com.mgdevlab.opennutrilens.resources.logger_portion_1ml
+import com.mgdevlab.opennutrilens.resources.logger_portion_bowl
+import com.mgdevlab.opennutrilens.resources.logger_portion_cup
+import com.mgdevlab.opennutrilens.resources.logger_portion_custom
+import com.mgdevlab.opennutrilens.resources.logger_portion_glass
+import com.mgdevlab.opennutrilens.resources.logger_portion_large
+import com.mgdevlab.opennutrilens.resources.logger_portion_medium
+import com.mgdevlab.opennutrilens.resources.logger_portion_package
+import com.mgdevlab.opennutrilens.resources.logger_portion_piece
+import com.mgdevlab.opennutrilens.resources.logger_portion_serving
+import com.mgdevlab.opennutrilens.resources.logger_portion_serving_only
+import com.mgdevlab.opennutrilens.resources.logger_portion_slice
+import com.mgdevlab.opennutrilens.resources.logger_portion_small
+import com.mgdevlab.opennutrilens.resources.logger_portion_tbsp
+import com.mgdevlab.opennutrilens.resources.logger_portion_tsp
 import com.mgdevlab.opennutrilens.resources.logger_search_invalid_grams
 import com.mgdevlab.opennutrilens.resources.logger_unit_g
-import com.mgdevlab.opennutrilens.resources.logger_unit_l
 import com.mgdevlab.opennutrilens.resources.logger_unit_ml
-import com.mgdevlab.opennutrilens.resources.logger_unit_pc
-import com.mgdevlab.opennutrilens.resources.macro_carbs
-import com.mgdevlab.opennutrilens.resources.macro_fat
-import com.mgdevlab.opennutrilens.resources.macro_kcal
-import com.mgdevlab.opennutrilens.resources.macro_protein
+import com.mgdevlab.opennutrilens.resources.macro_carbs_title
+import com.mgdevlab.opennutrilens.resources.macro_fat_title
+import com.mgdevlab.opennutrilens.resources.macro_protein_title
 import com.mgdevlab.opennutrilens.resources.unit_grams
 import com.mgdevlab.opennutrilens.resources.unit_kcal
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Full-screen Food Detail screen (step 2 of Search -> Food Detail) with flexible `g` / `pc` /
- * `ml` / `l` units, piece stepper + editable weight per piece, size presets, and live macro summary.
+ * Full-screen Food Detail screen (step 2 of Search -> Food Detail) with right-aligned
+ * [MealSlotDropdown], a unified 2-field portion dropdown matched in width, calm [NutriMacroStrip],
+ * high-contrast [DailyIntakeImpactCard], and flat bottom action bar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FoodDetailScreen(
     selectedSlot: MealSlot,
     detailState: FoodDetailState,
+    dailyConsumed: DailyConsumedMacros,
+    dailyTargets: DailyMacroTargets,
     onIntent: (MealLoggerIntent) -> Unit,
     onBack: () -> Unit,
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val result = detailState.result
+    val liveMacros = result?.let { detailState.liveMacros() ?: it.macrosForGrams(0.0) }
+    val gramsUnit = stringResource(Res.string.unit_grams)
+    val kcalUnit = stringResource(Res.string.unit_kcal)
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -151,41 +153,42 @@ fun FoodDetailScreen(
                         )
                     }
                 },
+                actions = {
+                    if (!detailState.isPickerMode) {
+                        MealSlotDropdown(
+                            selectedSlot = selectedSlot,
+                            onSelectSlot = { onIntent(MealLoggerIntent.SelectSlot(it)) },
+                            modifier = Modifier.padding(end = spacing.sm),
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
             )
         },
         bottomBar = {
-            if (result != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 4.dp,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = spacing.lg, vertical = spacing.md),
-                    ) {
-                        NutriPrimaryButton(
-                            text = stringResource(
-                                if (detailState.isPickerMode) {
-                                    Res.string.logger_detail_add_to_template_cta
-                                } else {
-                                    Res.string.logger_detail_add_cta
-                                },
-                            ),
-                            onClick = { onIntent(MealLoggerIntent.ConfirmFoodDetail) },
-                            isLoading = detailState.isSaving,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+            if (result != null && liveMacros != null) {
+                NutriBottomActionBar {
+                    val kcal = liveMacros.caloriesKcal.roundToInt()
+                    NutriPrimaryButton(
+                        text = stringResource(
+                            if (detailState.isPickerMode) {
+                                Res.string.logger_detail_add_to_template_with_kcal_cta
+                            } else {
+                                Res.string.logger_detail_add_with_kcal_cta
+                            },
+                            kcal,
+                        ),
+                        onClick = { onIntent(MealLoggerIntent.ConfirmFoodDetail) },
+                        isLoading = detailState.isSaving,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         },
     ) { innerPadding ->
-        if (result == null) {
+        if (result == null || liveMacros == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -201,9 +204,8 @@ fun FoodDetailScreen(
             return@Scaffold
         }
 
-        val gramsUnit = stringResource(Res.string.unit_grams)
-        val kcalUnit = stringResource(Res.string.unit_kcal)
-        val liveMacros = detailState.liveMacros() ?: result.macrosForGrams(0.0)
+        val (badgeContainer, badgeTint) = foodCategoryBadgeColors(result)
+        val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
 
         Column(
             modifier = Modifier
@@ -211,366 +213,286 @@ fun FoodDetailScreen(
                 .padding(innerPadding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.lg, vertical = spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(spacing.lg),
+                .padding(horizontal = spacing.lg, vertical = spacing.md),
+            verticalArrangement = Arrangement.spacedBy(spacing.section),
         ) {
-            // 1. Header Card
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(spacing.lg),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
+            // Card 1 — Food Header + Unified 2-Field Portion Row + Live Macro Strip
+            NutriSectionCard(shape = MaterialTheme.shapes.large) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
                 ) {
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(56.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.md),
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = foodDetailIcon(result),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp),
-                            )
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = badgeContainer,
+                            modifier = Modifier.size(52.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = foodCategoryOrSourceIcon(result),
+                                    contentDescription = null,
+                                    tint = badgeTint,
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
                         }
-                    }
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                    ) {
-                        Text(
-                            text = result.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (!result.subtitle.isNullOrBlank()) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
                             Text(
-                                text = result.subtitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                text = result.title,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                        }
-                        if (result.directTotalCaloriesKcal == null) {
-                            Text(
-                                text = stringResource(
-                                    if (result.isLiquid) {
-                                        Res.string.logger_detail_per_100ml
-                                    } else {
-                                        Res.string.logger_detail_per_100g
-                                    },
-                                    result.caloriesPer100g.roundToInt(),
-                                ),
-                                style = MaterialTheme.typography.bodySmall.withTabularFigures(),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 2. Meal Slot chips (hidden in template picker mode)
-            if (!detailState.isPickerMode) {
-                MealSlotChipRow(
-                    selectedSlot = selectedSlot,
-                    onSelectSlot = { onIntent(MealLoggerIntent.SelectSlot(it)) },
-                )
-            }
-
-            // 3. Unit Selector Row
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                Text(
-                    text = stringResource(Res.string.logger_detail_unit_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val availableUnits = if (result.isLiquid) {
-                    listOf(
-                        MeasurementUnit.MILLILITERS,
-                        MeasurementUnit.LITERS,
-                        MeasurementUnit.GRAMS,
-                        MeasurementUnit.PIECE,
-                    )
-                } else {
-                    listOf(
-                        MeasurementUnit.GRAMS,
-                        MeasurementUnit.PIECE,
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                ) {
-                    availableUnits.forEach { unit ->
-                        val selected = detailState.selectedUnit == unit
-                        Surface(
-                            onClick = { onIntent(MealLoggerIntent.SelectDetailUnit(unit)) },
-                            shape = MaterialTheme.shapes.small,
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                            },
-                            border = BorderStroke(
-                                width = if (selected) 2.dp else 1.dp,
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.secondary
-                                } else {
-                                    MaterialTheme.colorScheme.outlineVariant
-                                },
-                            ),
-                            modifier = Modifier.defaultMinSize(minWidth = 72.dp, minHeight = spacing.touchTargetMin),
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
-                            ) {
+                            if (!result.subtitle.isNullOrBlank()) {
                                 Text(
-                                    text = unitLabel(unit),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.onSecondaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
+                                    text = result.subtitle,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
                     }
-                }
-            }
 
-            // 4. Amount / Piece Controls
-            if (detailState.selectedUnit == MeasurementUnit.PIECE) {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+                    HorizontalDivider(color = dividerColor)
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
-                        OutlinedIconButton(
-                            onClick = { onIntent(MealLoggerIntent.StepDetailPieceQuantity(-1)) },
-                            modifier = Modifier.size(spacing.touchTargetMin),
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (detailState.isInvalidAmount) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                },
+                            ),
+                            modifier = Modifier
+                                .width(92.dp)
+                                .height(52.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Remove,
-                                contentDescription = stringResource(Res.string.logger_detail_decrease_qty_cd),
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                BasicTextField(
+                                    value = detailState.quantityInput,
+                                    onValueChange = { onIntent(MealLoggerIntent.UpdateDetailQuantity(it)) },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.titleLarge.withTabularFigures().copy(
+                                        textAlign = TextAlign.Center,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    ),
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Decimal,
+                                        imeAction = ImeAction.Done,
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = spacing.sm),
+                                )
+                            }
                         }
-                        NutriNumberField(
-                            value = detailState.pieceQuantityInput,
-                            onValueChange = { onIntent(MealLoggerIntent.UpdateDetailPieceQuantity(it)) },
-                            label = stringResource(Res.string.logger_detail_qty_label),
-                            unitSuffix = stringResource(Res.string.logger_unit_pc),
-                            keyboardType = KeyboardType.Decimal,
+
+                        PortionOptionDropdown(
+                            selectedOption = detailState.selectedOption,
+                            options = detailState.portionOptions,
+                            onSelectOption = { onIntent(MealLoggerIntent.SelectDetailPortionOption(it.id)) },
                             modifier = Modifier.weight(1f),
                         )
-                        OutlinedIconButton(
-                            onClick = { onIntent(MealLoggerIntent.StepDetailPieceQuantity(1)) },
-                            modifier = Modifier.size(spacing.touchTargetMin),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = stringResource(Res.string.logger_detail_increase_qty_cd),
-                            )
-                        }
                     }
 
-                    NutriNumberField(
-                        value = detailState.gramsPerPieceInput,
-                        onValueChange = { onIntent(MealLoggerIntent.UpdateDetailGramsPerPiece(it)) },
-                        label = stringResource(Res.string.logger_detail_weight_per_piece_label),
-                        unitSuffix = gramsUnit,
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Done,
-                        errorMessage = if (detailState.isInvalidAmount) {
-                            stringResource(Res.string.logger_search_invalid_grams)
+                    if (detailState.isInvalidAmount) {
+                        Text(
+                            text = stringResource(Res.string.logger_search_invalid_grams),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+
+                    HorizontalDivider(color = dividerColor)
+
+                    NutriMacroStrip(
+                        caloriesValue = liveMacros.caloriesKcal.roundToInt().toString(),
+                        caloriesUnit = kcalUnit,
+                        proteinLabel = stringResource(Res.string.macro_protein_title),
+                        proteinValue = "${formatOneDecimal(liveMacros.proteinG)} $gramsUnit",
+                        carbsLabel = stringResource(Res.string.macro_carbs_title),
+                        carbsValue = "${formatOneDecimal(liveMacros.carbsG)} $gramsUnit",
+                        fatLabel = stringResource(Res.string.macro_fat_title),
+                        fatValue = "${formatOneDecimal(liveMacros.fatG)} $gramsUnit",
+                        trailingBadge = if (liveMacros.grams > 0.0) {
+                            "${formatOneDecimal(liveMacros.grams)} $gramsUnit"
                         } else {
                             null
                         },
                     )
-
-                    val totalG = detailState.computedGrams()
-                    if (totalG != null) {
-                        Text(
-                            text = stringResource(
-                                Res.string.logger_detail_piece_total_format,
-                                detailState.pieceQuantityInput.ifBlank { "0" },
-                                detailState.gramsPerPieceInput.ifBlank { "0" },
-                                formatOneDecimal(totalG),
-                            ),
-                            style = MaterialTheme.typography.titleMedium.withTabularFigures(),
-                            color = MaterialTheme.colorScheme.secondary,
-                        )
-                    }
                 }
+            }
+
+            // Card 2 — Daily Intake Impact (4 stacked 2-segment progress bars)
+            DailyIntakeImpactCard(
+                macros = liveMacros,
+                dailyConsumed = dailyConsumed,
+                dailyTargets = dailyTargets,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PortionOptionDropdown(
+    selectedOption: DetailPortionOption?,
+    options: List<DetailPortionOption>,
+    onSelectOption: (DetailPortionOption) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+    val density = LocalDensity.current
+    var expanded by remember { mutableStateOf(false) }
+    var triggerWidthPx by remember { mutableIntStateOf(0) }
+    val cd = stringResource(Res.string.logger_detail_portion_selector_cd)
+
+    Box(
+        modifier = modifier.onGloballyPositioned { coordinates ->
+            triggerWidthPx = coordinates.size.width
+        },
+    ) {
+        Surface(
+            onClick = { expanded = true },
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 52.dp)
+                .semantics { contentDescription = cd },
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.md, vertical = spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = selectedOption?.let { portionOptionLabel(it) }.orEmpty(),
+                    style = MaterialTheme.typography.bodyLarge.withTabularFigures(),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = MaterialTheme.shapes.medium,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = if (triggerWidthPx > 0) {
+                Modifier.width(with(density) { triggerWidthPx.toDp() })
             } else {
-                NutriNumberField(
-                    value = detailState.amountInput,
-                    onValueChange = { onIntent(MealLoggerIntent.UpdateDetailAmount(it)) },
-                    label = stringResource(Res.string.logger_detail_amount_label),
-                    unitSuffix = unitLabel(detailState.selectedUnit),
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Done,
-                    errorMessage = if (detailState.isInvalidAmount) {
-                        stringResource(Res.string.logger_search_invalid_grams)
+                Modifier
+            },
+        ) {
+            options.forEach { option ->
+                val isSelected = option.id == selectedOption?.id
+                DropdownMenuItem(
+                    modifier = Modifier.background(
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
+                        } else {
+                            Color.Transparent
+                        },
+                    ),
+                    text = {
+                        Text(
+                            text = portionOptionLabel(option),
+                            style = MaterialTheme.typography.bodyLarge.withTabularFigures(),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     } else {
                         null
                     },
+                    onClick = {
+                        expanded = false
+                        onSelectOption(option)
+                    },
                 )
             }
-
-            // 5. Quick Size / Portion Presets
-            if (result.sizePresets.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                    Text(
-                        text = stringResource(Res.string.logger_detail_presets_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                    ) {
-                        result.sizePresets.forEach { preset ->
-                            val selected = detailState.selectedPresetId == preset.id
-                            Surface(
-                                onClick = { onIntent(MealLoggerIntent.SelectDetailSizePreset(preset)) },
-                                shape = MaterialTheme.shapes.small,
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerLow
-                                },
-                                border = BorderStroke(
-                                    width = if (selected) 1.5.dp else 1.dp,
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.outlineVariant
-                                    },
-                                ),
-                                modifier = Modifier.defaultMinSize(minHeight = spacing.touchTargetMin),
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
-                                ) {
-                                    Text(
-                                        text = sizePresetLabel(preset),
-                                        style = MaterialTheme.typography.labelLarge.withTabularFigures(),
-                                        color = if (selected) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                        maxLines = 1,
-                                        softWrap = false,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 6. Live Macro Summary Card
-            NutriHeroCard {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "${formatOneDecimal(liveMacros.grams)} $gramsUnit",
-                            style = MaterialTheme.typography.labelLarge.withTabularFigures(),
-                            color = MaterialTheme.colorScheme.secondary,
-                        )
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    NutriMacroSummaryRow(
-                        caloriesLabel = stringResource(Res.string.macro_kcal),
-                        caloriesValue = "${liveMacros.caloriesKcal.roundToInt()} $kcalUnit",
-                        proteinLabel = stringResource(Res.string.macro_protein),
-                        proteinValue = "${formatOneDecimal(liveMacros.proteinG)} $gramsUnit",
-                        carbsLabel = stringResource(Res.string.macro_carbs),
-                        carbsValue = "${formatOneDecimal(liveMacros.carbsG)} $gramsUnit",
-                        fatLabel = stringResource(Res.string.macro_fat),
-                        fatValue = "${formatOneDecimal(liveMacros.fatG)} $gramsUnit",
-                    )
-                }
-            }
         }
     }
 }
 
 @Composable
-private fun unitLabel(unit: MeasurementUnit): String = when (unit) {
-    MeasurementUnit.GRAMS -> stringResource(Res.string.logger_unit_g)
-    MeasurementUnit.PIECE -> stringResource(Res.string.logger_unit_pc)
-    MeasurementUnit.MILLILITERS -> stringResource(Res.string.logger_unit_ml)
-    MeasurementUnit.LITERS -> stringResource(Res.string.logger_unit_l)
-}
-
-@Composable
-private fun sizePresetLabel(preset: SizePreset): String {
-    val amountText = formatOneDecimal(preset.displayAmount)
-    val unitText = unitLabel(preset.displayUnit)
-    val name = when (preset.kind) {
-        SizePresetKind.SMALL -> stringResource(Res.string.logger_preset_small)
-        SizePresetKind.MEDIUM -> stringResource(Res.string.logger_preset_medium)
-        SizePresetKind.LARGE -> stringResource(Res.string.logger_preset_large)
-        SizePresetKind.BOWL -> stringResource(Res.string.logger_preset_bowl)
-        SizePresetKind.CUP -> stringResource(Res.string.logger_preset_cup)
-        SizePresetKind.GLASS -> stringResource(Res.string.logger_preset_glass)
-        SizePresetKind.TABLESPOON -> stringResource(Res.string.logger_preset_tbsp)
-        SizePresetKind.TEASPOON -> stringResource(Res.string.logger_preset_tsp)
-        SizePresetKind.SLICE -> stringResource(Res.string.logger_preset_slice)
-        SizePresetKind.SERVING -> stringResource(Res.string.logger_preset_serving)
-        SizePresetKind.PACKAGE -> stringResource(Res.string.logger_preset_package)
-        SizePresetKind.HUNDRED_G,
-        SizePresetKind.HUNDRED_ML,
-        -> return "$amountText $unitText"
+private fun portionOptionLabel(option: DetailPortionOption): String {
+    if (option.gramsPerUnit <= 0.0) {
+        return stringResource(Res.string.logger_portion_serving_only)
     }
-    return stringResource(Res.string.logger_preset_with_amount, name, amountText, unitText)
-}
-
-private fun foodDetailIcon(result: FoodSearchResult): ImageVector {
-    return when (result.source) {
-        FoodSearchSource.TEMPLATE -> Icons.Rounded.Bookmark
-        FoodSearchSource.CACHED_BARCODE -> Icons.Rounded.QrCode2
-        FoodSearchSource.HISTORY -> Icons.Rounded.History
-        FoodSearchSource.BASE_FOOD -> when (result.category) {
-            BaseFoodCategory.BAKERY_GRAINS -> Icons.Rounded.BakeryDining
-            BaseFoodCategory.MEAT_POULTRY_FISH -> Icons.Rounded.SetMeal
-            BaseFoodCategory.DAIRY_EGGS -> Icons.Rounded.Egg
-            BaseFoodCategory.VEGETABLES_LEGUMES -> Icons.Rounded.Eco
-            BaseFoodCategory.FRUITS -> Icons.Rounded.LocalFlorist
-            BaseFoodCategory.FATS_NUTS_SEEDS -> Icons.Rounded.WaterDrop
-            BaseFoodCategory.SWEETS_BEVERAGES_OTHER -> if (result.isLiquid) {
-                Icons.Rounded.LocalCafe
-            } else {
-                Icons.Rounded.Restaurant
-            }
-            null -> Icons.Rounded.RestaurantMenu
-        }
+    val amountText = formatOneDecimal(option.displayAmountInUnit ?: option.gramsPerUnit)
+    val unitText = stringResource(
+        if (option.isLiquidUnit) Res.string.logger_unit_ml else Res.string.logger_unit_g,
+    )
+    return when (option.kind) {
+        PortionOptionKind.GRAM -> stringResource(Res.string.logger_portion_1g)
+        PortionOptionKind.MILLILITER -> stringResource(Res.string.logger_portion_1ml)
+        PortionOptionKind.PIECE -> stringResource(Res.string.logger_portion_piece, formatOneDecimal(option.gramsPerUnit))
+        PortionOptionKind.SMALL -> stringResource(Res.string.logger_portion_small, amountText, unitText)
+        PortionOptionKind.MEDIUM -> stringResource(Res.string.logger_portion_medium, amountText, unitText)
+        PortionOptionKind.LARGE -> stringResource(Res.string.logger_portion_large, amountText, unitText)
+        PortionOptionKind.SERVING -> stringResource(Res.string.logger_portion_serving, amountText, unitText)
+        PortionOptionKind.SLICE -> stringResource(Res.string.logger_portion_slice, amountText, unitText)
+        PortionOptionKind.BOWL -> stringResource(Res.string.logger_portion_bowl, amountText, unitText)
+        PortionOptionKind.CUP -> stringResource(Res.string.logger_portion_cup, amountText, unitText)
+        PortionOptionKind.GLASS -> stringResource(Res.string.logger_portion_glass, amountText, unitText)
+        PortionOptionKind.TABLESPOON -> stringResource(Res.string.logger_portion_tbsp, amountText, unitText)
+        PortionOptionKind.TEASPOON -> stringResource(Res.string.logger_portion_tsp, amountText, unitText)
+        PortionOptionKind.PACKAGE -> stringResource(Res.string.logger_portion_package, amountText, unitText)
+        PortionOptionKind.CUSTOM -> stringResource(
+            Res.string.logger_portion_custom,
+            option.customLabel.orEmpty(),
+            amountText,
+            unitText,
+        )
     }
 }
 

@@ -25,6 +25,17 @@ class LogManualMealUseCase(
         if (trimmedName.isEmpty() || !isValidNonNegative(input.grams, input.caloriesKcal, input.proteinG, input.carbsG, input.fatG)) {
             return OperationResult.Error(MealError.INVALID_INPUT)
         }
+        if (input.saveAsTemplate && input.customPortions.isNotEmpty()) {
+            if (input.grams <= 0.0) {
+                return OperationResult.Error(MealError.INVALID_INPUT)
+            }
+            val portionsValid = input.customPortions.all { portion ->
+                portion.label.trim().isNotEmpty() && portion.grams.isFinite() && portion.grams > 0.0
+            }
+            if (!portionsValid) {
+                return OperationResult.Error(MealError.INVALID_INPUT)
+            }
+        }
 
         val now = clock.now().toEpochMilliseconds()
         val meal = LoggedMeal(
@@ -49,7 +60,12 @@ class LogManualMealUseCase(
         }
 
         if (input.saveAsTemplate) {
-            saveMealAsTemplateUseCase(meal = meal, defaultSlot = input.mealSlot)
+            saveMealAsTemplateUseCase(
+                meal = meal,
+                defaultSlot = input.mealSlot,
+                isLiquid = input.amountUnit == ManualAmountUnit.MILLILITERS,
+                customPortions = input.customPortions,
+            )
         }
 
         return OperationResult.Success(meal)

@@ -1,6 +1,7 @@
 package com.mgdevlab.opennutrilens.features.meallogger.domain
 
 import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
+import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
@@ -57,6 +58,7 @@ enum class SizePresetKind {
     PACKAGE,
     HUNDRED_G,
     HUNDRED_ML,
+    CUSTOM,
 }
 
 /** Quick portion / size preset displayed on `FoodDetailScreen`. */
@@ -66,6 +68,7 @@ data class SizePreset(
     val grams: Double,
     val displayUnit: MeasurementUnit = MeasurementUnit.GRAMS,
     val displayAmount: Double = grams,
+    val customLabel: String? = null,
 )
 
 /**
@@ -114,6 +117,226 @@ enum class SearchFilter {
     BASE_FOODS,
     TEMPLATES,
 }
+
+/** Already-consumed calorie and macro totals for the target date. */
+data class DailyConsumedMacros(
+    val caloriesKcal: Double = 0.0,
+    val proteinG: Double = 0.0,
+    val carbsG: Double = 0.0,
+    val fatG: Double = 0.0,
+)
+
+/** Semantic kind of selectable option in `FoodDetailScreen`'s unified portion dropdown. */
+enum class PortionOptionKind {
+    GRAM,
+    MILLILITER,
+    PIECE,
+    SMALL,
+    MEDIUM,
+    LARGE,
+    SERVING,
+    SLICE,
+    BOWL,
+    CUP,
+    GLASS,
+    TABLESPOON,
+    TEASPOON,
+    PACKAGE,
+    CUSTOM,
+}
+
+/**
+ * Single selectable option in `FoodDetailScreen`'s unified portion dropdown.
+ * Selecting a named portion keeps it selected; total grams = `quantity * gramsPerUnit`.
+ */
+data class DetailPortionOption(
+    val id: String,
+    val kind: PortionOptionKind,
+    val gramsPerUnit: Double,
+    val displayAmountInUnit: Double? = null,
+    val isLiquidUnit: Boolean = false,
+    val customLabel: String? = null,
+)
+
+/**
+ * Builds the ordered list of selectable portion options for `FoodDetailScreen`'s unified
+ * 2-field Kalorické Tabuľky-style portion row.
+ */
+fun buildDetailPortionOptions(result: FoodSearchResult): List<DetailPortionOption> {
+    if (result.directTotalCaloriesKcal != null) {
+        return listOf(
+            DetailPortionOption(
+                id = "direct_serving",
+                kind = PortionOptionKind.SERVING,
+                gramsPerUnit = 0.0,
+                displayAmountInUnit = null,
+                isLiquidUnit = false,
+            ),
+        )
+    }
+
+    val density = result.densityGPerMl.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+    val hasSmallOrLarge = result.sizePresets.any {
+        it.kind == SizePresetKind.SMALL || it.kind == SizePresetKind.LARGE
+    }
+
+    val mappedPresets = result.sizePresets.mapNotNull { preset ->
+        val kind = when (preset.kind) {
+            SizePresetKind.HUNDRED_G,
+            SizePresetKind.HUNDRED_ML,
+            -> return@mapNotNull null
+            SizePresetKind.SMALL -> PortionOptionKind.SMALL
+            SizePresetKind.MEDIUM -> if (result.typicalPieceGrams != null && !hasSmallOrLarge) {
+                PortionOptionKind.PIECE
+            } else {
+                PortionOptionKind.MEDIUM
+            }
+            SizePresetKind.LARGE -> PortionOptionKind.LARGE
+            SizePresetKind.BOWL -> PortionOptionKind.BOWL
+            SizePresetKind.CUP -> PortionOptionKind.CUP
+            SizePresetKind.GLASS -> PortionOptionKind.GLASS
+            SizePresetKind.TABLESPOON -> PortionOptionKind.TABLESPOON
+            SizePresetKind.TEASPOON -> PortionOptionKind.TEASPOON
+            SizePresetKind.SLICE -> PortionOptionKind.SLICE
+            SizePresetKind.SERVING -> PortionOptionKind.SERVING
+            SizePresetKind.PACKAGE -> PortionOptionKind.PACKAGE
+            SizePresetKind.CUSTOM -> PortionOptionKind.CUSTOM
+        }
+        DetailPortionOption(
+            id = preset.id,
+            kind = kind,
+            gramsPerUnit = MacroCalculator.roundOneDecimal(preset.grams),
+            displayAmountInUnit = MacroCalculator.roundOneDecimal(preset.displayAmount),
+            isLiquidUnit = preset.displayUnit == MeasurementUnit.MILLILITERS,
+            customLabel = preset.customLabel,
+        )
+    }.toMutableList()
+
+    val exactUnitOptions = buildList {
+        if (result.isLiquid) {
+            add(
+                DetailPortionOption(
+                    id = "unit_ml",
+                    kind = PortionOptionKind.MILLILITER,
+                    gramsPerUnit = density,
+                    displayAmountInUnit = null,
+                    isLiquidUnit = true,
+                ),
+            )
+            add(
+                DetailPortionOption(
+                    id = "unit_g",
+                    kind = PortionOptionKind.GRAM,
+                    gramsPerUnit = 1.0,
+                    displayAmountInUnit = null,
+                    isLiquidUnit = false,
+                ),
+            )
+        } else {
+            add(
+                DetailPortionOption(
+                    id = "unit_g",
+                    kind = PortionOptionKind.GRAM,
+                    gramsPerUnit = 1.0,
+                    displayAmountInUnit = null,
+                    isLiquidUnit = false,
+                ),
+            )
+        }
+    }
+
+    val combined = mutableListOf<DetailPortionOption>()
+    if ((result.source == FoodSearchSource.BASE_FOOD || result.category != null) && !result.isLiquid) {
+        val servingOption = mappedPresets.firstOrNull { it.kind == PortionOptionKind.SERVING }
+        val hasSmall = mappedPresets.any { it.kind == PortionOptionKind.SMALL }
+        val hasLarge = mappedPresets.any { it.kind == PortionOptionKind.LARGE }
+
+        if (mappedPresets.isEmpty()) {
+            // Raw/bulk non-liquid base foods: exact 1 g first (default 100 g), plus standard servings.
+            combined.addAll(exactUnitOptions)
+            combined.add(
+                DetailPortionOption(
+                    id = "enriched_serving",
+                    kind = PortionOptionKind.SERVING,
+                    gramsPerUnit = 150.0,
+                    displayAmountInUnit = 150.0,
+                ),
+            )
+            combined.add(
+                DetailPortionOption(
+                    id = "enriched_small",
+                    kind = PortionOptionKind.SMALL,
+                    gramsPerUnit = 100.0,
+                    displayAmountInUnit = 100.0,
+                ),
+            )
+            combined.add(
+                DetailPortionOption(
+                    id = "enriched_large",
+                    kind = PortionOptionKind.LARGE,
+                    gramsPerUnit = 200.0,
+                    displayAmountInUnit = 200.0,
+                ),
+            )
+        } else {
+            combined.addAll(mappedPresets)
+            if (servingOption != null && !hasSmall && !hasLarge && servingOption.gramsPerUnit > 0.0) {
+                val smallG = roundToNearest5(servingOption.gramsPerUnit * 0.67)
+                val largeG = roundToNearest5(servingOption.gramsPerUnit * 1.33)
+                val insertIndex = combined.indexOf(servingOption) + 1
+                val extras = buildList {
+                    if (smallG > 0.0 && smallG != servingOption.gramsPerUnit) {
+                        add(
+                            DetailPortionOption(
+                                id = "${servingOption.id}_small",
+                                kind = PortionOptionKind.SMALL,
+                                gramsPerUnit = smallG,
+                                displayAmountInUnit = smallG,
+                            ),
+                        )
+                    }
+                    if (largeG > 0.0 && largeG != servingOption.gramsPerUnit) {
+                        add(
+                            DetailPortionOption(
+                                id = "${servingOption.id}_large",
+                                kind = PortionOptionKind.LARGE,
+                                gramsPerUnit = largeG,
+                                displayAmountInUnit = largeG,
+                            ),
+                        )
+                    }
+                }
+                combined.addAll(insertIndex, extras)
+            }
+            combined.addAll(exactUnitOptions)
+        }
+    } else {
+        combined.addAll(mappedPresets)
+        combined.addAll(exactUnitOptions)
+    }
+
+    val seen = mutableSetOf<Triple<PortionOptionKind, String?, Double>>()
+    return combined.filter { option ->
+        seen.add(
+            Triple(
+                option.kind,
+                option.customLabel?.trim()?.lowercase(),
+                MacroCalculator.roundOneDecimal(option.gramsPerUnit),
+            ),
+        )
+    }
+}
+
+private fun roundToNearest5(value: Double): Double =
+    MacroCalculator.roundOneDecimal(kotlin.math.round(value / 5.0) * 5.0)
+
+/** Daily calorie and macro targets used for percentage-of-day impact rings. */
+data class DailyMacroTargets(
+    val caloriesKcal: Int = ObserveDashboardUseCase.DEFAULT_CALORIES_KCAL,
+    val proteinG: Int = ObserveDashboardUseCase.DEFAULT_PROTEIN_G,
+    val carbsG: Int = ObserveDashboardUseCase.DEFAULT_CARBS_G,
+    val fatG: Int = ObserveDashboardUseCase.DEFAULT_FAT_G,
+)
 
 /** Origin of a unified local search result. */
 enum class FoodSearchSource {
@@ -201,6 +424,12 @@ data class FoodSearchResult(
     }
 }
 
+/** Validated custom portion definition submitted with a manual meal saved as a template. */
+data class ManualCustomPortionInput(
+    val label: String,
+    val grams: Double,
+)
+
 /** Validated input payload for logging a single-item manual meal. */
 data class ManualMealInput(
     val localDate: LocalDate,
@@ -213,6 +442,7 @@ data class ManualMealInput(
     val carbsG: Double,
     val fatG: Double,
     val saveAsTemplate: Boolean = false,
+    val customPortions: List<ManualCustomPortionInput> = emptyList(),
 )
 
 /** Single ingredient input for creating a composite [SavedTemplate]. */

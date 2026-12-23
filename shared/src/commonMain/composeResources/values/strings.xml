@@ -13,6 +13,10 @@
     <string name="macro_protein">PROTEIN</string>
     <string name="macro_carbs">CARBS</string>
     <string name="macro_fat">FAT</string>
+    <string name="macro_calories_title">Calories</string>
+    <string name="macro_protein_title">Protein</string>
+    <string name="macro_carbs_title">Carbs</string>
+    <string name="macro_fat_title">Fat</string>
     <string name="open_diagnostics">Open Platform Diagnostics</string>
     <string name="diagnostics_title">Platform Diagnostics</string>
     <string name="back_label">Back</string>
@@ -240,13 +244,13 @@
 
     <string name="logger_close_cd">Close</string>
     <string name="logger_search_title">Search food</string>
-    <string name="logger_search_placeholder">Search foods, history, or templates…</string>
+    <string name="logger_search_placeholder">Search foods…</string>
     <string name="logger_search_clear_cd">Clear search</string>
     <string name="logger_search_filter_all">All</string>
     <string name="logger_search_filter_history">History</string>
     <string name="logger_search_filter_base">Base</string>
     <string name="logger_search_filter_templates">Templates</string>
-    <string name="logger_search_section_recent">Recent &amp; Frequent</string>
+    <string name="logger_search_section_recent">Recent</string>
     <string name="logger_search_section_popular">Popular Staples</string>
     <string name="logger_search_section_local">Local Results</string>
     <string name="logger_search_picker_title">Add ingredient</string>
@@ -356,4 +360,53 @@
     <string name="logger_composer_manual_dialog_add">Add</string>
     <string name="logger_composer_manual_dialog_error_name">Enter an ingredient name.</string>
     <string name="logger_composer_manual_dialog_error_values">Enter valid non-negative values.</string>
+
+    <string name="logger_search_tab_frequent">Frequent</string>
+    <string name="logger_search_tab_recent">Recent</string>
+    <string name="logger_search_per_100g_unit">/ 100 g</string>
+    <string name="logger_search_per_100ml_unit">/ 100 ml</string>
+    <string name="logger_meal_slot_selector_cd">Select meal slot</string>
+    <string name="logger_detail_daily_impact_title">Daily intake impact</string>
+    <string name="logger_detail_impact_percent">+%1$d%</string>
+    <string name="logger_detail_add_with_kcal_cta">Add · %1$d kcal</string>
+    <string name="logger_detail_add_to_template_with_kcal_cta">Add to template · %1$d kcal</string>
+    <string name="logger_detail_unit_selector_cd">Select unit</string>
+    <string name="logger_detail_piece_weight_prefix">1 pc =</string>
+    <string name="logger_manual_kcal_custom_hint">Custom (clear for auto)</string>
+
+    <string name="logger_detail_portion_selector_cd">Select portion</string>
+    <string name="logger_portion_1g">1 g</string>
+    <string name="logger_portion_1ml">1 ml</string>
+    <string name="logger_portion_piece">1 pc (%1$s g)</string>
+    <string name="logger_portion_small">Small (%1$s %2$s)</string>
+    <string name="logger_portion_medium">Medium (%1$s %2$s)</string>
+    <string name="logger_portion_large">Large (%1$s %2$s)</string>
+    <string name="logger_portion_serving">Serving (%1$s %2$s)</string>
+    <string name="logger_portion_slice">Slice (%1$s %2$s)</string>
+    <string name="logger_portion_bowl">Bowl (%1$s %2$s)</string>
+    <string name="logger_portion_cup">Cup (%1$s %2$s)</string>
+    <string name="logger_portion_glass">Glass (%1$s %2$s)</string>
+    <string name="logger_portion_tbsp">Tablespoon (%1$s %2$s)</string>
+    <string name="logger_portion_tsp">Teaspoon (%1$s %2$s)</string>
+    <string name="logger_portion_package">Package (%1$s %2$s)</string>
+    <string name="logger_portion_serving_only">1 serving</string>
+    <string name="logger_detail_impact_of_kcal">of %1$d kcal</string>
+    <string name="logger_detail_impact_of_grams">of %1$d g</string>
+    <string name="logger_msg_meal_logged_with_kcal">Added: %1$s · %2$d kcal</string>
+    <string name="logger_manual_section_macros">Macros</string>
+    <string name="logger_manual_badge_auto">auto</string>
+    <string name="logger_manual_badge_custom">custom</string>
+    <string name="logger_portion_custom">%1$s (%2$s %3$s)</string>
+    <string name="logger_manual_custom_portions_label">Custom portions</string>
+    <string name="logger_manual_custom_portions_hint">Optional — pick these quickly whenever you log this food again.</string>
+    <string name="logger_manual_portion_preset_piece">1 pc</string>
+    <string name="logger_manual_portion_preset_small">Small</string>
+    <string name="logger_manual_portion_preset_large">Large</string>
+    <string name="logger_manual_portion_preset_package">Package</string>
+    <string name="logger_manual_portion_add_custom">Custom</string>
+    <string name="logger_manual_portion_dialog_title">Add custom portion</string>
+    <string name="logger_manual_portion_name_placeholder">e.g. 1 slice, 1 scoop</string>
+    <string name="logger_manual_portion_remove_cd">Remove portion</string>
+    <string name="logger_manual_error_custom_portions">Check that all custom portions have a name and positive amount.</string>
+    <string name="logger_manual_error_grams_required_for_portions">Enter a positive base amount when saving custom portions.</string>
 </resources>

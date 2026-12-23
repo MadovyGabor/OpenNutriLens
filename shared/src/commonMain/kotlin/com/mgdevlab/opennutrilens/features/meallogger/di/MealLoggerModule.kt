@@ -48,7 +48,9 @@ val mealLoggerModule: Module = module {
             logSearchResultUseCase = get(),
             logTemplateUseCase = get(),
             createTemplateUseCase = get(),
+            mealRepository = get(),
             templateRepository = get(),
+            profileRepository = get(),
         )
     }
 }

@@ -9,22 +9,32 @@ import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealError
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
+import com.mgdevlab.opennutrilens.features.meals.domain.MealSource
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
+import com.mgdevlab.opennutrilens.features.meals.domain.TemplatePortion
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
 import com.mgdevlab.opennutrilens.features.meallogger.data.StaticBaseFoodCatalog
 import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateUseCase
+import com.mgdevlab.opennutrilens.features.meallogger.domain.DailyConsumedMacros
+import com.mgdevlab.opennutrilens.features.meallogger.domain.DailyMacroTargets
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogManualMealUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogSearchResultUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualAmountUnit
-import com.mgdevlab.opennutrilens.features.meallogger.domain.MeasurementUnit
+import com.mgdevlab.opennutrilens.features.meallogger.domain.PortionOptionKind
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SaveMealAsTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchLocalFoodsUseCase
-import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePresetKind
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.CustomPortionPresetKind
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.ManualValidationError
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerEffect
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerIntent
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerMessage
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerViewModel
+import com.mgdevlab.opennutrilens.features.profile.domain.DailyGoals
+import com.mgdevlab.opennutrilens.features.profile.domain.ProfileError
+import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
+import com.mgdevlab.opennutrilens.features.profile.domain.UserProfile
+import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -40,7 +50,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -68,7 +77,7 @@ class MealLoggerViewModelTest {
     }
 
     @Test
-    fun twoStepSearchToDetailSupportsUnitsPieceStepperPresetsAndMultiAdd() = runTest(testDispatcher) {
+    fun twoStepSearchToDetailSupportsUnifiedPortionDropdownAndPopToDashboard() = runTest(testDispatcher) {
         val mealRepo = FakeMealRepo()
         val vm = createViewModel(mealRepo = mealRepo)
         advanceUntilIdle()
@@ -81,42 +90,53 @@ class MealLoggerViewModelTest {
         val kifli = vm.state.value.search.localResults.first()
         vm.onIntent(MealLoggerIntent.SelectFoodForDetail(kifli, pickerMode = false))
 
-        assertEquals(MeasurementUnit.PIECE, vm.state.value.detail.selectedUnit)
-        assertEquals("1", vm.state.value.detail.pieceQuantityInput)
-        assertEquals("50", vm.state.value.detail.gramsPerPieceInput)
+        assertEquals(PortionOptionKind.MEDIUM, vm.state.value.detail.selectedOption?.kind)
+        assertEquals("1", vm.state.value.detail.quantityInput)
+        assertEquals(50.0, vm.state.value.detail.computedGrams())
 
-        // Stepper +5 -> 6 pcs = 300g
-        repeat(5) { vm.onIntent(MealLoggerIntent.StepDetailPieceQuantity(1)) }
-        assertEquals("6", vm.state.value.detail.pieceQuantityInput)
-        assertEquals(300.0, vm.state.value.detail.computedGrams())
+        // Update quantity to "2" -> keeps MEDIUM (50 g) selected
+        vm.onIntent(MealLoggerIntent.UpdateDetailQuantity("2"))
+        assertEquals(PortionOptionKind.MEDIUM, vm.state.value.detail.selectedOption?.kind)
+        assertEquals(100.0, vm.state.value.detail.computedGrams())
 
-        // Selecting Large preset (65g) keeps 6 pcs -> 390g
-        val largePreset = kifli.sizePresets.first { it.kind == SizePresetKind.LARGE }
-        vm.onIntent(MealLoggerIntent.SelectDetailSizePreset(largePreset))
-        assertEquals("6", vm.state.value.detail.pieceQuantityInput)
-        assertEquals(390.0, vm.state.value.detail.computedGrams())
+        // Select LARGE (65 g) -> keeps LARGE selected and keeps "2" (130 g)
+        val largeOption = vm.state.value.detail.portionOptions.first { it.kind == PortionOptionKind.LARGE }
+        vm.onIntent(MealLoggerIntent.SelectDetailPortionOption(largeOption.id))
+        assertEquals(PortionOptionKind.LARGE, vm.state.value.detail.selectedOption?.kind)
+        assertEquals("2", vm.state.value.detail.quantityInput)
+        assertEquals(130.0, vm.state.value.detail.computedGrams())
 
-        // Confirm add -> pops back & shows banner for 2.5s
+        // Switch to 1 g -> prefills "130"; typing "173" computes 173 g
+        val gramOption = vm.state.value.detail.portionOptions.first { it.kind == PortionOptionKind.GRAM }
+        vm.onIntent(MealLoggerIntent.SelectDetailPortionOption(gramOption.id))
+        assertEquals(PortionOptionKind.GRAM, vm.state.value.detail.selectedOption?.kind)
+        assertEquals("130", vm.state.value.detail.quantityInput)
+        vm.onIntent(MealLoggerIntent.UpdateDetailQuantity("173"))
+        assertEquals(173.0, vm.state.value.detail.computedGrams())
+
+        // Switching back to MEDIUM resets quantityInput to "1" (50 g), avoiding 173 * 50 g
+        val mediumOption = vm.state.value.detail.portionOptions.first { it.kind == PortionOptionKind.MEDIUM }
+        vm.onIntent(MealLoggerIntent.SelectDetailPortionOption(mediumOption.id))
+        assertEquals(PortionOptionKind.MEDIUM, vm.state.value.detail.selectedOption?.kind)
+        assertEquals("1", vm.state.value.detail.quantityInput)
+        assertEquals(50.0, vm.state.value.detail.computedGrams())
+
+        val expectedKcal = kifli.macrosForGrams(50.0).caloriesKcal.roundToInt()
+
+        // Confirm add -> emits ShowMessage with kcal and PopToDashboard
         vm.onIntent(MealLoggerIntent.ConfirmFoodDetail)
         runCurrent()
 
-        assertEquals(MealLoggerEffect.PopBack, vm.effects.first())
-        assertEquals(1, vm.state.value.search.sessionAddedCount)
-        assertEquals(kifli.title, vm.state.value.search.lastAddedName)
-        assertEquals(390.0, mealRepo.mealsFlow.value.first().totalGrams)
-
-        advanceTimeBy(2600)
-        runCurrent()
-        assertNull(vm.state.value.search.lastAddedName)
-
-        // Liquid unit switching (ml <-> l <-> g)
-        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("milk"))
-        val milk = vm.state.value.search.localResults.first { it.isLiquid }
-        vm.onIntent(MealLoggerIntent.SelectFoodForDetail(milk, pickerMode = false))
-        assertEquals(MeasurementUnit.MILLILITERS, vm.state.value.detail.selectedUnit)
-        vm.onIntent(MealLoggerIntent.SelectDetailUnit(MeasurementUnit.LITERS))
-        assertEquals("0.25", vm.state.value.detail.amountInput)
-        assertEquals(250.0, vm.state.value.detail.computedGrams())
+        assertEquals(
+            MealLoggerEffect.ShowMessage(
+                message = MealLoggerMessage.MEAL_LOGGED,
+                mealName = kifli.title,
+                caloriesKcal = expectedKcal,
+            ),
+            vm.effects.first(),
+        )
+        assertEquals(MealLoggerEffect.PopToDashboard, vm.effects.first())
+        assertEquals(50.0, mealRepo.mealsFlow.value.first().totalGrams)
     }
 
     @Test
@@ -150,10 +170,14 @@ class MealLoggerViewModelTest {
         assertEquals(300.0, mealRepo.mealsFlow.value.first().totalGrams)
         assertEquals(1, templateRepo.templatesFlow.value.size)
         assertEquals(
-            MealLoggerEffect.ShowMessage(MealLoggerMessage.MEAL_AND_TEMPLATE_SAVED, "Protein Shake"),
+            MealLoggerEffect.ShowMessage(
+                message = MealLoggerMessage.MEAL_AND_TEMPLATE_SAVED,
+                mealName = "Protein Shake",
+                caloriesKcal = 410,
+            ),
             vm.effects.first(),
         )
-        assertEquals(MealLoggerEffect.PopBack, vm.effects.first())
+        assertEquals(MealLoggerEffect.PopToDashboard, vm.effects.first())
     }
 
     @Test
@@ -232,10 +256,14 @@ class MealLoggerViewModelTest {
         advanceUntilIdle()
         assertEquals(1, mealRepo.mealsFlow.value.size)
         assertEquals(
-            MealLoggerEffect.ShowMessage(MealLoggerMessage.TEMPLATE_LOGGED, "My Morning Oats"),
+            MealLoggerEffect.ShowMessage(
+                message = MealLoggerMessage.TEMPLATE_LOGGED,
+                mealName = "My Morning Oats",
+                caloriesKcal = 350,
+            ),
             vm.effects.first(),
         )
-        assertEquals(MealLoggerEffect.PopBack, vm.effects.first())
+        assertEquals(MealLoggerEffect.PopToDashboard, vm.effects.first())
 
         // Delete with confirmation
         vm.onIntent(MealLoggerIntent.RequestDeleteTemplate(template1))
@@ -245,9 +273,175 @@ class MealLoggerViewModelTest {
         assertTrue(templateRepo.templatesFlow.value.isEmpty())
     }
 
+    @Test
+    fun dailyTargetsAndDailyConsumedReactToRepositories() = runTest(testDispatcher) {
+        val mealRepo = FakeMealRepo()
+        mealRepo.upsertMeal(
+            LoggedMeal(
+                uuid = "m-freq-1",
+                localDate = today,
+                mealSlot = MealSlot.BREAKFAST,
+                name = "Oats",
+                source = MealSource.MANUAL,
+                totalGrams = 100.0,
+                totalCaloriesKcal = 350.0,
+                totalProteinG = 12.0,
+                totalCarbsG = 60.0,
+                totalFatG = 7.0,
+                loggedAtEpochMs = 1000L,
+                updatedAtEpochMs = 1000L,
+            ),
+        )
+        mealRepo.upsertMeal(
+            LoggedMeal(
+                uuid = "m-recent",
+                localDate = today,
+                mealSlot = MealSlot.LUNCH,
+                name = "Salmon Bowl",
+                source = MealSource.MANUAL,
+                totalGrams = 300.0,
+                totalCaloriesKcal = 550.0,
+                totalProteinG = 35.0,
+                totalCarbsG = 45.0,
+                totalFatG = 22.0,
+                loggedAtEpochMs = 5000L,
+                updatedAtEpochMs = 5000L,
+            ),
+        )
+        val profileRepo = FakeProfileRepo()
+        val vm = createViewModel(mealRepo = mealRepo, profileRepo = profileRepo)
+        advanceUntilIdle()
+
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.SEARCH, MealSlot.LUNCH, today, "en"))
+        advanceUntilIdle()
+
+        // Default targets when profile emits null
+        assertEquals(DailyMacroTargets(), vm.state.value.dailyTargets)
+
+        // Daily consumed sums meals emitted for the date
+        assertEquals(
+            DailyConsumedMacros(caloriesKcal = 900.0, proteinG = 47.0, carbsG = 105.0, fatG = 29.0),
+            vm.state.value.dailyConsumed,
+        )
+
+        // Emit custom daily goals and verify reactive update
+        profileRepo.goalsFlow.value = DailyGoals(
+            effectiveFromDate = today,
+            caloriesKcal = 2400,
+            proteinG = 180,
+            carbsG = 250,
+            fatG = 80,
+            updatedAtEpochMs = 1000L,
+        )
+        advanceUntilIdle()
+        assertEquals(
+            DailyMacroTargets(caloriesKcal = 2400, proteinG = 180, carbsG = 250, fatG = 80),
+            vm.state.value.dailyTargets,
+        )
+
+        // Blank search ALL keeps both recent history and popular base foods
+        assertEquals(2, vm.state.value.search.recentHistoryResults.size)
+        assertEquals(12, vm.state.value.search.popularBaseResults.size)
+    }
+
+    @Test
+    fun manualEntryCustomPortionsPresetsDialogValidationAndSubmitPersistCorrectly() = runTest(testDispatcher) {
+        val mealRepo = FakeMealRepo()
+        val templateRepo = FakeTemplateRepo()
+        val vm = createViewModel(mealRepo = mealRepo, templateRepo = templateRepo)
+        advanceUntilIdle()
+
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.MANUAL, MealSlot.BREAKFAST, today, "en"))
+        vm.onIntent(MealLoggerIntent.UpdateManualName("Almond Milk"))
+        vm.onIntent(MealLoggerIntent.UpdateManualAmount("100"))
+        vm.onIntent(MealLoggerIntent.SelectManualAmountUnit(ManualAmountUnit.MILLILITERS))
+        vm.onIntent(MealLoggerIntent.UpdateManualProtein("1"))
+        vm.onIntent(MealLoggerIntent.UpdateManualCarbs("2"))
+        vm.onIntent(MealLoggerIntent.UpdateManualFat("1.5"))
+        vm.onIntent(MealLoggerIntent.ToggleSaveAsTemplate)
+
+        // Add preset chips
+        vm.onIntent(MealLoggerIntent.AddManualCustomPortionPreset("1 pc", CustomPortionPresetKind.PIECE))
+        vm.onIntent(MealLoggerIntent.AddManualCustomPortionPreset("Small", CustomPortionPresetKind.SMALL))
+        vm.onIntent(MealLoggerIntent.AddManualCustomPortionPreset("Large", CustomPortionPresetKind.LARGE))
+        vm.onIntent(MealLoggerIntent.AddManualCustomPortionPreset("Package", CustomPortionPresetKind.PACKAGE))
+        assertEquals(4, vm.state.value.manual.customPortions.size)
+
+        // Remove package & edit Small weight
+        val smallId = vm.state.value.manual.customPortions[1].id
+        val pkgId = vm.state.value.manual.customPortions[3].id
+        vm.onIntent(MealLoggerIntent.RemoveManualCustomPortion(pkgId))
+        assertEquals(3, vm.state.value.manual.customPortions.size)
+        vm.onIntent(MealLoggerIntent.UpdateManualCustomPortionWeight(smallId, "150"))
+        assertEquals("150", vm.state.value.manual.customPortions[1].gramsInput)
+
+        // Add custom portion via dialog
+        vm.onIntent(MealLoggerIntent.OpenCustomPortionDialog)
+        vm.onIntent(MealLoggerIntent.UpdateCustomPortionDialogLabel("1 mug"))
+        vm.onIntent(MealLoggerIntent.UpdateCustomPortionDialogWeight("250"))
+        vm.onIntent(MealLoggerIntent.ConfirmCustomPortionDialog)
+        assertNull(vm.state.value.manual.customPortionDialog)
+        assertEquals(4, vm.state.value.manual.customPortions.size)
+
+        // Validation: zero base amount with custom portions -> INVALID_GRAMS
+        vm.onIntent(MealLoggerIntent.UpdateManualAmount("0"))
+        vm.onIntent(MealLoggerIntent.SubmitManualMeal)
+        assertEquals(ManualValidationError.INVALID_GRAMS, vm.state.value.manual.validationError)
+
+        // Validation: zero portion weight -> INVALID_CUSTOM_PORTIONS
+        vm.onIntent(MealLoggerIntent.UpdateManualAmount("100"))
+        vm.onIntent(MealLoggerIntent.UpdateManualCustomPortionWeight(smallId, "0"))
+        vm.onIntent(MealLoggerIntent.SubmitManualMeal)
+        assertEquals(ManualValidationError.INVALID_CUSTOM_PORTIONS, vm.state.value.manual.validationError)
+
+        // Fix weight and submit
+        vm.onIntent(MealLoggerIntent.UpdateManualCustomPortionWeight(smallId, "150"))
+        vm.onIntent(MealLoggerIntent.SubmitManualMeal)
+        advanceUntilIdle()
+
+        val saved = templateRepo.templatesFlow.value.single()
+        assertTrue(saved.isLiquid)
+        assertEquals(4, saved.portions.size)
+        assertEquals("1 mug", saved.portions.last().label)
+        assertEquals(250.0, saved.portions.last().grams)
+    }
+
+    @Test
+    fun selectTemplateForDetailScalesQuantityByCustomPortionGrams() = runTest(testDispatcher) {
+        val template = SavedTemplate(
+            uuid = "tpl-protein",
+            name = "Whey Isolate",
+            defaultMealSlot = MealSlot.SNACK,
+            totalGrams = 100.0,
+            totalCaloriesKcal = 380.0,
+            totalProteinG = 85.0,
+            totalCarbsG = 5.0,
+            totalFatG = 2.0,
+            createdAtEpochMs = 1000L,
+            updatedAtEpochMs = 1000L,
+            portions = listOf(
+                TemplatePortion(uuid = "p1", label = "1 scoop", grams = 30.0, sortOrder = 0),
+                TemplatePortion(uuid = "p2", label = "Heaping scoop", grams = 40.0, sortOrder = 1),
+            ),
+        )
+        val vm = createViewModel(templateRepo = FakeTemplateRepo(listOf(template)))
+        advanceUntilIdle()
+
+        vm.onIntent(MealLoggerIntent.SelectTemplateForDetail(template))
+        assertEquals(PortionOptionKind.CUSTOM, vm.state.value.detail.selectedOption?.kind)
+        assertEquals("1 scoop", vm.state.value.detail.selectedOption?.customLabel)
+        assertEquals("1", vm.state.value.detail.quantityInput)
+        assertEquals(30.0, vm.state.value.detail.computedGrams())
+
+        vm.onIntent(MealLoggerIntent.UpdateDetailQuantity("2"))
+        assertEquals(60.0, vm.state.value.detail.computedGrams())
+        assertEquals(228.0, vm.state.value.detail.liveMacros()?.caloriesKcal)
+    }
+
     private fun createViewModel(
         mealRepo: FakeMealRepo = FakeMealRepo(),
         templateRepo: FakeTemplateRepo = FakeTemplateRepo(),
+        profileRepo: FakeProfileRepo = FakeProfileRepo(),
     ): MealLoggerViewModel {
         var idSeq = 1
         val saveAsTemplate = SaveMealAsTemplateUseCase(templateRepo, fixedClock) { "tpl-${idSeq++}" }
@@ -262,7 +456,9 @@ class MealLoggerViewModelTest {
             logSearchResultUseCase = LogSearchResultUseCase(mealRepo, templateRepo, fixedClock) { "sr-${idSeq++}" },
             logTemplateUseCase = LogTemplateUseCase(mealRepo, templateRepo, fixedClock) { "tl-${idSeq++}" },
             createTemplateUseCase = CreateTemplateUseCase(templateRepo, fixedClock) { "ct-${idSeq++}" },
+            mealRepository = mealRepo,
             templateRepository = templateRepo,
+            profileRepository = profileRepo,
         )
     }
 
@@ -306,5 +502,22 @@ class MealLoggerViewModelTest {
         override suspend fun save(product: CachedProduct, forceOverwrite: Boolean): OperationResult<Boolean, BarcodeCacheError> = OperationResult.Success(true)
         override suspend fun deleteByBarcode(barcode: String): OperationResult<Unit, BarcodeCacheError> = OperationResult.Success(Unit)
         override suspend fun clearAll(): OperationResult<Unit, BarcodeCacheError> = OperationResult.Success(Unit)
+    }
+
+    private class FakeProfileRepo(initial: DailyGoals? = null) : ProfileRepository {
+        val goalsFlow = MutableStateFlow(initial)
+        override fun observeProfile(): Flow<UserProfile?> = MutableStateFlow(null)
+        override suspend fun saveProfile(profile: UserProfile): OperationResult<Unit, ProfileError> = OperationResult.Success(Unit)
+        override fun observeDailyGoal(date: LocalDate): Flow<DailyGoals?> = goalsFlow
+        override suspend fun getDailyGoal(date: LocalDate): OperationResult<DailyGoals?, ProfileError> = OperationResult.Success(goalsFlow.value)
+        override suspend fun getAllDailyGoals(): OperationResult<List<DailyGoals>, ProfileError> = OperationResult.Success(listOfNotNull(goalsFlow.value))
+        override suspend fun saveDailyGoals(goals: DailyGoals): OperationResult<Unit, ProfileError> {
+            goalsFlow.value = goals
+            return OperationResult.Success(Unit)
+        }
+        override suspend fun clearAll(): OperationResult<Unit, ProfileError> {
+            goalsFlow.value = null
+            return OperationResult.Success(Unit)
+        }
     }
 }

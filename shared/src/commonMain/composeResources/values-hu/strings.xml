@@ -13,6 +13,10 @@
     <string name="macro_protein">FEHÉRJE</string>
     <string name="macro_carbs">SZÉNHIDRÁT</string>
     <string name="macro_fat">ZSÍR</string>
+    <string name="macro_calories_title">Kalória</string>
+    <string name="macro_protein_title">Fehérje</string>
+    <string name="macro_carbs_title">Szénhidrát</string>
+    <string name="macro_fat_title">Zsír</string>
     <string name="open_diagnostics">Platform diagnosztika</string>
     <string name="diagnostics_title">Platform diagnosztika</string>
     <string name="back_label">Vissza</string>
@@ -240,13 +244,13 @@
 
     <string name="logger_close_cd">Bezárás</string>
     <string name="logger_search_title">Étel keresése</string>
-    <string name="logger_search_placeholder">Ételek, előzmények vagy sablonok keresése…</string>
+    <string name="logger_search_placeholder">Ételek keresése…</string>
     <string name="logger_search_clear_cd">Keresés törlése</string>
     <string name="logger_search_filter_all">Mind</string>
     <string name="logger_search_filter_history">Előzmény</string>
     <string name="logger_search_filter_base">Alap</string>
     <string name="logger_search_filter_templates">Sablon</string>
-    <string name="logger_search_section_recent">Legutóbbi és gyakori</string>
+    <string name="logger_search_section_recent">Előzmények</string>
     <string name="logger_search_section_popular">Népszerű alapételek</string>
     <string name="logger_search_section_local">Helyi találatok</string>
     <string name="logger_search_picker_title">Összetevő hozzáadása</string>
@@ -356,4 +360,53 @@
     <string name="logger_composer_manual_dialog_add">Hozzáadás</string>
     <string name="logger_composer_manual_dialog_error_name">Add meg az összetevő nevét.</string>
     <string name="logger_composer_manual_dialog_error_values">Adj meg érvényes, nem negatív értékeket.</string>
+
+    <string name="logger_search_tab_frequent">Gyakori</string>
+    <string name="logger_search_tab_recent">Legutóbbi</string>
+    <string name="logger_search_per_100g_unit">/ 100 g</string>
+    <string name="logger_search_per_100ml_unit">/ 100 ml</string>
+    <string name="logger_meal_slot_selector_cd">Étkezés kiválasztása</string>
+    <string name="logger_detail_daily_impact_title">Napi keretből</string>
+    <string name="logger_detail_impact_percent">+%1$d%</string>
+    <string name="logger_detail_add_with_kcal_cta">Hozzáadás · %1$d kcal</string>
+    <string name="logger_detail_add_to_template_with_kcal_cta">Sablonhoz adás · %1$d kcal</string>
+    <string name="logger_detail_unit_selector_cd">Mértékegység kiválasztása</string>
+    <string name="logger_detail_piece_weight_prefix">1 db =</string>
+    <string name="logger_manual_kcal_custom_hint">Egyéni (töröld az autóhoz)</string>
+
+    <string name="logger_detail_portion_selector_cd">Adag kiválasztása</string>
+    <string name="logger_portion_1g">1 g</string>
+    <string name="logger_portion_1ml">1 ml</string>
+    <string name="logger_portion_piece">1 db (%1$s g)</string>
+    <string name="logger_portion_small">Kis adag (%1$s %2$s)</string>
+    <string name="logger_portion_medium">Közepes (%1$s %2$s)</string>
+    <string name="logger_portion_large">Nagy adag (%1$s %2$s)</string>
+    <string name="logger_portion_serving">Adag (%1$s %2$s)</string>
+    <string name="logger_portion_slice">Szelet (%1$s %2$s)</string>
+    <string name="logger_portion_bowl">Tál (%1$s %2$s)</string>
+    <string name="logger_portion_cup">Csésze (%1$s %2$s)</string>
+    <string name="logger_portion_glass">Pohár (%1$s %2$s)</string>
+    <string name="logger_portion_tbsp">Evőkanál (%1$s %2$s)</string>
+    <string name="logger_portion_tsp">Teáskanál (%1$s %2$s)</string>
+    <string name="logger_portion_package">Csomag (%1$s %2$s)</string>
+    <string name="logger_portion_serving_only">1 adag</string>
+    <string name="logger_detail_impact_of_kcal">%1$d kcal-ból</string>
+    <string name="logger_detail_impact_of_grams">%1$d g-ból</string>
+    <string name="logger_msg_meal_logged_with_kcal">Hozzáadva: %1$s · %2$d kcal</string>
+    <string name="logger_manual_section_macros">Makrók</string>
+    <string name="logger_manual_badge_auto">auto</string>
+    <string name="logger_manual_badge_custom">egyéni</string>
+    <string name="logger_portion_custom">%1$s (%2$s %3$s)</string>
+    <string name="logger_manual_custom_portions_label">Egyéni adagok</string>
+    <string name="logger_manual_custom_portions_hint">Opcionális — legközelebb 1 mozdulattal választhatók a részletezőben.</string>
+    <string name="logger_manual_portion_preset_piece">1 db</string>
+    <string name="logger_manual_portion_preset_small">Kis adag</string>
+    <string name="logger_manual_portion_preset_large">Nagy adag</string>
+    <string name="logger_manual_portion_preset_package">Csomag</string>
+    <string name="logger_manual_portion_add_custom">Egyéni</string>
+    <string name="logger_manual_portion_dialog_title">Egyéni adag hozzáadása</string>
+    <string name="logger_manual_portion_name_placeholder">pl. 1 szelet, 1 kanál</string>
+    <string name="logger_manual_portion_remove_cd">Adag eltávolítása</string>
+    <string name="logger_manual_error_custom_portions">Ellenőrizd, hogy minden egyéni adagnak van-e neve és pozitív mennyisége.</string>
+    <string name="logger_manual_error_grams_required_for_portions">Adj meg pozitív alap mennyiséget az egyéni adagokhoz.</string>
 </resources>

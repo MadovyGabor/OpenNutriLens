@@ -76,6 +76,7 @@ import com.mgdevlab.opennutrilens.resources.diagnostics_title
 import com.mgdevlab.opennutrilens.resources.logger_msg_delete_failed
 import com.mgdevlab.opennutrilens.resources.logger_msg_meal_and_template_saved
 import com.mgdevlab.opennutrilens.resources.logger_msg_meal_logged
+import com.mgdevlab.opennutrilens.resources.logger_msg_meal_logged_with_kcal
 import com.mgdevlab.opennutrilens.resources.logger_msg_save_failed
 import com.mgdevlab.opennutrilens.resources.logger_msg_template_created
 import com.mgdevlab.opennutrilens.resources.logger_msg_template_deleted
@@ -164,6 +165,11 @@ fun App(
                                 backStack.removeAt(backStack.lastIndex)
                             }
                         }
+                        MealLoggerEffect.PopToDashboard -> {
+                            while (backStack.size > 1 && backStack.lastOrNull() != AppRoute.Dashboard) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                        }
                         MealLoggerEffect.PopToTemplateComposer -> {
                             while (backStack.size > 1 && backStack.lastOrNull() !is AppRoute.TemplateComposer) {
                                 backStack.removeAt(backStack.lastIndex)
@@ -246,7 +252,6 @@ fun App(
                             }
                             entry<AppRoute.FoodSearch> { route ->
                                 FoodSearchScreen(
-                                    selectedSlot = loggerState.selectedSlot,
                                     searchState = loggerState.search,
                                     onIntent = mealLoggerViewModel::onIntent,
                                     onSelectFood = { result ->
@@ -292,6 +297,8 @@ fun App(
                                 FoodDetailScreen(
                                     selectedSlot = loggerState.selectedSlot,
                                     detailState = loggerState.detail,
+                                    dailyConsumed = loggerState.dailyConsumed,
+                                    dailyTargets = loggerState.dailyTargets,
                                     onIntent = mealLoggerViewModel::onIntent,
                                     onBack = {
                                         if (backStack.size > 1) {
@@ -317,6 +324,16 @@ fun App(
                                     selectedSlot = loggerState.selectedSlot,
                                     templatesState = loggerState.templates,
                                     onIntent = mealLoggerViewModel::onIntent,
+                                    onSelectTemplateForDetail = { template ->
+                                        mealLoggerViewModel.onIntent(MealLoggerIntent.SelectTemplateForDetail(template))
+                                        backStack.add(
+                                            AppRoute.FoodDetail(
+                                                dateIso = loggerState.targetDate?.toString().orEmpty(),
+                                                slotName = loggerState.selectedSlot.name,
+                                                pickerMode = false,
+                                            ),
+                                        )
+                                    },
                                     onCreateTemplate = {
                                         mealLoggerViewModel.onIntent(
                                             MealLoggerIntent.StartTemplateComposer(loggerState.selectedSlot),
@@ -493,15 +510,36 @@ private fun DiagnosticRow(
 
 private fun MealLoggerEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when (message) {
     MealLoggerMessage.MEAL_LOGGED -> SnackbarEvent(
-        message = UiText.StringRes(Res.string.logger_msg_meal_logged, arrayOf(mealName.orEmpty())),
+        message = if (caloriesKcal != null) {
+            UiText.StringRes(
+                Res.string.logger_msg_meal_logged_with_kcal,
+                arrayOf(mealName.orEmpty(), caloriesKcal),
+            )
+        } else {
+            UiText.StringRes(Res.string.logger_msg_meal_logged, arrayOf(mealName.orEmpty()))
+        },
         kind = SnackbarKind.SUCCESS,
     )
     MealLoggerMessage.MEAL_AND_TEMPLATE_SAVED -> SnackbarEvent(
-        message = UiText.StringRes(Res.string.logger_msg_meal_and_template_saved, arrayOf(mealName.orEmpty())),
+        message = if (caloriesKcal != null) {
+            UiText.StringRes(
+                Res.string.logger_msg_meal_logged_with_kcal,
+                arrayOf(mealName.orEmpty(), caloriesKcal),
+            )
+        } else {
+            UiText.StringRes(Res.string.logger_msg_meal_and_template_saved, arrayOf(mealName.orEmpty()))
+        },
         kind = SnackbarKind.SUCCESS,
     )
     MealLoggerMessage.TEMPLATE_LOGGED -> SnackbarEvent(
-        message = UiText.StringRes(Res.string.logger_msg_template_logged, arrayOf(mealName.orEmpty())),
+        message = if (caloriesKcal != null) {
+            UiText.StringRes(
+                Res.string.logger_msg_meal_logged_with_kcal,
+                arrayOf(mealName.orEmpty(), caloriesKcal),
+            )
+        } else {
+            UiText.StringRes(Res.string.logger_msg_template_logged, arrayOf(mealName.orEmpty()))
+        },
         kind = SnackbarKind.SUCCESS,
     )
     MealLoggerMessage.TEMPLATE_CREATED -> SnackbarEvent(

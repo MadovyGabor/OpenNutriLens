@@ -18,11 +18,11 @@ data class LocalSearchCorpus(
 
 /** Ranked local search output for `FoodSearchScreen`. */
 data class LocalSearchOutput(
-    val isShowingRecentEmptyState: Boolean,
-    val isShowingPopularFallback: Boolean,
-    val hasHistory: Boolean,
-    val hasTemplates: Boolean,
-    val localResults: List<FoodSearchResult>,
+    val recentHistoryResults: List<FoodSearchResult> = emptyList(),
+    val popularBaseResults: List<FoodSearchResult> = emptyList(),
+    val hasHistory: Boolean = false,
+    val hasTemplates: Boolean = false,
+    val localResults: List<FoodSearchResult> = emptyList(),
 )
 
 /**
@@ -73,36 +73,25 @@ class SearchLocalFoodsUseCase(
         if (normalizedQuery.isEmpty()) {
             return when (filter) {
                 SearchFilter.ALL -> {
-                    val recentAndFrequent = buildDeduplicatedHistory(corpus.recentMeals)
-                        .sortedWith(
-                            compareByDescending<FoodSearchResult> { it.usageCount }
-                                .thenByDescending { it.lastUsedEpochMs }
-                                .thenBy { it.title.lowercase() },
-                        )
+                    val sortComparator = compareByDescending<FoodSearchResult> { it.usageCount }
+                        .thenByDescending { it.lastUsedEpochMs }
+                        .thenBy { it.title.lowercase() }
+                    val recentHistory = buildDeduplicatedHistory(corpus.recentMeals, corpus.baseFoods, corpus.templates)
+                        .sortedWith(sortComparator)
                         .take(EMPTY_HISTORY_TOP_LIMIT)
-                    if (recentAndFrequent.isNotEmpty()) {
-                        LocalSearchOutput(
-                            isShowingRecentEmptyState = true,
-                            isShowingPopularFallback = false,
-                            hasHistory = hasHistory,
-                            hasTemplates = hasTemplates,
-                            localResults = recentAndFrequent,
-                        )
-                    } else {
-                        val popular = baseFoodCatalog.getPopularDefaults(POPULAR_DEFAULTS_LIMIT)
-                            .map { it.toSearchResult(languageTag) }
-                        LocalSearchOutput(
-                            isShowingRecentEmptyState = false,
-                            isShowingPopularFallback = true,
-                            hasHistory = hasHistory,
-                            hasTemplates = hasTemplates,
-                            localResults = popular,
-                        )
-                    }
+                    val popularBase = baseFoodCatalog.getPopularDefaults(POPULAR_DEFAULTS_LIMIT)
+                        .map { it.toSearchResult(languageTag) }
+                    LocalSearchOutput(
+                        recentHistoryResults = recentHistory,
+                        popularBaseResults = popularBase,
+                        hasHistory = hasHistory,
+                        hasTemplates = hasTemplates,
+                        localResults = recentHistory + popularBase,
+                    )
                 }
 
                 SearchFilter.HISTORY -> {
-                    val historyResults = buildDeduplicatedHistory(corpus.recentMeals)
+                    val historyResults = buildDeduplicatedHistory(corpus.recentMeals, corpus.baseFoods, corpus.templates)
                     val barcodeResults = corpus.cachedProducts.map { it.toSearchResult() }
                     val combined = (historyResults + barcodeResults)
                         .sortedWith(
@@ -112,8 +101,6 @@ class SearchLocalFoodsUseCase(
                         )
                         .take(MAX_RESULTS)
                     LocalSearchOutput(
-                        isShowingRecentEmptyState = false,
-                        isShowingPopularFallback = false,
                         hasHistory = hasHistory,
                         hasTemplates = hasTemplates,
                         localResults = combined,
@@ -125,8 +112,6 @@ class SearchLocalFoodsUseCase(
                         .map { it.toSearchResult(languageTag) }
                         .sortedBy { it.title.lowercase() }
                     LocalSearchOutput(
-                        isShowingRecentEmptyState = false,
-                        isShowingPopularFallback = false,
                         hasHistory = hasHistory,
                         hasTemplates = hasTemplates,
                         localResults = baseResults,
@@ -136,10 +121,8 @@ class SearchLocalFoodsUseCase(
                 SearchFilter.TEMPLATES -> {
                     val templateResults = corpus.templates
                         .sortedByDescending { it.lastUsedAtEpochMs ?: it.updatedAtEpochMs }
-                        .map { it.toSearchResult() }
+                        .map { it.toFoodSearchResult() }
                     LocalSearchOutput(
-                        isShowingRecentEmptyState = false,
-                        isShowingPopularFallback = false,
                         hasHistory = hasHistory,
                         hasTemplates = hasTemplates,
                         localResults = templateResults,
@@ -160,8 +143,6 @@ class SearchLocalFoodsUseCase(
         ).take(MAX_RESULTS).map { it.result }
 
         return LocalSearchOutput(
-            isShowingRecentEmptyState = false,
-            isShowingPopularFallback = false,
             hasHistory = hasHistory,
             hasTemplates = hasTemplates,
             localResults = ranked,
@@ -174,7 +155,7 @@ class SearchLocalFoodsUseCase(
         languageTag: String,
     ): List<SearchableEntry> = buildList {
         if (filter == SearchFilter.ALL || filter == SearchFilter.HISTORY) {
-            buildDeduplicatedHistory(corpus.recentMeals).forEach { result ->
+            buildDeduplicatedHistory(corpus.recentMeals, corpus.baseFoods, corpus.templates).forEach { result ->
                 add(
                     SearchableEntry(
                         result = result,
@@ -193,7 +174,7 @@ class SearchLocalFoodsUseCase(
         }
         if (filter == SearchFilter.ALL || filter == SearchFilter.TEMPLATES) {
             corpus.templates.forEach { template ->
-                val result = template.toSearchResult()
+                val result = template.toFoodSearchResult()
                 add(
                     SearchableEntry(
                         result = result,
@@ -211,22 +192,159 @@ class SearchLocalFoodsUseCase(
         }
     }
 
-    private fun buildDeduplicatedHistory(meals: List<LoggedMeal>): List<FoodSearchResult> {
+    /** Converts a [SavedTemplate] into a [FoodSearchResult] for `FoodDetailScreen`. */
+    fun toSearchResult(template: SavedTemplate): FoodSearchResult = template.toFoodSearchResult()
+
+    private fun buildDeduplicatedHistory(
+        meals: List<LoggedMeal>,
+        baseFoods: List<BaseFoodItem>,
+        templates: List<SavedTemplate>,
+    ): List<FoodSearchResult> {
         if (meals.isEmpty()) return emptyList()
+        val baseFoodByNormalizedName = mutableMapOf<String, BaseFoodItem>()
+        baseFoods.forEach { food ->
+            listOf(food.nameEn, food.nameHu, food.nameSk).forEach { localized ->
+                val normalized = SearchTextNormalizer.normalize(localized)
+                if (normalized.isNotEmpty() && !baseFoodByNormalizedName.containsKey(normalized)) {
+                    baseFoodByNormalizedName[normalized] = food
+                }
+            }
+        }
+        val templateByNormalizedName = templates
+            .filter { it.name.isNotBlank() }
+            .sortedWith(
+                compareByDescending<SavedTemplate> { it.portions.isNotEmpty() }
+                    .thenByDescending { it.lastUsedAtEpochMs ?: it.updatedAtEpochMs },
+            )
+            .associateBy { SearchTextNormalizer.normalize(it.name) }
         return meals
             .filter { it.name.isNotBlank() }
             .groupBy { SearchTextNormalizer.normalize(it.name) }
             .values
             .map { group ->
                 val latest = group.maxBy { it.loggedAtEpochMs }
-                latest.toHistorySearchResult(usageCount = group.size)
+                val normalizedKey = SearchTextNormalizer.normalize(latest.name)
+                latest.toHistorySearchResult(
+                    usageCount = group.size,
+                    matchedBaseFood = baseFoodByNormalizedName[normalizedKey],
+                    matchedTemplate = templateByNormalizedName[normalizedKey],
+                )
             }
     }
 
-    private fun LoggedMeal.toHistorySearchResult(usageCount: Int): FoodSearchResult {
+    private fun LoggedMeal.toHistorySearchResult(
+        usageCount: Int,
+        matchedBaseFood: BaseFoodItem?,
+        matchedTemplate: SavedTemplate?,
+    ): FoodSearchResult {
         val hasGrams = totalGrams > 0.0
         val factor = if (hasGrams) 100.0 / totalGrams else 0.0
-        val defaultG = if (hasGrams) MacroCalculator.roundOneDecimal(totalGrams) else 0.0
+        val loggedDefaultG = if (hasGrams) MacroCalculator.roundOneDecimal(totalGrams) else 0.0
+
+        if (hasGrams && matchedTemplate != null && (matchedTemplate.portions.isNotEmpty() || matchedTemplate.isLiquid)) {
+            val sortedPortions = matchedTemplate.portions.sortedBy { it.sortOrder }
+            val unit = if (matchedTemplate.isLiquid) MeasurementUnit.MILLILITERS else MeasurementUnit.GRAMS
+            val presets = buildList {
+                sortedPortions.forEach { portion ->
+                    val roundedGrams = MacroCalculator.roundOneDecimal(portion.grams)
+                    add(
+                        SizePreset(
+                            id = "template_portion_${portion.uuid}",
+                            kind = SizePresetKind.CUSTOM,
+                            grams = roundedGrams,
+                            displayUnit = unit,
+                            displayAmount = roundedGrams,
+                            customLabel = portion.label,
+                        ),
+                    )
+                }
+                val hasMatchingBase = sortedPortions.any {
+                    MacroCalculator.roundOneDecimal(it.grams) == loggedDefaultG
+                }
+                if (!hasMatchingBase) {
+                    add(
+                        SizePreset(
+                            id = "history_serving",
+                            kind = SizePresetKind.SERVING,
+                            grams = loggedDefaultG,
+                            displayUnit = unit,
+                            displayAmount = loggedDefaultG,
+                        ),
+                    )
+                }
+            }
+            val defaultG = sortedPortions.firstOrNull()
+                ?.grams
+                ?.let(MacroCalculator::roundOneDecimal)
+                ?: loggedDefaultG
+
+            return FoodSearchResult(
+                id = "history_$uuid",
+                source = FoodSearchSource.HISTORY,
+                title = name,
+                subtitle = null,
+                defaultGrams = defaultG,
+                caloriesPer100g = MacroCalculator.roundOneDecimal(totalCaloriesKcal * factor),
+                proteinPer100g = MacroCalculator.roundOneDecimal(totalProteinG * factor),
+                carbsPer100g = MacroCalculator.roundOneDecimal(totalCarbsG * factor),
+                fatPer100g = MacroCalculator.roundOneDecimal(totalFatG * factor),
+                portionOptions = listOf(
+                    PortionOption(
+                        id = "history_last",
+                        unit = PortionUnit.SERVING,
+                        grams = defaultG,
+                        isDefault = true,
+                    ),
+                ),
+                isLiquid = matchedTemplate.isLiquid,
+                sizePresets = presets,
+                usageCount = usageCount,
+                lastUsedEpochMs = loggedAtEpochMs,
+                templateUuid = matchedTemplate.uuid,
+                historyMeal = this,
+            )
+        }
+
+        if (hasGrams && matchedBaseFood != null) {
+            val matchedTypicalPiece = if (
+                matchedBaseFood.typicalUnit == PortionUnit.PIECE ||
+                matchedBaseFood.typicalUnit == PortionUnit.SLICE
+            ) {
+                matchedBaseFood.typicalUnitGrams?.takeIf { it > 0.0 }?.let(MacroCalculator::roundOneDecimal)
+            } else {
+                null
+            }
+            val resolvedPresets = matchedBaseFood.sizePresets.ifEmpty {
+                matchedBaseFood.buildDefaultPresetsForBaseFood()
+            }
+            val defaultG = matchedBaseFood.typicalUnitGrams
+                ?.takeIf { it > 0.0 }
+                ?.let(MacroCalculator::roundOneDecimal)
+                ?: loggedDefaultG
+
+            return FoodSearchResult(
+                id = "history_$uuid",
+                source = FoodSearchSource.HISTORY,
+                title = name,
+                subtitle = null,
+                defaultGrams = defaultG,
+                caloriesPer100g = MacroCalculator.roundOneDecimal(totalCaloriesKcal * factor),
+                proteinPer100g = MacroCalculator.roundOneDecimal(totalProteinG * factor),
+                carbsPer100g = MacroCalculator.roundOneDecimal(totalCarbsG * factor),
+                fatPer100g = MacroCalculator.roundOneDecimal(totalFatG * factor),
+                portionOptions = matchedBaseFood.buildPortionOptions(),
+                category = matchedBaseFood.category,
+                isLiquid = matchedBaseFood.isLiquid,
+                densityGPerMl = matchedBaseFood.densityGPerMl,
+                typicalPieceGrams = matchedTypicalPiece,
+                sizePresets = resolvedPresets,
+                usageCount = usageCount,
+                lastUsedEpochMs = loggedAtEpochMs,
+                historyMeal = this,
+            )
+        }
+
+        val defaultG = loggedDefaultG
         val options = buildList {
             if (hasGrams) {
                 add(
@@ -295,10 +413,17 @@ class SearchLocalFoodsUseCase(
         )
     }
 
-    private fun SavedTemplate.toSearchResult(): FoodSearchResult {
+    private fun SavedTemplate.toFoodSearchResult(): FoodSearchResult {
         val hasGrams = totalGrams > 0.0
         val factor = if (hasGrams) 100.0 / totalGrams else 0.0
-        val defaultG = if (hasGrams) MacroCalculator.roundOneDecimal(totalGrams) else 0.0
+        val baseDefaultG = if (hasGrams) MacroCalculator.roundOneDecimal(totalGrams) else 0.0
+        val sortedPortions = portions.sortedBy { it.sortOrder }
+        val displayUnit = if (isLiquid) MeasurementUnit.MILLILITERS else MeasurementUnit.GRAMS
+        val defaultG = if (hasGrams && sortedPortions.isNotEmpty()) {
+            MacroCalculator.roundOneDecimal(sortedPortions.first().grams)
+        } else {
+            baseDefaultG
+        }
         val options = buildList {
             if (hasGrams) {
                 add(
@@ -322,23 +447,51 @@ class SearchLocalFoodsUseCase(
             }
         }
         val presets = buildList {
-            if (hasGrams) {
+            if (hasGrams && sortedPortions.isNotEmpty()) {
+                sortedPortions.forEach { portion ->
+                    val roundedGrams = MacroCalculator.roundOneDecimal(portion.grams)
+                    add(
+                        SizePreset(
+                            id = "template_portion_${portion.uuid}",
+                            kind = SizePresetKind.CUSTOM,
+                            grams = roundedGrams,
+                            displayUnit = displayUnit,
+                            displayAmount = roundedGrams,
+                            customLabel = portion.label,
+                        ),
+                    )
+                }
+                val hasMatchingBase = sortedPortions.any {
+                    MacroCalculator.roundOneDecimal(it.grams) == baseDefaultG
+                }
+                if (!hasMatchingBase) {
+                    add(
+                        SizePreset(
+                            id = "template_serving",
+                            kind = SizePresetKind.SERVING,
+                            grams = baseDefaultG,
+                            displayUnit = displayUnit,
+                            displayAmount = baseDefaultG,
+                        ),
+                    )
+                }
+            } else if (hasGrams) {
                 add(
                     SizePreset(
                         id = "template_serving",
                         kind = SizePresetKind.SERVING,
-                        grams = defaultG,
-                        displayUnit = MeasurementUnit.GRAMS,
-                        displayAmount = defaultG,
+                        grams = baseDefaultG,
+                        displayUnit = displayUnit,
+                        displayAmount = baseDefaultG,
                     ),
                 )
-                if (defaultG != 100.0) {
+                if (baseDefaultG != 100.0) {
                     add(
                         SizePreset(
                             id = "template_100g",
-                            kind = SizePresetKind.HUNDRED_G,
+                            kind = if (isLiquid) SizePresetKind.HUNDRED_ML else SizePresetKind.HUNDRED_G,
                             grams = 100.0,
-                            displayUnit = MeasurementUnit.GRAMS,
+                            displayUnit = displayUnit,
                             displayAmount = 100.0,
                         ),
                     )
@@ -356,6 +509,7 @@ class SearchLocalFoodsUseCase(
             carbsPer100g = if (hasGrams) MacroCalculator.roundOneDecimal(totalCarbsG * factor) else 0.0,
             fatPer100g = if (hasGrams) MacroCalculator.roundOneDecimal(totalFatG * factor) else 0.0,
             portionOptions = options,
+            isLiquid = isLiquid,
             sizePresets = presets,
             usageCount = if (lastUsedAtEpochMs != null) 2 else 1,
             lastUsedEpochMs = lastUsedAtEpochMs ?: updatedAtEpochMs,
@@ -455,11 +609,10 @@ class SearchLocalFoodsUseCase(
         )
     }
 
-    private fun BaseFoodItem.toSearchResult(languageTag: String): FoodSearchResult {
+    private fun BaseFoodItem.buildPortionOptions(): List<PortionOption> {
         val unitG = typicalUnitGrams?.takeIf { it > 0.0 }
         val unit = typicalUnit
-        val defaultG = unitG ?: 100.0
-        val options = buildList {
+        return buildList {
             if (unit != null && unitG != null) {
                 add(
                     PortionOption(
@@ -481,6 +634,13 @@ class SearchLocalFoodsUseCase(
                 )
             }
         }
+    }
+
+    private fun BaseFoodItem.toSearchResult(languageTag: String): FoodSearchResult {
+        val unitG = typicalUnitGrams?.takeIf { it > 0.0 }
+        val unit = typicalUnit
+        val defaultG = unitG ?: 100.0
+        val options = buildPortionOptions()
         val typicalPiece = if (unit == PortionUnit.PIECE || unit == PortionUnit.SLICE) {
             unitG?.let { MacroCalculator.roundOneDecimal(it) }
         } else {
@@ -560,7 +720,7 @@ class SearchLocalFoodsUseCase(
 
     companion object {
         private const val RECENT_MEALS_LIMIT = 150
-        private const val EMPTY_HISTORY_TOP_LIMIT = 20
+        private const val EMPTY_HISTORY_TOP_LIMIT = 8
         private const val POPULAR_DEFAULTS_LIMIT = 12
         private const val MAX_RESULTS = 60
     }

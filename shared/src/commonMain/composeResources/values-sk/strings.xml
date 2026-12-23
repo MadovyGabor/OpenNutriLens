@@ -13,6 +13,10 @@
     <string name="macro_protein">BIELKOVINY</string>
     <string name="macro_carbs">SACHARIDY</string>
     <string name="macro_fat">TUKY</string>
+    <string name="macro_calories_title">Kalórie</string>
+    <string name="macro_protein_title">Bielkoviny</string>
+    <string name="macro_carbs_title">Sacharidy</string>
+    <string name="macro_fat_title">Tuky</string>
     <string name="open_diagnostics">Diagnostika platformy</string>
     <string name="diagnostics_title">Diagnostika platformy</string>
     <string name="back_label">Späť</string>
@@ -240,13 +244,13 @@
 
     <string name="logger_close_cd">Zavrieť</string>
     <string name="logger_search_title">Hľadať jedlo</string>
-    <string name="logger_search_placeholder">Hľadať jedlá, históriu alebo šablóny…</string>
+    <string name="logger_search_placeholder">Hľadať jedlá…</string>
     <string name="logger_search_clear_cd">Vymazať vyhľadávanie</string>
     <string name="logger_search_filter_all">Všetko</string>
     <string name="logger_search_filter_history">História</string>
     <string name="logger_search_filter_base">Základ</string>
     <string name="logger_search_filter_templates">Šablóny</string>
-    <string name="logger_search_section_recent">Nedávne a časté</string>
+    <string name="logger_search_section_recent">Nedávne</string>
     <string name="logger_search_section_popular">Obľúbené základné jedlá</string>
     <string name="logger_search_section_local">Lokálne výsledky</string>
     <string name="logger_search_picker_title">Pridať ingredienciu</string>
@@ -356,4 +360,53 @@
     <string name="logger_composer_manual_dialog_add">Pridať</string>
     <string name="logger_composer_manual_dialog_error_name">Zadajte názov ingrediencie.</string>
     <string name="logger_composer_manual_dialog_error_values">Zadajte platné nezáporné hodnoty.</string>
+
+    <string name="logger_search_tab_frequent">Časté</string>
+    <string name="logger_search_tab_recent">Nedávne</string>
+    <string name="logger_search_per_100g_unit">/ 100 g</string>
+    <string name="logger_search_per_100ml_unit">/ 100 ml</string>
+    <string name="logger_meal_slot_selector_cd">Vybrať kategóriu jedla</string>
+    <string name="logger_detail_daily_impact_title">Podiel z denného príjmu</string>
+    <string name="logger_detail_impact_percent">+%1$d%</string>
+    <string name="logger_detail_add_with_kcal_cta">Pridať · %1$d kcal</string>
+    <string name="logger_detail_add_to_template_with_kcal_cta">Pridať do šablóny · %1$d kcal</string>
+    <string name="logger_detail_unit_selector_cd">Vybrať jednotku</string>
+    <string name="logger_detail_piece_weight_prefix">1 ks =</string>
+    <string name="logger_manual_kcal_custom_hint">Vlastné (vymaž pre auto)</string>
+
+    <string name="logger_detail_portion_selector_cd">Vybrať porciu</string>
+    <string name="logger_portion_1g">1 g</string>
+    <string name="logger_portion_1ml">1 ml</string>
+    <string name="logger_portion_piece">1 ks (%1$s g)</string>
+    <string name="logger_portion_small">Malá porcia (%1$s %2$s)</string>
+    <string name="logger_portion_medium">Stredná (%1$s %2$s)</string>
+    <string name="logger_portion_large">Veľká porcia (%1$s %2$s)</string>
+    <string name="logger_portion_serving">Porcia (%1$s %2$s)</string>
+    <string name="logger_portion_slice">Plátok (%1$s %2$s)</string>
+    <string name="logger_portion_bowl">Miska (%1$s %2$s)</string>
+    <string name="logger_portion_cup">Šálka (%1$s %2$s)</string>
+    <string name="logger_portion_glass">Pohár (%1$s %2$s)</string>
+    <string name="logger_portion_tbsp">Polievková lyžica (%1$s %2$s)</string>
+    <string name="logger_portion_tsp">Čajová lyžička (%1$s %2$s)</string>
+    <string name="logger_portion_package">Balenie (%1$s %2$s)</string>
+    <string name="logger_portion_serving_only">1 porcia</string>
+    <string name="logger_detail_impact_of_kcal">z %1$d kcal</string>
+    <string name="logger_detail_impact_of_grams">z %1$d g</string>
+    <string name="logger_msg_meal_logged_with_kcal">Pridané: %1$s · %2$d kcal</string>
+    <string name="logger_manual_section_macros">Makrá</string>
+    <string name="logger_manual_badge_auto">auto</string>
+    <string name="logger_manual_badge_custom">vlastné</string>
+    <string name="logger_portion_custom">%1$s (%2$s %3$s)</string>
+    <string name="logger_manual_custom_portions_label">Vlastné porcie</string>
+    <string name="logger_manual_custom_portions_hint">Voliteľné — pri ďalšom zápise ich vyberiete jedným klepnutím.</string>
+    <string name="logger_manual_portion_preset_piece">1 ks</string>
+    <string name="logger_manual_portion_preset_small">Malá porcia</string>
+    <string name="logger_manual_portion_preset_large">Veľká porcia</string>
+    <string name="logger_manual_portion_preset_package">Balenie</string>
+    <string name="logger_manual_portion_add_custom">Vlastná</string>
+    <string name="logger_manual_portion_dialog_title">Pridať vlastnú porciu</string>
+    <string name="logger_manual_portion_name_placeholder">napr. 1 plátok, 1 odmerka</string>
+    <string name="logger_manual_portion_remove_cd">Odstrániť porciu</string>
+    <string name="logger_manual_error_custom_portions">Skontrolujte, či majú všetky vlastné porcie názov a kladné množstvo.</string>
+    <string name="logger_manual_error_grams_required_for_portions">Zadajte kladné základné množstvo pri ukladaní vlastných porcií.</string>
 </resources>

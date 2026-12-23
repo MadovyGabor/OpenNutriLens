@@ -4,12 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
+import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
+import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
 import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateIngredientInput
 import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateInput
 import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateUseCase
+import com.mgdevlab.opennutrilens.features.meallogger.domain.DailyConsumedMacros
+import com.mgdevlab.opennutrilens.features.meallogger.domain.DailyMacroTargets
 import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchResult
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LocalSearchCorpus
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LocalSearchOutput
@@ -17,18 +21,19 @@ import com.mgdevlab.opennutrilens.features.meallogger.domain.LogManualMealUseCas
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogSearchResultUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.MacroCalculator
-import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualAmountUnit
+import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualCustomPortionInput
 import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualMealInput
-import com.mgdevlab.opennutrilens.features.meallogger.domain.MeasurementUnit
+import com.mgdevlab.opennutrilens.features.meallogger.domain.PortionOptionKind
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchFilter
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchLocalFoodsUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchTextNormalizer
-import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePreset
-import com.mgdevlab.opennutrilens.features.meallogger.domain.SizePresetKind
+import com.mgdevlab.opennutrilens.features.meallogger.domain.buildDetailPortionOptions
+import com.mgdevlab.opennutrilens.features.profile.domain.DailyGoals
+import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import kotlin.math.roundToInt
+import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,7 +54,9 @@ class MealLoggerViewModel(
     private val logSearchResultUseCase: LogSearchResultUseCase,
     private val logTemplateUseCase: LogTemplateUseCase,
     private val createTemplateUseCase: CreateTemplateUseCase,
+    private val mealRepository: MealRepository,
     private val templateRepository: TemplateRepository,
+    private val profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MealLoggerState())
@@ -61,7 +68,9 @@ class MealLoggerViewModel(
     private var cachedCorpus: LocalSearchCorpus = LocalSearchCorpus()
     private var allTemplates: List<SavedTemplate> = emptyList()
     private var nextComposerIngredientId: Int = 1
-    private var clearBannerJob: Job? = null
+    private var nextCustomPortionId: Int = 1
+    private var dailyGoalJob: Job? = null
+    private var dailyMealsJob: Job? = null
 
     init {
         observeTemplates()
@@ -78,15 +87,10 @@ class MealLoggerViewModel(
             is MealLoggerIntent.UpdateSearchQuery -> updateSearchQuery(intent.query)
             is MealLoggerIntent.SelectSearchFilter -> selectSearchFilter(intent.filter)
             is MealLoggerIntent.SelectFoodForDetail -> selectFoodForDetail(intent.result, intent.pickerMode)
-            MealLoggerIntent.ClearSearchAddedBanner -> clearSearchAddedBanner()
 
             // Food Detail
-            is MealLoggerIntent.SelectDetailUnit -> selectDetailUnit(intent.unit)
-            is MealLoggerIntent.SelectDetailSizePreset -> selectDetailSizePreset(intent.preset)
-            is MealLoggerIntent.UpdateDetailAmount -> updateDetailAmount(intent.input)
-            is MealLoggerIntent.UpdateDetailPieceQuantity -> updateDetailPieceQuantity(intent.input)
-            is MealLoggerIntent.StepDetailPieceQuantity -> stepDetailPieceQuantity(intent.delta)
-            is MealLoggerIntent.UpdateDetailGramsPerPiece -> updateDetailGramsPerPiece(intent.input)
+            is MealLoggerIntent.UpdateDetailQuantity -> updateDetailQuantity(intent.input)
+            is MealLoggerIntent.SelectDetailPortionOption -> selectDetailPortionOption(intent.optionId)
             MealLoggerIntent.ConfirmFoodDetail -> confirmFoodDetail()
 
             // Manual Entry
@@ -111,13 +115,50 @@ class MealLoggerViewModel(
             }
             is MealLoggerIntent.UpdateManualCalories -> updateManualCalories(intent.input)
             MealLoggerIntent.ToggleSaveAsTemplate -> _state.update {
-                it.copy(manual = it.manual.copy(saveAsTemplate = !it.manual.saveAsTemplate))
+                it.copy(manual = it.manual.copy(saveAsTemplate = !it.manual.saveAsTemplate, validationError = null))
             }
+            is MealLoggerIntent.AddManualCustomPortionPreset -> addManualCustomPortionPreset(
+                label = intent.label,
+                presetKind = intent.presetKind,
+            )
+            is MealLoggerIntent.UpdateManualCustomPortionWeight -> updateManualCustomPortionWeight(
+                id = intent.id,
+                input = intent.input,
+            )
+            is MealLoggerIntent.RemoveManualCustomPortion -> _state.update { current ->
+                current.copy(
+                    manual = current.manual.copy(
+                        customPortions = current.manual.customPortions.filterNot { it.id == intent.id },
+                        validationError = null,
+                    ),
+                )
+            }
+            MealLoggerIntent.OpenCustomPortionDialog -> _state.update {
+                it.copy(
+                    manual = it.manual.copy(
+                        customPortionDialog = CustomPortionDialogDraft(),
+                    ),
+                )
+            }
+            MealLoggerIntent.DismissCustomPortionDialog -> _state.update {
+                it.copy(manual = it.manual.copy(customPortionDialog = null))
+            }
+            is MealLoggerIntent.UpdateCustomPortionDialogLabel -> updateCustomPortionDialog {
+                copy(label = intent.label, isLabelError = false)
+            }
+            is MealLoggerIntent.UpdateCustomPortionDialogWeight -> updateCustomPortionDialog {
+                copy(gramsInput = sanitizeDecimalInput(intent.input), isWeightError = false)
+            }
+            MealLoggerIntent.ConfirmCustomPortionDialog -> confirmCustomPortionDialog()
             MealLoggerIntent.SubmitManualMeal -> submitManualMeal()
 
             // Templates
             is MealLoggerIntent.UpdateTemplateQuery -> updateTemplateQuery(intent.query)
             is MealLoggerIntent.LogTemplate -> logTemplate(intent.template)
+            is MealLoggerIntent.SelectTemplateForDetail -> selectFoodForDetail(
+                result = searchLocalFoodsUseCase.toSearchResult(intent.template),
+                pickerMode = false,
+            )
             is MealLoggerIntent.RequestDeleteTemplate -> _state.update {
                 it.copy(templates = it.templates.copy(pendingDeleteTemplate = intent.template))
             }
@@ -192,8 +233,49 @@ class MealLoggerViewModel(
         }
     }
 
+    private fun observeDailyTargets(date: LocalDate) {
+        dailyGoalJob?.cancel()
+        dailyGoalJob = viewModelScope.launch {
+            profileRepository.observeDailyGoal(date)
+                .catch { /* keep previous/default targets on transient read error */ }
+                .collect { goals ->
+                    _state.update { it.copy(dailyTargets = goals.toDailyMacroTargets()) }
+                }
+        }
+    }
+
+    private fun observeDailyConsumed(date: LocalDate) {
+        dailyMealsJob?.cancel()
+        dailyMealsJob = viewModelScope.launch {
+            mealRepository.observeMealsForDate(date)
+                .catch { /* keep previous totals on transient read error */ }
+                .collect { meals ->
+                    _state.update { it.copy(dailyConsumed = meals.toDailyConsumedMacros()) }
+                }
+        }
+    }
+
+    private fun List<LoggedMeal>.toDailyConsumedMacros(): DailyConsumedMacros = DailyConsumedMacros(
+        caloriesKcal = sumOf { it.totalCaloriesKcal },
+        proteinG = sumOf { it.totalProteinG },
+        carbsG = sumOf { it.totalCarbsG },
+        fatG = sumOf { it.totalFatG },
+    )
+
+    private fun DailyGoals?.toDailyMacroTargets(): DailyMacroTargets = if (this == null) {
+        DailyMacroTargets()
+    } else {
+        DailyMacroTargets(
+            caloriesKcal = caloriesKcal,
+            proteinG = proteinG,
+            carbsG = carbsG,
+            fatG = fatG,
+        )
+    }
+
     private fun startSession(intent: MealLoggerIntent.StartSession) {
-        clearBannerJob?.cancel()
+        observeDailyTargets(intent.date)
+        observeDailyConsumed(intent.date)
         _state.update { current ->
             current.copy(
                 targetDate = intent.date,
@@ -222,7 +304,6 @@ class MealLoggerViewModel(
     }
 
     private fun startPickerSearch(languageTag: String) {
-        clearBannerJob?.cancel()
         _state.update { current ->
             current.copy(
                 languageTag = languageTag,
@@ -274,83 +355,66 @@ class MealLoggerViewModel(
         query: String,
         requestedFilter: SearchFilter,
     ): MealLoggerState {
-        var effectiveFilter = requestedFilter
-        var output: LocalSearchOutput = searchLocalFoodsUseCase.filterAndRank(
+        val effectiveFilter = if (state.search.isPickerMode && requestedFilter == SearchFilter.TEMPLATES) {
+            SearchFilter.ALL
+        } else {
+            requestedFilter
+        }
+        val output: LocalSearchOutput = searchLocalFoodsUseCase.filterAndRank(
             corpus = cachedCorpus,
             query = query,
             filter = effectiveFilter,
             languageTag = state.languageTag,
         )
-        // Auto-reset hidden filter to ALL when blank query & filter has no items
-        if (query.isBlank() && (
-                (effectiveFilter == SearchFilter.HISTORY && !output.hasHistory) ||
-                    (effectiveFilter == SearchFilter.TEMPLATES && (!output.hasTemplates || state.search.isPickerMode))
-                )
-        ) {
-            effectiveFilter = SearchFilter.ALL
-            output = searchLocalFoodsUseCase.filterAndRank(
-                corpus = cachedCorpus,
-                query = query,
-                filter = effectiveFilter,
-                languageTag = state.languageTag,
-            )
-        }
         return state.copy(
             search = state.search.copy(
                 query = query,
                 activeFilter = effectiveFilter,
-                isShowingRecentEmptyState = output.isShowingRecentEmptyState,
-                isShowingPopularFallback = output.isShowingPopularFallback,
                 hasHistory = output.hasHistory,
                 hasTemplates = output.hasTemplates,
+                recentHistoryResults = output.recentHistoryResults,
+                popularBaseResults = output.popularBaseResults,
                 localResults = output.localResults,
             ),
         )
     }
 
     private fun selectFoodForDetail(result: FoodSearchResult, pickerMode: Boolean) {
-        val defaultUnit: MeasurementUnit
-        val amountInput: String
-        val pieceQtyInput = "1"
-        val gramsPerPieceInput: String
-
-        when {
-            result.isLiquid -> {
-                defaultUnit = MeasurementUnit.MILLILITERS
-                val density = result.densityGPerMl.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
-                amountInput = formatNumberInput(result.defaultGrams / density)
-                gramsPerPieceInput = formatNumberInput(result.typicalPieceGrams ?: 100.0)
-            }
-            result.typicalPieceGrams != null -> {
-                defaultUnit = MeasurementUnit.PIECE
-                amountInput = formatNumberInput(result.typicalPieceGrams)
-                gramsPerPieceInput = formatNumberInput(result.typicalPieceGrams)
-            }
-            else -> {
-                defaultUnit = MeasurementUnit.GRAMS
-                amountInput = formatNumberInput(result.defaultGrams)
-                gramsPerPieceInput = "100"
-            }
+        val options = buildDetailPortionOptions(result)
+        val roundedDefault = MacroCalculator.roundOneDecimal(result.defaultGrams)
+        val exactUnitOption = options.firstOrNull {
+            it.kind == PortionOptionKind.MILLILITER || it.kind == PortionOptionKind.GRAM
+        }
+        val matchingNamedOption = options.firstOrNull {
+            it.kind != PortionOptionKind.GRAM &&
+                it.kind != PortionOptionKind.MILLILITER &&
+                MacroCalculator.roundOneDecimal(it.gramsPerUnit) == roundedDefault
+        }
+        val defaultOption = when {
+            result.directTotalCaloriesKcal != null -> options.firstOrNull()
+            matchingNamedOption != null -> matchingNamedOption
+            options.firstOrNull()?.kind == PortionOptionKind.GRAM ||
+                options.firstOrNull()?.kind == PortionOptionKind.MILLILITER -> options.firstOrNull()
+            else -> options.firstOrNull() ?: exactUnitOption
         }
 
-        val matchingPreset = result.sizePresets.firstOrNull { preset ->
-            preset.displayUnit == defaultUnit &&
-                MacroCalculator.roundOneDecimal(preset.grams) == MacroCalculator.roundOneDecimal(result.defaultGrams)
-        } ?: result.sizePresets.firstOrNull { preset ->
-            result.typicalPieceGrams != null &&
-                preset.kind == SizePresetKind.MEDIUM &&
-                MacroCalculator.roundOneDecimal(preset.grams) == MacroCalculator.roundOneDecimal(result.typicalPieceGrams)
+        val initialQuantity = when {
+            defaultOption == null -> "1"
+            defaultOption.kind == PortionOptionKind.MILLILITER -> {
+                val density = defaultOption.gramsPerUnit.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+                formatNumberInput(result.defaultGrams / density)
+            }
+            defaultOption.kind == PortionOptionKind.GRAM -> formatNumberInput(result.defaultGrams)
+            else -> "1"
         }
 
         _state.update {
             it.copy(
                 detail = FoodDetailState(
                     result = result,
-                    selectedUnit = defaultUnit,
-                    amountInput = amountInput,
-                    pieceQuantityInput = pieceQtyInput,
-                    gramsPerPieceInput = gramsPerPieceInput,
-                    selectedPresetId = matchingPreset?.id,
+                    portionOptions = options,
+                    selectedOptionId = defaultOption?.id.orEmpty(),
+                    quantityInput = initialQuantity,
                     isInvalidAmount = false,
                     isSaving = false,
                     isPickerMode = pickerMode,
@@ -359,126 +423,51 @@ class MealLoggerViewModel(
         }
     }
 
-    private fun selectDetailUnit(unit: MeasurementUnit) {
+    private fun updateDetailQuantity(input: String) {
+        val sanitized = sanitizeDecimalInput(input)
+        _state.update { current ->
+            current.copy(
+                detail = current.detail.copy(
+                    quantityInput = sanitized,
+                    isInvalidAmount = false,
+                ),
+            )
+        }
+    }
+
+    private fun selectDetailPortionOption(optionId: String) {
         _state.update { current ->
             val detail = current.detail
             val result = detail.result ?: return@update current
-            if (detail.selectedUnit == unit) return@update current
+            val oldOption = detail.selectedOption
+            val newOption = detail.portionOptions.firstOrNull { it.id == optionId } ?: return@update current
+            if (oldOption?.id == newOption.id) return@update current
 
+            val oldIsExact = oldOption?.kind == PortionOptionKind.GRAM || oldOption?.kind == PortionOptionKind.MILLILITER
+            val newIsExact = newOption.kind == PortionOptionKind.GRAM || newOption.kind == PortionOptionKind.MILLILITER
             val currentGrams = detail.computedGrams() ?: result.defaultGrams.takeIf { it > 0.0 } ?: 100.0
-            val density = result.densityGPerMl.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
 
-            val updated = when (unit) {
-                MeasurementUnit.GRAMS -> detail.copy(
-                    selectedUnit = unit,
-                    amountInput = formatNumberInput(currentGrams),
-                    selectedPresetId = null,
-                    isInvalidAmount = false,
-                )
-                MeasurementUnit.MILLILITERS -> detail.copy(
-                    selectedUnit = unit,
-                    amountInput = formatNumberInput(currentGrams / density),
-                    selectedPresetId = null,
-                    isInvalidAmount = false,
-                )
-                MeasurementUnit.LITERS -> detail.copy(
-                    selectedUnit = unit,
-                    amountInput = formatLitersInput(currentGrams / (1000.0 * density)),
-                    selectedPresetId = null,
-                    isInvalidAmount = false,
-                )
-                MeasurementUnit.PIECE -> {
-                    val perPiece = parseDecimal(detail.gramsPerPieceInput)?.takeIf { it > 0.0 }
-                        ?: result.typicalPieceGrams
-                        ?: 100.0
-                    detail.copy(
-                        selectedUnit = unit,
-                        pieceQuantityInput = detail.pieceQuantityInput.ifBlank { "1" },
-                        gramsPerPieceInput = formatNumberInput(perPiece),
-                        selectedPresetId = null,
-                        isInvalidAmount = false,
-                    )
+            val nextQuantity = when {
+                !oldIsExact && newIsExact -> {
+                    if (newOption.kind == PortionOptionKind.MILLILITER) {
+                        val density = newOption.gramsPerUnit.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+                        formatNumberInput(currentGrams / density)
+                    } else {
+                        formatNumberInput(currentGrams)
+                    }
                 }
+                oldIsExact && !newIsExact -> "1"
+                oldIsExact && newIsExact -> {
+                    val unitGrams = newOption.gramsPerUnit.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+                    formatNumberInput(currentGrams / unitGrams)
+                }
+                else -> detail.quantityInput.ifBlank { "1" }
             }
-            current.copy(detail = updated)
-        }
-    }
 
-    private fun selectDetailSizePreset(preset: SizePreset) {
-        _state.update { current ->
-            val detail = current.detail
-            val result = detail.result ?: return@update current
-            val isSmlCountable = preset.kind in setOf(
-                SizePresetKind.SMALL,
-                SizePresetKind.MEDIUM,
-                SizePresetKind.LARGE,
-            ) && !result.isLiquid
-
-            val updated = if (isSmlCountable) {
-                detail.copy(
-                    selectedUnit = MeasurementUnit.PIECE,
-                    pieceQuantityInput = detail.pieceQuantityInput.ifBlank { "1" },
-                    gramsPerPieceInput = formatNumberInput(preset.grams),
-                    selectedPresetId = preset.id,
-                    isInvalidAmount = false,
-                )
-            } else {
-                detail.copy(
-                    selectedUnit = preset.displayUnit,
-                    amountInput = formatNumberInput(preset.displayAmount),
-                    selectedPresetId = preset.id,
-                    isInvalidAmount = false,
-                )
-            }
-            current.copy(detail = updated)
-        }
-    }
-
-    private fun updateDetailAmount(input: String) {
-        val sanitized = sanitizeDecimalInput(input)
-        _state.update { current ->
             current.copy(
-                detail = current.detail.copy(
-                    amountInput = sanitized,
-                    selectedPresetId = null,
-                    isInvalidAmount = false,
-                ),
-            )
-        }
-    }
-
-    private fun updateDetailPieceQuantity(input: String) {
-        val sanitized = sanitizeDecimalInput(input)
-        _state.update { current ->
-            current.copy(
-                detail = current.detail.copy(
-                    pieceQuantityInput = sanitized,
-                    isInvalidAmount = false,
-                ),
-            )
-        }
-    }
-
-    private fun stepDetailPieceQuantity(delta: Int) {
-        _state.update { current ->
-            val currentQty = parseDecimal(current.detail.pieceQuantityInput)?.roundToInt() ?: 1
-            val nextQty = (currentQty + delta).coerceAtLeast(1)
-            current.copy(
-                detail = current.detail.copy(
-                    pieceQuantityInput = nextQty.toString(),
-                    isInvalidAmount = false,
-                ),
-            )
-        }
-    }
-
-    private fun updateDetailGramsPerPiece(input: String) {
-        val sanitized = sanitizeDecimalInput(input)
-        _state.update { current ->
-            current.copy(
-                detail = current.detail.copy(
-                    gramsPerPieceInput = sanitized,
-                    selectedPresetId = null,
+                detail = detail.copy(
+                    selectedOptionId = newOption.id,
+                    quantityInput = nextQuantity,
                     isInvalidAmount = false,
                 ),
             )
@@ -534,18 +523,19 @@ class MealLoggerViewModel(
                 )
             ) {
                 is OperationResult.Success -> {
+                    val loggedKcal = result.macrosForGrams(grams).caloriesKcal.roundToInt()
                     _state.update { current ->
-                        current.copy(
-                            detail = current.detail.copy(isSaving = false),
-                            search = current.search.copy(
-                                lastAddedName = result.title,
-                                sessionAddedCount = current.search.sessionAddedCount + 1,
-                            ),
-                        )
+                        current.copy(detail = current.detail.copy(isSaving = false))
                     }
-                    scheduleSearchBannerClear()
                     refreshSearchCorpusSilently()
-                    _effects.trySend(MealLoggerEffect.PopBack)
+                    _effects.trySend(
+                        MealLoggerEffect.ShowMessage(
+                            message = MealLoggerMessage.MEAL_LOGGED,
+                            mealName = result.title,
+                            caloriesKcal = loggedKcal,
+                        ),
+                    )
+                    _effects.trySend(MealLoggerEffect.PopToDashboard)
                 }
                 is OperationResult.Error -> {
                     _state.update { it.copy(detail = it.detail.copy(isSaving = false)) }
@@ -553,19 +543,6 @@ class MealLoggerViewModel(
                 }
             }
         }
-    }
-
-    private fun scheduleSearchBannerClear() {
-        clearBannerJob?.cancel()
-        clearBannerJob = viewModelScope.launch {
-            delay(SEARCH_BANNER_AUTO_DISMISS_MS)
-            _state.update { it.copy(search = it.search.copy(lastAddedName = null)) }
-        }
-    }
-
-    private fun clearSearchAddedBanner() {
-        clearBannerJob?.cancel()
-        _state.update { it.copy(search = it.search.copy(lastAddedName = null)) }
     }
 
     private fun refreshSearchCorpusSilently() {
@@ -579,6 +556,8 @@ class MealLoggerViewModel(
     }
 
     private fun prepareManualEntry(intent: MealLoggerIntent.PrepareManualEntry) {
+        observeDailyTargets(intent.date)
+        observeDailyConsumed(intent.date)
         _state.update {
             it.copy(
                 targetDate = intent.date,
@@ -661,10 +640,32 @@ class MealLoggerViewModel(
             return
         }
 
+        val hasCustomPortions = manual.saveAsTemplate && manual.customPortions.isNotEmpty()
         val grams = if (manual.amountInput.isBlank()) 0.0 else parseDecimal(manual.amountInput)
-        if (grams == null || grams < 0.0) {
+        if (grams == null || grams < 0.0 || (hasCustomPortions && grams <= 0.0)) {
             _state.update { it.copy(manual = manual.copy(validationError = ManualValidationError.INVALID_GRAMS)) }
             return
+        }
+        val parsedCustomPortions = if (hasCustomPortions) {
+            val drafts = manual.customPortions
+            val mapped = drafts.map { draft ->
+                val label = draft.label.trim()
+                val weight = parseDecimal(draft.gramsInput)
+                if (label.isEmpty() || weight == null || weight <= 0.0) {
+                    null
+                } else {
+                    ManualCustomPortionInput(label = label, grams = weight)
+                }
+            }
+            if (mapped.any { it == null }) {
+                _state.update {
+                    it.copy(manual = manual.copy(validationError = ManualValidationError.INVALID_CUSTOM_PORTIONS))
+                }
+                return
+            }
+            mapped.filterNotNull()
+        } else {
+            emptyList()
         }
         val protein = if (manual.proteinInput.isBlank()) 0.0 else parseDecimal(manual.proteinInput)
         val carbs = if (manual.carbsInput.isBlank()) 0.0 else parseDecimal(manual.carbsInput)
@@ -694,6 +695,7 @@ class MealLoggerViewModel(
             carbsG = carbs,
             fatG = fat,
             saveAsTemplate = manual.saveAsTemplate,
+            customPortions = parsedCustomPortions,
         )
 
         _state.update { it.copy(manual = manual.copy(isSaving = true, validationError = null)) }
@@ -706,8 +708,14 @@ class MealLoggerViewModel(
                         MealLoggerMessage.MEAL_LOGGED
                     }
                     _state.update { it.copy(manual = ManualEntryState()) }
-                    _effects.trySend(MealLoggerEffect.ShowMessage(msg, mealName = result.data.name))
-                    _effects.trySend(MealLoggerEffect.PopBack)
+                    _effects.trySend(
+                        MealLoggerEffect.ShowMessage(
+                            message = msg,
+                            mealName = result.data.name,
+                            caloriesKcal = result.data.totalCaloriesKcal.roundToInt(),
+                        ),
+                    )
+                    _effects.trySend(MealLoggerEffect.PopToDashboard)
                 }
                 is OperationResult.Error -> {
                     _state.update { it.copy(manual = it.manual.copy(isSaving = false)) }
@@ -716,6 +724,94 @@ class MealLoggerViewModel(
             }
         }
     }
+
+    private fun addManualCustomPortionPreset(
+        label: String,
+        presetKind: CustomPortionPresetKind,
+    ) {
+        _state.update { current ->
+            val manual = current.manual
+            val base = parseDecimal(manual.amountInput)?.takeIf { it > 0.0 } ?: 100.0
+            val defaultWeight = when (presetKind) {
+                CustomPortionPresetKind.PIECE -> base
+                CustomPortionPresetKind.SMALL -> roundToNearest5(base * 0.7).coerceAtLeast(5.0)
+                CustomPortionPresetKind.LARGE -> roundToNearest5(base * 1.35).coerceAtLeast(10.0)
+                CustomPortionPresetKind.PACKAGE -> base
+            }
+            val newDraft = ManualCustomPortionDraft(
+                id = "cp-${nextCustomPortionId++}",
+                label = label.trim(),
+                gramsInput = formatNumberInput(defaultWeight),
+            )
+            current.copy(
+                manual = manual.copy(
+                    customPortions = manual.customPortions + newDraft,
+                    validationError = null,
+                ),
+            )
+        }
+    }
+
+    private fun updateManualCustomPortionWeight(id: String, input: String) {
+        val sanitized = sanitizeDecimalInput(input)
+        _state.update { current ->
+            current.copy(
+                manual = current.manual.copy(
+                    customPortions = current.manual.customPortions.map { draft ->
+                        if (draft.id == id) draft.copy(gramsInput = sanitized) else draft
+                    },
+                    validationError = null,
+                ),
+            )
+        }
+    }
+
+    private fun updateCustomPortionDialog(
+        transform: CustomPortionDialogDraft.() -> CustomPortionDialogDraft,
+    ) {
+        _state.update { current ->
+            val dialog = current.manual.customPortionDialog ?: return@update current
+            current.copy(
+                manual = current.manual.copy(
+                    customPortionDialog = dialog.transform(),
+                ),
+            )
+        }
+    }
+
+    private fun confirmCustomPortionDialog() {
+        val dialog = _state.value.manual.customPortionDialog ?: return
+        val trimmedLabel = dialog.label.trim()
+        val weight = parseDecimal(dialog.gramsInput)
+        val isLabelError = trimmedLabel.isEmpty()
+        val isWeightError = weight == null || weight <= 0.0
+        if (isLabelError || isWeightError) {
+            updateCustomPortionDialog {
+                copy(
+                    isLabelError = isLabelError,
+                    isWeightError = isWeightError,
+                )
+            }
+            return
+        }
+        val newDraft = ManualCustomPortionDraft(
+            id = "cp-${nextCustomPortionId++}",
+            label = trimmedLabel,
+            gramsInput = formatNumberInput(weight),
+        )
+        _state.update { current ->
+            current.copy(
+                manual = current.manual.copy(
+                    customPortions = current.manual.customPortions + newDraft,
+                    customPortionDialog = null,
+                    validationError = null,
+                ),
+            )
+        }
+    }
+
+    private fun roundToNearest5(value: Double): Double =
+        MacroCalculator.roundOneDecimal(kotlin.math.round(value / 5.0) * 5.0)
 
     private fun updateTemplateQuery(query: String) {
         _state.update { current ->
@@ -752,9 +848,10 @@ class MealLoggerViewModel(
                         MealLoggerEffect.ShowMessage(
                             message = MealLoggerMessage.TEMPLATE_LOGGED,
                             mealName = template.name,
+                            caloriesKcal = template.totalCaloriesKcal.roundToInt(),
                         ),
                     )
-                    _effects.trySend(MealLoggerEffect.PopBack)
+                    _effects.trySend(MealLoggerEffect.PopToDashboard)
                 }
                 is OperationResult.Error -> {
                     _state.update {
@@ -998,19 +1095,5 @@ class MealLoggerViewModel(
         } else {
             rounded.toString()
         }
-    }
-
-    private fun formatLitersInput(value: Double): String {
-        if (!value.isFinite()) return "0"
-        val rounded = (value * 100.0).roundToInt() / 100.0
-        return if (rounded % 1.0 == 0.0) {
-            rounded.roundToInt().toString()
-        } else {
-            rounded.toString()
-        }
-    }
-
-    companion object {
-        private const val SEARCH_BANNER_AUTO_DISMISS_MS = 2500L
     }
 }

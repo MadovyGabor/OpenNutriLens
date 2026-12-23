@@ -100,7 +100,18 @@ data class TemplateItem(
 )
 
 /**
- * Reusable 1-tap meal template stored in 3NF with [items] in `template_items`.
+ * User-defined named portion option attached to a [SavedTemplate].
+ */
+data class TemplatePortion(
+    val uuid: String,
+    val label: String,
+    val grams: Double,
+    val sortOrder: Int = 0,
+)
+
+/**
+ * Reusable 1-tap meal template stored in 3NF with [items] in `template_items`
+ * and optional [portions] in `template_portions`.
  */
 data class SavedTemplate(
     val uuid: String,
@@ -114,7 +125,9 @@ data class SavedTemplate(
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
     val lastUsedAtEpochMs: Long? = null,
+    val isLiquid: Boolean = false,
     val items: List<TemplateItem> = emptyList(),
+    val portions: List<TemplatePortion> = emptyList(),
 ) {
     /**
      * Recomputes template totals from [items] when [items] is non-empty.
