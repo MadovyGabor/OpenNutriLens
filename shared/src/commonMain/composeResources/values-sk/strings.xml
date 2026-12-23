@@ -17,6 +17,7 @@
     <string name="macro_protein_title">Bielkoviny</string>
     <string name="macro_carbs_title">Sacharidy</string>
     <string name="macro_fat_title">Tuky</string>
+    <string name="macro_water_title">Voda</string>
     <string name="open_diagnostics">Diagnostika platformy</string>
     <string name="diagnostics_title">Diagnostika platformy</string>
     <string name="back_label">Späť</string>
@@ -535,15 +536,26 @@
     <string name="settings_profile_save_recalc">Uložiť a prepočítať</string>
     <string name="settings_profile_confirm_title">Aktualizovať profil a ciele?</string>
     <string name="settings_profile_confirm_recalc_action">Uložiť a prepočítať</string>
-    <string name="settings_profile_confirm_profile_only_action">Len profil</string>
-    <string name="settings_profile_custom_override_note">Momentálne máte vlastné ciele makier. Vyberte „Len profil“, ak ich chcete zachovať.</string>
+    <string name="settings_profile_confirm_profile_only_action">Uložiť len profil</string>
+    <string name="settings_profile_custom_override_note">Momentálne máte vlastné ciele makier. Vyberte „Uložiť len profil“, ak ich chcete zachovať.</string>
 
     <string name="settings_goals_active_plan_title">Aktívny plán</string>
     <string name="settings_goals_energy_burn_line">Pokojový výdaj: %1$d kcal · Denná potreba: %2$d kcal</string>
-    <string name="settings_goals_energy_info_title">O pokojovom výdaji a dennej potrebe</string>
-    <string name="settings_goals_energy_info_body">Pokojový výdaj (BMR) je energia, ktorú vaše telo spotrebuje v úplnom pokoji. Denná potreba (TDEE) k tomu pridáva vašu bežnú aktivitu a pohyb a slúži na výpočet cieľa.</string>
+    <string name="settings_goals_energy_info_title">Čo je BMR a TDEE?</string>
+    <string name="settings_goals_energy_info_body">BMR (bazálny metabolizmus) je energia, ktorú vaše telo spáli v úplnom pokoji. TDEE (celkový denný výdaj) k tomu pridáva váš bežný pohyb a tréningy a slúži na výpočet cieľa.</string>
     <string name="settings_goals_confirm_title">Aktualizovať denné ciele?</string>
     <string name="settings_goals_confirm_action">Potvrdiť</string>
+    <string name="settings_goals_bmr_short">BMR</string>
+    <string name="settings_goals_tdee_short">TDEE</string>
+    <string name="settings_goals_applies_today_note">Platí od dnes · Predchádzajúce dni zostanú.</string>
+    <string name="settings_theme_system_subtitle">Podľa nastavenia zariadenia</string>
+    <string name="settings_theme_light_subtitle">Svetlá teplá téma</string>
+    <string name="settings_theme_dark_subtitle">Tmavá uhlíková téma</string>
+    <string name="settings_language_tag_system">SYS</string>
+    <string name="settings_language_system_subtitle">Podľa jazyka zariadenia</string>
+    <string name="language_name_en">English</string>
+    <string name="language_name_hu">Magyar</string>
+    <string name="language_name_sk">Slovenčina</string>
 
     <string name="settings_ai_advanced_title">Pokročilé</string>
     <string name="settings_ai_advanced_subtitle">Prepísať ID modelov Gemini pre Rýchly a Komplexný</string>

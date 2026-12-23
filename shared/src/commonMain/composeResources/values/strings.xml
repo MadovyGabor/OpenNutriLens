@@ -17,6 +17,7 @@
     <string name="macro_protein_title">Protein</string>
     <string name="macro_carbs_title">Carbs</string>
     <string name="macro_fat_title">Fat</string>
+    <string name="macro_water_title">Water</string>
     <string name="open_diagnostics">Open Platform Diagnostics</string>
     <string name="diagnostics_title">Platform Diagnostics</string>
     <string name="back_label">Back</string>
@@ -535,15 +536,26 @@
     <string name="settings_profile_save_recalc">Save &amp; recalculate</string>
     <string name="settings_profile_confirm_title">Update profile &amp; targets?</string>
     <string name="settings_profile_confirm_recalc_action">Save &amp; recalculate</string>
-    <string name="settings_profile_confirm_profile_only_action">Profile only</string>
-    <string name="settings_profile_custom_override_note">You currently have custom macro targets. Choose "Profile only" to keep them unchanged.</string>
+    <string name="settings_profile_confirm_profile_only_action">Save profile only</string>
+    <string name="settings_profile_custom_override_note">You currently have custom macro targets. Choose "Save profile only" to keep them unchanged.</string>
 
     <string name="settings_goals_active_plan_title">Active Plan</string>
     <string name="settings_goals_energy_burn_line">Resting burn: %1$d kcal · Daily need: %2$d kcal</string>
-    <string name="settings_goals_energy_info_title">About Resting Burn &amp; Daily Need</string>
-    <string name="settings_goals_energy_info_body">Resting burn (BMR) is the energy your body uses at complete rest. Daily need (TDEE) adds your everyday activity and exercise on top, and is used to calculate your target.</string>
+    <string name="settings_goals_energy_info_title">About BMR &amp; TDEE</string>
+    <string name="settings_goals_energy_info_body">BMR (Basal Metabolic Rate) is the energy your body burns at complete rest. TDEE (Total Daily Energy Expenditure) adds your daily movement and workouts on top, and is used to calculate your target.</string>
     <string name="settings_goals_confirm_title">Update daily goals?</string>
     <string name="settings_goals_confirm_action">Confirm</string>
+    <string name="settings_goals_bmr_short">BMR</string>
+    <string name="settings_goals_tdee_short">TDEE</string>
+    <string name="settings_goals_applies_today_note">Applies from today · Past days stay unchanged.</string>
+    <string name="settings_theme_system_subtitle">Follows your device setting</string>
+    <string name="settings_theme_light_subtitle">Warm Cream canvas</string>
+    <string name="settings_theme_dark_subtitle">Deep Charcoal canvas</string>
+    <string name="settings_language_tag_system">SYS</string>
+    <string name="settings_language_system_subtitle">Follow device language</string>
+    <string name="language_name_en">English</string>
+    <string name="language_name_hu">Magyar</string>
+    <string name="language_name_sk">Slovenčina</string>
 
     <string name="settings_ai_advanced_title">Advanced</string>
     <string name="settings_ai_advanced_subtitle">Override Gemini model IDs for Fast &amp; Complex tiers</string>

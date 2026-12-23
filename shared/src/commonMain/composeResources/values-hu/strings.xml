@@ -17,6 +17,7 @@
     <string name="macro_protein_title">Fehérje</string>
     <string name="macro_carbs_title">Szénhidrát</string>
     <string name="macro_fat_title">Zsír</string>
+    <string name="macro_water_title">Víz</string>
     <string name="open_diagnostics">Platform diagnosztika</string>
     <string name="diagnostics_title">Platform diagnosztika</string>
     <string name="back_label">Vissza</string>
@@ -535,15 +536,26 @@
     <string name="settings_profile_save_recalc">Mentés és újraszámolás</string>
     <string name="settings_profile_confirm_title">Frissíted a profilt és a célokat?</string>
     <string name="settings_profile_confirm_recalc_action">Mentés és újraszámolás</string>
-    <string name="settings_profile_confirm_profile_only_action">Csak a profil</string>
-    <string name="settings_profile_custom_override_note">Jelenleg egyéni makrócélokat használsz. Válaszd a „Csak a profil” lehetőséget, ha meg szeretnéd tartani őket.</string>
+    <string name="settings_profile_confirm_profile_only_action">Csak a profil mentése</string>
+    <string name="settings_profile_custom_override_note">Jelenleg egyéni makrócélokat használsz. Válaszd a „Csak a profil mentése” gombot, ha meg szeretnéd tartani őket.</string>
 
     <string name="settings_goals_active_plan_title">Aktív terv</string>
     <string name="settings_goals_energy_burn_line">Alapanyagcsere: %1$d kcal · Napi szükséglet: %2$d kcal</string>
-    <string name="settings_goals_energy_info_title">Az alapanyagcseréről és a napi szükségletről</string>
-    <string name="settings_goals_energy_info_body">Az alapanyagcsere (BMR) az a kalória, amit a tested teljes nyugalomban eléget. A napi szükséglet (TDEE) ehhez adja hozzá a napi mozgásodat és edzéseidet, ez alapján számítjuk a célodat.</string>
+    <string name="settings_goals_energy_info_title">Mi az a BMR és TDEE?</string>
+    <string name="settings_goals_energy_info_body">A BMR (alapanyagcsere) az a kalória, amit a tested teljes nyugalomban eléget. A TDEE (teljes napi energiaigény) ehhez adja hozzá a napi mozgásodat és edzéseidet, ez alapján számítjuk a célodat.</string>
     <string name="settings_goals_confirm_title">Frissíted a napi célokat?</string>
     <string name="settings_goals_confirm_action">Megerősítés</string>
+    <string name="settings_goals_bmr_short">BMR</string>
+    <string name="settings_goals_tdee_short">TDEE</string>
+    <string name="settings_goals_applies_today_note">Mától érvényes · A korábbi napok változatlanok.</string>
+    <string name="settings_theme_system_subtitle">Követi a készülék beállítását</string>
+    <string name="settings_theme_light_subtitle">Meleg krém felület</string>
+    <string name="settings_theme_dark_subtitle">Mély szén felület</string>
+    <string name="settings_language_tag_system">SYS</string>
+    <string name="settings_language_system_subtitle">Készülék nyelvének követése</string>
+    <string name="language_name_en">English</string>
+    <string name="language_name_hu">Magyar</string>
+    <string name="language_name_sk">Slovenčina</string>
 
     <string name="settings_ai_advanced_title">Haladó</string>
     <string name="settings_ai_advanced_subtitle">Gemini modellazonosítók felülírása (Gyors / Összetett)</string>

@@ -1,29 +1,25 @@
 package com.mgdevlab.opennutrilens.features.settings.presentation
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
@@ -41,10 +36,15 @@ import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
 import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
 import com.mgdevlab.opennutrilens.core.platform.getPlatformInfo
 import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsNavigationRow
+import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsOptionPickerSheet
+import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsPickerLeading
+import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsPickerOption
 import com.mgdevlab.opennutrilens.resources.Res
-import com.mgdevlab.opennutrilens.resources.date_picker_cancel
 import com.mgdevlab.opennutrilens.resources.language_en
 import com.mgdevlab.opennutrilens.resources.language_hu
+import com.mgdevlab.opennutrilens.resources.language_name_en
+import com.mgdevlab.opennutrilens.resources.language_name_hu
+import com.mgdevlab.opennutrilens.resources.language_name_sk
 import com.mgdevlab.opennutrilens.resources.language_section_title
 import com.mgdevlab.opennutrilens.resources.language_sk
 import com.mgdevlab.opennutrilens.resources.language_system
@@ -60,6 +60,8 @@ import com.mgdevlab.opennutrilens.resources.settings_goals_custom_badge
 import com.mgdevlab.opennutrilens.resources.settings_goals_row_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_goals_row_title
 import com.mgdevlab.opennutrilens.resources.settings_language_dialog_title
+import com.mgdevlab.opennutrilens.resources.settings_language_system_subtitle
+import com.mgdevlab.opennutrilens.resources.settings_language_tag_system
 import com.mgdevlab.opennutrilens.resources.settings_profile_row_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_profile_row_title
 import com.mgdevlab.opennutrilens.resources.settings_section_ai
@@ -67,9 +69,12 @@ import com.mgdevlab.opennutrilens.resources.settings_section_appearance
 import com.mgdevlab.opennutrilens.resources.settings_section_profile_goals
 import com.mgdevlab.opennutrilens.resources.settings_section_system
 import com.mgdevlab.opennutrilens.resources.settings_theme_dark
+import com.mgdevlab.opennutrilens.resources.settings_theme_dark_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_theme_dialog_title
 import com.mgdevlab.opennutrilens.resources.settings_theme_light
+import com.mgdevlab.opennutrilens.resources.settings_theme_light_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_theme_system
+import com.mgdevlab.opennutrilens.resources.settings_theme_system_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_title
 import com.mgdevlab.opennutrilens.resources.settings_version_label
 import org.jetbrains.compose.resources.stringResource
@@ -145,9 +150,9 @@ fun SettingsScreen(
     }
 
     val languageLabel = when (currentLanguageTag) {
-        "en" -> stringResource(Res.string.language_en)
-        "hu" -> stringResource(Res.string.language_hu)
-        "sk" -> stringResource(Res.string.language_sk)
+        "en" -> stringResource(Res.string.language_name_en)
+        "hu" -> stringResource(Res.string.language_name_hu)
+        "sk" -> stringResource(Res.string.language_name_sk)
         else -> stringResource(Res.string.language_system)
     }
 
@@ -285,12 +290,27 @@ fun SettingsScreen(
     }
 
     if (showThemeDialog) {
-        SingleChoiceRadioDialog(
+        SettingsOptionPickerSheet(
             title = stringResource(Res.string.settings_theme_dialog_title),
             options = listOf(
-                ThemeMode.SYSTEM to stringResource(Res.string.settings_theme_system),
-                ThemeMode.LIGHT to stringResource(Res.string.settings_theme_light),
-                ThemeMode.DARK to stringResource(Res.string.settings_theme_dark),
+                SettingsPickerOption(
+                    value = ThemeMode.SYSTEM,
+                    title = stringResource(Res.string.settings_theme_system),
+                    subtitle = stringResource(Res.string.settings_theme_system_subtitle),
+                    leading = SettingsPickerLeading.IconLeading(Icons.Rounded.BrightnessAuto),
+                ),
+                SettingsPickerOption(
+                    value = ThemeMode.LIGHT,
+                    title = stringResource(Res.string.settings_theme_light),
+                    subtitle = stringResource(Res.string.settings_theme_light_subtitle),
+                    leading = SettingsPickerLeading.IconLeading(Icons.Rounded.LightMode),
+                ),
+                SettingsPickerOption(
+                    value = ThemeMode.DARK,
+                    title = stringResource(Res.string.settings_theme_dark),
+                    subtitle = stringResource(Res.string.settings_theme_dark_subtitle),
+                    leading = SettingsPickerLeading.IconLeading(Icons.Rounded.DarkMode),
+                ),
             ),
             selectedOption = themeMode,
             onSelect = {
@@ -302,13 +322,30 @@ fun SettingsScreen(
     }
 
     if (showLanguageDialog) {
-        SingleChoiceRadioDialog(
+        SettingsOptionPickerSheet(
             title = stringResource(Res.string.settings_language_dialog_title),
             options = listOf(
-                null to stringResource(Res.string.language_system),
-                "en" to stringResource(Res.string.language_en),
-                "hu" to stringResource(Res.string.language_hu),
-                "sk" to stringResource(Res.string.language_sk),
+                SettingsPickerOption(
+                    value = null,
+                    title = stringResource(Res.string.language_system),
+                    subtitle = stringResource(Res.string.settings_language_system_subtitle),
+                    leading = SettingsPickerLeading.TagLeading(stringResource(Res.string.settings_language_tag_system)),
+                ),
+                SettingsPickerOption(
+                    value = "en",
+                    title = stringResource(Res.string.language_name_en),
+                    leading = SettingsPickerLeading.TagLeading(stringResource(Res.string.language_en)),
+                ),
+                SettingsPickerOption(
+                    value = "hu",
+                    title = stringResource(Res.string.language_name_hu),
+                    leading = SettingsPickerLeading.TagLeading(stringResource(Res.string.language_hu)),
+                ),
+                SettingsPickerOption(
+                    value = "sk",
+                    title = stringResource(Res.string.language_name_sk),
+                    leading = SettingsPickerLeading.TagLeading(stringResource(Res.string.language_sk)),
+                ),
             ),
             selectedOption = currentLanguageTag,
             onSelect = {
@@ -318,48 +355,4 @@ fun SettingsScreen(
             onDismiss = { showLanguageDialog = false },
         )
     }
-}
-
-@Composable
-private fun <T> SingleChoiceRadioDialog(
-    title: String,
-    options: List<Pair<T, String>>,
-    selectedOption: T,
-    onSelect: (T) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val spacing = OpenNutriLensTheme.spacing
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                options.forEach { (value, label) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(value) }
-                            .padding(vertical = spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                    ) {
-                        RadioButton(
-                            selected = value == selectedOption,
-                            onClick = { onSelect(value) },
-                        )
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(Res.string.date_picker_cancel))
-            }
-        },
-    )
 }

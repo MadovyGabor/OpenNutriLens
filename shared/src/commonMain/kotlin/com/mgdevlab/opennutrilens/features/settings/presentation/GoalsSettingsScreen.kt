@@ -1,5 +1,6 @@
 package com.mgdevlab.opennutrilens.features.settings.presentation
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,11 +23,11 @@ import androidx.compose.material.icons.rounded.TrendingDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
@@ -61,9 +63,10 @@ import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarKind
 import com.mgdevlab.opennutrilens.features.onboarding.domain.MacroValueValidationError
 import com.mgdevlab.opennutrilens.features.profile.domain.NutritionGoalType
 import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsStatusPill
+import com.mgdevlab.opennutrilens.features.settings.presentation.components.TargetComparisonSheet
+import com.mgdevlab.opennutrilens.features.settings.presentation.components.TargetDiffItem
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.back_label
-import com.mgdevlab.opennutrilens.resources.date_picker_cancel
 import com.mgdevlab.opennutrilens.resources.dialog_ok
 import com.mgdevlab.opennutrilens.resources.macro_calories_title
 import com.mgdevlab.opennutrilens.resources.macro_carbs
@@ -74,6 +77,7 @@ import com.mgdevlab.opennutrilens.resources.macro_kcal
 import com.mgdevlab.opennutrilens.resources.macro_protein
 import com.mgdevlab.opennutrilens.resources.macro_protein_title
 import com.mgdevlab.opennutrilens.resources.macro_water
+import com.mgdevlab.opennutrilens.resources.macro_water_title
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_gain_badge
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_gain_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_gain_title
@@ -90,10 +94,10 @@ import com.mgdevlab.opennutrilens.resources.settings_error_invalid_number
 import com.mgdevlab.opennutrilens.resources.settings_error_must_be_positive
 import com.mgdevlab.opennutrilens.resources.settings_error_save_failed
 import com.mgdevlab.opennutrilens.resources.settings_goals_active_plan_title
-import com.mgdevlab.opennutrilens.resources.settings_goals_confirm_action
+import com.mgdevlab.opennutrilens.resources.settings_goals_applies_today_note
+import com.mgdevlab.opennutrilens.resources.settings_goals_bmr_short
 import com.mgdevlab.opennutrilens.resources.settings_goals_confirm_title
 import com.mgdevlab.opennutrilens.resources.settings_goals_custom_badge
-import com.mgdevlab.opennutrilens.resources.settings_goals_energy_burn_line
 import com.mgdevlab.opennutrilens.resources.settings_goals_energy_info_body
 import com.mgdevlab.opennutrilens.resources.settings_goals_energy_info_title
 import com.mgdevlab.opennutrilens.resources.settings_goals_plan_section
@@ -101,8 +105,8 @@ import com.mgdevlab.opennutrilens.resources.settings_goals_reset_recommended
 import com.mgdevlab.opennutrilens.resources.settings_goals_save
 import com.mgdevlab.opennutrilens.resources.settings_goals_saved
 import com.mgdevlab.opennutrilens.resources.settings_goals_targets_section
+import com.mgdevlab.opennutrilens.resources.settings_goals_tdee_short
 import com.mgdevlab.opennutrilens.resources.settings_goals_title
-import com.mgdevlab.opennutrilens.resources.settings_profile_recalc_history_note
 import com.mgdevlab.opennutrilens.resources.unit_grams
 import com.mgdevlab.opennutrilens.resources.unit_kcal
 import com.mgdevlab.opennutrilens.resources.unit_ml
@@ -282,21 +286,26 @@ fun GoalsSettingsScreen(
 
                 val plan = state.recommendedPlan
                 if (plan != null) {
+                    val kcalUnit = stringResource(Res.string.unit_kcal)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(
-                            text = stringResource(
-                                Res.string.settings_goals_energy_burn_line,
-                                plan.bmrKcal,
-                                plan.tdeeKcal,
-                            ),
-                            style = MaterialTheme.typography.bodySmall.withTabularFigures(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Row(
                             modifier = Modifier.weight(1f),
-                        )
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            EnergyMetricChip(
+                                label = stringResource(Res.string.settings_goals_bmr_short),
+                                value = "${plan.bmrKcal} $kcalUnit",
+                            )
+                            EnergyMetricChip(
+                                label = stringResource(Res.string.settings_goals_tdee_short),
+                                value = "${plan.tdeeKcal} $kcalUnit",
+                            )
+                        }
                         IconButton(
                             onClick = { showEnergyInfoDialog = true },
                             modifier = Modifier.size(spacing.touchTargetMin),
@@ -434,71 +443,88 @@ fun GoalsSettingsScreen(
         val gramsUnit = stringResource(Res.string.unit_grams)
         val mlUnit = stringResource(Res.string.unit_ml)
 
-        AlertDialog(
-            onDismissRequest = { onIntent(GoalsSettingsIntent.DismissSaveConfirmation) },
-            title = {
-                Text(text = stringResource(Res.string.settings_goals_confirm_title))
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                    TargetDiffRow(
-                        label = stringResource(Res.string.macro_calories_title),
-                        oldValue = initial?.caloriesKcal,
-                        newValue = pending.caloriesKcal,
-                        unit = kcalUnit,
-                    )
-                    TargetDiffRow(
-                        label = stringResource(Res.string.macro_protein_title),
-                        oldValue = initial?.proteinG,
-                        newValue = pending.proteinG,
-                        unit = gramsUnit,
-                    )
-                    TargetDiffRow(
-                        label = stringResource(Res.string.macro_carbs_title),
-                        oldValue = initial?.carbsG,
-                        newValue = pending.carbsG,
-                        unit = gramsUnit,
-                    )
-                    TargetDiffRow(
-                        label = stringResource(Res.string.macro_fat_title),
-                        oldValue = initial?.fatG,
-                        newValue = pending.fatG,
-                        unit = gramsUnit,
-                    )
-                    TargetDiffRow(
-                        label = stringResource(Res.string.macro_water),
-                        oldValue = initial?.waterGoalMl,
-                        newValue = pending.waterGoalMl ?: state.displayWater,
-                        unit = mlUnit,
-                    )
-
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.padding(vertical = spacing.xs),
-                    )
-
-                    Text(
-                        text = stringResource(Res.string.settings_profile_recalc_history_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { onIntent(GoalsSettingsIntent.ConfirmSave) },
-                ) {
-                    Text(text = stringResource(Res.string.settings_goals_confirm_action))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { onIntent(GoalsSettingsIntent.DismissSaveConfirmation) },
-                ) {
-                    Text(text = stringResource(Res.string.date_picker_cancel))
-                }
-            },
+        TargetComparisonSheet(
+            title = stringResource(Res.string.settings_goals_confirm_title),
+            appliesTodayNote = stringResource(Res.string.settings_goals_applies_today_note),
+            items = listOf(
+                TargetDiffItem(
+                    label = stringResource(Res.string.macro_calories_title),
+                    dotColor = macroColors.calories,
+                    oldValue = initial?.caloriesKcal,
+                    newValue = pending.caloriesKcal,
+                    unit = kcalUnit,
+                ),
+                TargetDiffItem(
+                    label = stringResource(Res.string.macro_protein_title),
+                    dotColor = macroColors.protein,
+                    oldValue = initial?.proteinG,
+                    newValue = pending.proteinG,
+                    unit = gramsUnit,
+                ),
+                TargetDiffItem(
+                    label = stringResource(Res.string.macro_carbs_title),
+                    dotColor = macroColors.carbs,
+                    oldValue = initial?.carbsG,
+                    newValue = pending.carbsG,
+                    unit = gramsUnit,
+                ),
+                TargetDiffItem(
+                    label = stringResource(Res.string.macro_fat_title),
+                    dotColor = macroColors.fat,
+                    oldValue = initial?.fatG,
+                    newValue = pending.fatG,
+                    unit = gramsUnit,
+                ),
+                TargetDiffItem(
+                    label = stringResource(Res.string.macro_water_title),
+                    dotColor = MaterialTheme.colorScheme.secondary,
+                    oldValue = initial?.waterGoalMl,
+                    newValue = pending.waterGoalMl ?: state.displayWater,
+                    unit = mlUnit,
+                ),
+            ),
+            primaryActionLabel = stringResource(Res.string.settings_goals_save),
+            onPrimaryAction = { onIntent(GoalsSettingsIntent.ConfirmSave) },
+            onDismiss = { onIntent(GoalsSettingsIntent.DismissSaveConfirmation) },
         )
+    }
+}
+
+@Composable
+private fun EnergyMetricChip(
+    label: String,
+    value: String,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+    Surface(
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.sm, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelMedium.withTabularFigures(),
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 
