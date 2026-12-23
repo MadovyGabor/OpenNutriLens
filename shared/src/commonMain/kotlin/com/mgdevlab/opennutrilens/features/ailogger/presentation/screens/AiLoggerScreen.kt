@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +45,8 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -97,6 +100,7 @@ import com.mgdevlab.opennutrilens.features.ailogger.presentation.components.Meal
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.ai_logger_analyze_cta
 import com.mgdevlab.opennutrilens.resources.ai_logger_analyzing
+import com.mgdevlab.opennutrilens.resources.ai_logger_dictation_lang_cd
 import com.mgdevlab.opennutrilens.resources.ai_logger_error_empty_input
 import com.mgdevlab.opennutrilens.resources.ai_logger_error_invalid_key
 import com.mgdevlab.opennutrilens.resources.ai_logger_error_malformed
@@ -221,16 +225,22 @@ fun AiLoggerScreen(
             val hasFlash = cameraController?.hasFlash == true
             val isFlashOn = cameraController?.isFlashOn == true
 
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.lg, vertical = spacing.sm),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(spacing.md),
+                    .imePadding(),
             ) {
+                val viewportMinHeight = maxHeight
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = viewportMinHeight)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = spacing.lg, vertical = spacing.sm),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
+                ) {
                 // Exact 1:1 square live camera viewfinder or attached photo preview
                 Box(
                     modifier = Modifier
@@ -438,7 +448,7 @@ fun AiLoggerScreen(
                     }
                 }
 
-                // Compact 2-line description + native speech input bar
+                // Compact description + dictation language pill + native speech input bar
                 Surface(
                     shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -446,11 +456,14 @@ fun AiLoggerScreen(
                         width = 1.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                     ),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = true)
+                        .heightIn(min = 84.dp, max = 148.dp),
                 ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .fillMaxSize()
                             .padding(
                                 start = spacing.lg,
                                 end = spacing.sm,
@@ -458,7 +471,7 @@ fun AiLoggerScreen(
                                 bottom = spacing.sm,
                             ),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                     ) {
                         Box(
                             modifier = Modifier
@@ -471,7 +484,7 @@ fun AiLoggerScreen(
                                     text = stringResource(Res.string.ai_logger_prompt_placeholder),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                    maxLines = 2,
+                                    maxLines = 3,
                                 )
                             }
                             BasicTextField(
@@ -479,7 +492,7 @@ fun AiLoggerScreen(
                                 onValueChange = { onIntent(AiLoggerIntent.UpdatePromptText(it)) },
                                 enabled = !state.isAnalyzing,
                                 minLines = 2,
-                                maxLines = 3,
+                                maxLines = 4,
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 ),
@@ -489,8 +502,17 @@ fun AiLoggerScreen(
                         }
 
                         if (speechLauncher.isAvailable) {
+                            DictationLanguagePill(
+                                languageTag = state.effectiveDictationLanguageTag,
+                                enabled = !state.isAnalyzing,
+                                onSelectLanguage = { tag ->
+                                    onIntent(AiLoggerIntent.SelectDictationLanguage(tag))
+                                },
+                            )
                             IconButton(
-                                onClick = { speechLauncher.launch(state.languageTag) },
+                                onClick = {
+                                    speechLauncher.launch(state.effectiveDictationLanguageTag)
+                                },
                                 enabled = !state.isAnalyzing,
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -517,6 +539,77 @@ fun AiLoggerScreen(
                         onOpenSettings = { onIntent(AiLoggerIntent.OpenAiSettings) },
                     )
                 }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DictationLanguagePill(
+    languageTag: String,
+    enabled: Boolean,
+    onSelectLanguage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val normalized = languageTag.trim().lowercase()
+    val displayCode = when {
+        normalized.startsWith("hu") -> "HU"
+        normalized.startsWith("sk") -> "SK"
+        else -> "EN"
+    }
+    val options = remember { listOf("hu" to "HU", "en" to "EN", "sk" to "SK") }
+    val langCd = stringResource(Res.string.ai_logger_dictation_lang_cd)
+
+    Box(modifier = modifier) {
+        Surface(
+            onClick = { expanded = true },
+            enabled = enabled,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier
+                .semantics {
+                    contentDescription = "$langCd: $displayCode"
+                }
+                .heightIn(min = 36.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = displayCode,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { (tag, label) ->
+                val isSelected = tag == displayCode.lowercase()
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = label,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelectLanguage(tag)
+                    },
+                )
             }
         }
     }

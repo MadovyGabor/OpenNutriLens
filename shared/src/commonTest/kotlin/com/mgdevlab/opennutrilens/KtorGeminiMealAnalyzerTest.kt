@@ -2,6 +2,7 @@ package com.mgdevlab.opennutrilens
 
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
 import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
+import com.mgdevlab.opennutrilens.features.ailogger.data.GeminiPromptBuilder
 import com.mgdevlab.opennutrilens.features.ailogger.data.KtorGeminiMealAnalyzer
 import com.mgdevlab.opennutrilens.features.ailogger.domain.AiEditableItem
 import com.mgdevlab.opennutrilens.features.ailogger.domain.AiLoggerError
@@ -13,6 +14,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -20,6 +22,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import java.io.IOException
+import java.net.SocketTimeoutException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -253,5 +256,51 @@ class KtorGeminiMealAnalyzerTest {
             OperationResult.Error(AiLoggerError.Timeout),
             timeoutAnalyzer.analyzeMeal("ok", sampleRequest),
         )
+
+        // HttpRequestTimeoutException -> Timeout (not OfflineOrNetwork)
+        val httpTimeoutAnalyzer = KtorGeminiMealAnalyzer(
+            createClient(
+                MockEngine {
+                    throw HttpRequestTimeoutException(
+                        url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro-latest:generateContent",
+                        timeoutMillis = 90_000L,
+                    )
+                },
+            ),
+            json,
+        )
+        assertEquals(
+            OperationResult.Error(AiLoggerError.Timeout),
+            httpTimeoutAnalyzer.analyzeMeal(
+                "ok",
+                sampleRequest.copy(modelTier = AiModelTier.COMPLEX, modelId = "gemini-pro-latest"),
+            ),
+        )
+
+        // SocketTimeoutException (direct and wrapped) -> Timeout (not OfflineOrNetwork)
+        val socketTimeoutAnalyzer = KtorGeminiMealAnalyzer(
+            createClient(
+                MockEngine {
+                    throw IOException("Wrapped timeout", SocketTimeoutException("Read timed out"))
+                },
+            ),
+            json,
+        )
+        assertEquals(
+            OperationResult.Error(AiLoggerError.Timeout),
+            socketTimeoutAnalyzer.analyzeMeal(
+                "ok",
+                sampleRequest.copy(modelTier = AiModelTier.COMPLEX, modelId = "gemini-pro-latest"),
+            ),
+        )
+    }
+
+    @Test
+    fun systemInstructionEnforcesShortLocalizedNamesWithoutParentheses() {
+        val huPrompt = GeminiPromptBuilder.buildSystemInstruction("hu")
+        assertTrue(huPrompt.contains("Hungarian"))
+        assertTrue(huPrompt.contains("2–4 words"))
+        assertTrue(huPrompt.contains("NO parentheses"))
+        assertTrue(huPrompt.contains("NO English translations"))
     }
 }

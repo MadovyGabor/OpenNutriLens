@@ -19,7 +19,14 @@ import com.mgdevlab.opennutrilens.features.ailogger.domain.SaveAiMealUseCase
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerEffect
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerIntent
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerViewModel
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheError
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
+import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
+import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodCatalog
+import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodCategory
+import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodItem
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SaveMealAsTemplateUseCase
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchLocalFoodsUseCase
 import com.mgdevlab.opennutrilens.features.meals.domain.AiConfidence
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealError
@@ -159,6 +166,104 @@ class AiLoggerViewModelTest {
         advanceUntilIdle()
         assertEquals("Refined Meal", vm.state.value.draft?.mealName)
         assertEquals("", vm.state.value.refinementInput)
+    }
+
+    @Test
+    fun dictationLanguageDefaultsToAppLocaleAndCanBeOverridden() = runTest(testDispatcher) {
+        val analyzer = FakeAnalyzer(
+            onAnalyze = { req -> OperationResult.Success(sampleResult(req.modelTier, req.modelId)) },
+        )
+        val vm = createViewModel(FakeKeyRepo("valid"), RecordingPhotoStorage(), analyzer)
+        vm.onIntent(AiLoggerIntent.StartSession(MealSlot.LUNCH, testDate, "hu"))
+        assertEquals("hu", vm.state.value.effectiveDictationLanguageTag)
+
+        vm.onIntent(AiLoggerIntent.SelectDictationLanguage("en"))
+        assertEquals("en", vm.state.value.effectiveDictationLanguageTag)
+        assertEquals("hu", vm.state.value.languageTag)
+    }
+
+    @Test
+    fun searchFirstIngredientPickerFiltersAndAddsLocalFood() = runTest(testDispatcher) {
+        val analyzer = FakeAnalyzer(
+            onAnalyze = { req -> OperationResult.Success(sampleResult(req.modelTier, req.modelId)) },
+        )
+        val baseCatalog = object : BaseFoodCatalog {
+            private val items = listOf(
+                BaseFoodItem(
+                    id = "chicken",
+                    category = BaseFoodCategory.MEAT_POULTRY_FISH,
+                    nameEn = "Chicken breast",
+                    nameHu = "Csirkemell",
+                    nameSk = "Kuracie prsia",
+                    caloriesPer100g = 165.0,
+                    proteinPer100g = 31.0,
+                    carbsPer100g = 0.0,
+                    fatPer100g = 3.6,
+                ),
+                BaseFoodItem(
+                    id = "rice",
+                    category = BaseFoodCategory.BAKERY_GRAINS,
+                    nameEn = "White rice",
+                    nameHu = "Fehér rizs",
+                    nameSk = "Biela ryža",
+                    caloriesPer100g = 130.0,
+                    proteinPer100g = 2.7,
+                    carbsPer100g = 28.0,
+                    fatPer100g = 0.3,
+                ),
+            )
+            override fun getAll(): List<BaseFoodItem> = items
+            override fun getPopularDefaults(limit: Int): List<BaseFoodItem> = items.take(limit)
+        }
+        val barcodeRepo = object : BarcodeCacheRepository {
+            override suspend fun getByBarcode(barcode: String): OperationResult<CachedProduct?, BarcodeCacheError> =
+                OperationResult.Success(null)
+            override suspend fun getAll(): OperationResult<List<CachedProduct>, BarcodeCacheError> =
+                OperationResult.Success(emptyList())
+            override suspend fun save(
+                product: CachedProduct,
+                forceOverwrite: Boolean,
+            ): OperationResult<Boolean, BarcodeCacheError> = OperationResult.Success(true)
+            override suspend fun deleteByBarcode(barcode: String): OperationResult<Unit, BarcodeCacheError> =
+                OperationResult.Success(Unit)
+            override suspend fun clearAll(): OperationResult<Unit, BarcodeCacheError> =
+                OperationResult.Success(Unit)
+        }
+        val searchUseCase = SearchLocalFoodsUseCase(
+            baseFoodCatalog = baseCatalog,
+            mealRepository = FakeMealRepo(),
+            templateRepository = FakeTemplateRepo(),
+            barcodeCacheRepository = barcodeRepo,
+        )
+        val prefs = FakePrefsRepo()
+        val keyRepo = FakeKeyRepo("valid")
+        val photoStorage = RecordingPhotoStorage()
+        val vm = AiLoggerViewModel(
+            geminiKeyRepository = keyRepo,
+            mealPhotoStorage = photoStorage,
+            analyzeMealUseCase = AnalyzeMealUseCase(keyRepo, prefs, photoStorage, analyzer),
+            refineMealUseCase = RefineMealUseCase(keyRepo, prefs, photoStorage, analyzer),
+            saveAiMealUseCase = SaveAiMealUseCase(FakeMealRepo(), SaveMealAsTemplateUseCase(FakeTemplateRepo())),
+            searchLocalFoodsUseCase = searchUseCase,
+        )
+
+        vm.onIntent(AiLoggerIntent.StartSession(MealSlot.LUNCH, testDate, "hu"))
+        vm.onIntent(AiLoggerIntent.UpdatePromptText("gulyás"))
+        vm.onIntent(AiLoggerIntent.Analyze)
+        advanceUntilIdle()
+
+        vm.onIntent(AiLoggerIntent.OpenAddItem(isHiddenFat = false))
+        advanceUntilIdle()
+        assertEquals(2, vm.state.value.ingredientSearchResults.size)
+
+        vm.onIntent(AiLoggerIntent.UpdateIngredientSearchQuery("csirke"))
+        assertEquals(1, vm.state.value.ingredientSearchResults.size)
+        val chicken = vm.state.value.ingredientSearchResults.first()
+        assertEquals("Csirkemell", chicken.title)
+
+        vm.onIntent(AiLoggerIntent.AddIngredientFromSearch(chicken, 150.0))
+        assertNull(vm.state.value.addingItemMode)
+        assertTrue(vm.state.value.draft?.items?.any { it.name == "Csirkemell" && it.grams == 150.0 } == true)
     }
 
     private fun createViewModel(

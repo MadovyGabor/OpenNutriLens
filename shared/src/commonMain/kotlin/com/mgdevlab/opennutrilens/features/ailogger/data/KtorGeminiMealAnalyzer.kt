@@ -11,6 +11,10 @@ import com.mgdevlab.opennutrilens.features.ailogger.domain.GeminiMealAnalyzer
 import com.mgdevlab.opennutrilens.features.meallogger.domain.MacroCalculator
 import com.mgdevlab.opennutrilens.features.meals.domain.AiConfidence
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.pluginOrNull
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -33,6 +37,7 @@ class KtorGeminiMealAnalyzer(
     private val httpClient: HttpClient,
     private val json: Json,
     private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
+    private val complexTimeoutMillis: Long = COMPLEX_TIMEOUT_MILLIS,
 ) : GeminiMealAnalyzer {
 
     override suspend fun analyzeMeal(
@@ -120,13 +125,25 @@ class KtorGeminiMealAnalyzer(
         )
 
         val url = "$GEMINI_MODELS_BASE_URL/$modelId:generateContent"
+        val effectiveTimeout = if (modelTier == AiModelTier.COMPLEX) {
+            complexTimeoutMillis
+        } else {
+            timeoutMillis
+        }
+        val hasHttpTimeoutPlugin = httpClient.pluginOrNull(HttpTimeout) != null
 
         return try {
             val response = withContext(Dispatchers.Default) {
-                withTimeout(timeoutMillis) {
+                withTimeout(effectiveTimeout) {
                     httpClient.post(url) {
                         header(API_KEY_HEADER, apiKey)
                         contentType(ContentType.Application.Json)
+                        if (hasHttpTimeoutPlugin) {
+                            timeout {
+                                requestTimeoutMillis = effectiveTimeout
+                                socketTimeoutMillis = effectiveTimeout
+                            }
+                        }
                         setBody(payload)
                     }
                 }
@@ -146,11 +163,42 @@ class KtorGeminiMealAnalyzer(
             }
         } catch (_: TimeoutCancellationException) {
             OperationResult.Error(AiLoggerError.Timeout)
+        } catch (_: HttpRequestTimeoutException) {
+            OperationResult.Error(AiLoggerError.Timeout)
+        } catch (_: SerializationException) {
+            OperationResult.Error(AiLoggerError.MalformedResponse)
         } catch (cancel: CancellationException) {
             throw cancel
-        } catch (_: Throwable) {
-            OperationResult.Error(AiLoggerError.OfflineOrNetwork)
+        } catch (throwable: Throwable) {
+            if (throwable.isTimeoutError()) {
+                OperationResult.Error(AiLoggerError.Timeout)
+            } else {
+                runCatching {
+                    val safeMsg = throwable.message?.take(200).orEmpty()
+                    println("OpenNutriLens Gemini request error: ${throwable::class.simpleName}: $safeMsg")
+                }
+                OperationResult.Error(AiLoggerError.OfflineOrNetwork)
+            }
         }
+    }
+
+    private fun Throwable.isTimeoutError(): Boolean {
+        var current: Throwable? = this
+        var depth = 0
+        while (current != null && depth < 6) {
+            if (current is TimeoutCancellationException || current is HttpRequestTimeoutException) {
+                return true
+            }
+            val className = current::class.simpleName.orEmpty()
+            if (className.contains("Timeout", ignoreCase = true) ||
+                className.contains("SocketTimeout", ignoreCase = true)
+            ) {
+                return true
+            }
+            current = current.cause
+            depth++
+        }
+        return false
     }
 
     private fun parseSuccessBody(
@@ -243,6 +291,7 @@ class KtorGeminiMealAnalyzer(
         const val GEMINI_MODELS_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
         const val API_KEY_HEADER = "x-goog-api-key"
         const val MIME_TYPE_JPEG = "image/jpeg"
-        const val DEFAULT_TIMEOUT_MILLIS = 45_000L
+        const val DEFAULT_TIMEOUT_MILLIS = 60_000L
+        const val COMPLEX_TIMEOUT_MILLIS = 90_000L
     }
 }

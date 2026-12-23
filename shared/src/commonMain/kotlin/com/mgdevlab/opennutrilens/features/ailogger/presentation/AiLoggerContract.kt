@@ -4,6 +4,7 @@ import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
 import com.mgdevlab.opennutrilens.features.ailogger.domain.AiDraftCalculator
 import com.mgdevlab.opennutrilens.features.ailogger.domain.AiLoggerError
 import com.mgdevlab.opennutrilens.features.ailogger.domain.AiMealDraft
+import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchResult
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import kotlinx.datetime.LocalDate
 
@@ -27,6 +28,7 @@ data class AiLoggerState(
     val targetDate: LocalDate? = null,
     val selectedSlot: MealSlot = MealSlot.BREAKFAST,
     val languageTag: String = "en",
+    val dictationLanguageTag: String? = null,
     val hasApiKey: Boolean = true,
     val attachedPhotoPath: String? = null,
     val promptText: String = "",
@@ -41,7 +43,13 @@ data class AiLoggerState(
     val saveAsTemplate: Boolean = false,
     val expandedItemId: String? = null,
     val addingItemMode: AddItemMode? = null,
+    val ingredientSearchQuery: String = "",
+    val ingredientSearchResults: List<FoodSearchResult> = emptyList(),
+    val isManualAddFormVisible: Boolean = false,
 ) {
+    val effectiveDictationLanguageTag: String
+        get() = dictationLanguageTag ?: languageTag
+
     val canAnalyze: Boolean
         get() = !isAnalyzing && (attachedPhotoPath != null || promptText.isNotBlank())
 
@@ -74,6 +82,7 @@ sealed interface AiLoggerIntent {
     ) : AiLoggerIntent
 
     data class UpdateLanguageTag(val languageTag: String) : AiLoggerIntent
+    data class SelectDictationLanguage(val languageTag: String) : AiLoggerIntent
     data class SelectSlot(val slot: MealSlot) : AiLoggerIntent
     data class AttachPhoto(val relativePath: String) : AiLoggerIntent
     data object RemovePhoto : AiLoggerIntent
@@ -98,6 +107,10 @@ sealed interface AiLoggerIntent {
     data class DeleteItem(val itemId: String) : AiLoggerIntent
     data class OpenAddItem(val isHiddenFat: Boolean) : AiLoggerIntent
     data object DismissAddItem : AiLoggerIntent
+    data class UpdateIngredientSearchQuery(val query: String) : AiLoggerIntent
+    data class AddIngredientFromSearch(val result: FoodSearchResult, val grams: Double) : AiLoggerIntent
+    data object ShowManualAddForm : AiLoggerIntent
+    data object HideManualAddForm : AiLoggerIntent
     data class ConfirmAddItem(
         val name: String,
         val grams: Double,

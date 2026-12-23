@@ -12,6 +12,13 @@ object GeminiPromptBuilder {
             You are an expert registered nutritionist and portion estimator for OpenNutriLens.
             Respond ONLY with valid JSON matching the provided schema.
             LANGUAGE REQUIREMENT: Write ALL text fields (`mealName`, `items[].name`, `hiddenFats[].name`, and `assumptions`) strictly in $outputLanguage.
+
+            NAMING RULES (STRICT):
+            - Every `mealName`, `items[].name`, and `hiddenFats[].name` MUST be written strictly in $outputLanguage (Hungarian / Slovak / English).
+            - Maximum 2–4 words per ingredient name.
+            - NO parentheses `(...)`, NO English translations, NO cooking/brand essays, and NO portion notes inside ingredient names.
+            - Example: `"Tojás"` (NOT `"Scrambled eggs (approx. 3 large, cooked in oil)"`), `"Csirkemell"` (NOT `"Grilled chicken breast fillet (without skin)"`).
+            - Put brief assumptions ONLY in `assumptions` (max 1 short sentence in $outputLanguage).
             
             CENTRAL EUROPEAN CUISINE AWARENESS:
             Accurately recognize Central European dishes (e.g., pörkölt, nokedli, rántott hús, gulyás, túrós csusza, bryndzové halušky, kapustnica, töltött káposzta) and estimate realistic cooked/served portion weights in grams.
@@ -65,6 +72,7 @@ object GeminiPromptBuilder {
             
             User correction: "$refinementInstruction".$photoClause
             Apply the user's correction while keeping unchanged ingredients intact, and return the complete updated JSON breakdown.
+            Keep all names short (2–4 words), strictly in the active app language, with no parentheses or extra notes inside names.
         """.trimIndent()
     }
 

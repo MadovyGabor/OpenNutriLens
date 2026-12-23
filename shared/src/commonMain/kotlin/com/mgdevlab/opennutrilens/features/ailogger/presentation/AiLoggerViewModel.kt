@@ -11,6 +11,10 @@ import com.mgdevlab.opennutrilens.features.ailogger.domain.AiLoggerError
 import com.mgdevlab.opennutrilens.features.ailogger.domain.AnalyzeMealUseCase
 import com.mgdevlab.opennutrilens.features.ailogger.domain.RefineMealUseCase
 import com.mgdevlab.opennutrilens.features.ailogger.domain.SaveAiMealUseCase
+import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchResult
+import com.mgdevlab.opennutrilens.features.meallogger.domain.LocalSearchCorpus
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchFilter
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchLocalFoodsUseCase
 import com.mgdevlab.opennutrilens.features.settings.domain.GeminiKeyRepository
 import kotlin.math.roundToInt
 import kotlin.uuid.ExperimentalUuidApi
@@ -31,6 +35,7 @@ class AiLoggerViewModel(
     private val analyzeMealUseCase: AnalyzeMealUseCase,
     private val refineMealUseCase: RefineMealUseCase,
     private val saveAiMealUseCase: SaveAiMealUseCase,
+    private val searchLocalFoodsUseCase: SearchLocalFoodsUseCase? = null,
     private val idGenerator: () -> String = { Uuid.random().toString() },
 ) : ViewModel() {
 
@@ -45,6 +50,7 @@ class AiLoggerViewModel(
     val effects: Flow<AiLoggerEffect> = _effects.receiveAsFlow()
 
     private val unsavedPhotoPaths = mutableSetOf<String>()
+    private var localSearchCorpus: LocalSearchCorpus? = null
 
     init {
         viewModelScope.launch {
@@ -58,6 +64,9 @@ class AiLoggerViewModel(
         when (intent) {
             is AiLoggerIntent.StartSession -> startSession(intent)
             is AiLoggerIntent.UpdateLanguageTag -> _state.update { it.copy(languageTag = intent.languageTag) }
+            is AiLoggerIntent.SelectDictationLanguage -> _state.update {
+                it.copy(dictationLanguageTag = intent.languageTag)
+            }
             is AiLoggerIntent.SelectSlot -> _state.update { it.copy(selectedSlot = intent.slot) }
             is AiLoggerIntent.AttachPhoto -> attachPhoto(intent.relativePath)
             AiLoggerIntent.RemovePhoto -> removePhoto()
@@ -91,12 +100,18 @@ class AiLoggerViewModel(
                 AiDraftCalculator.resetItemMacroOverride(item)
             }
             is AiLoggerIntent.DeleteItem -> deleteItem(intent.itemId)
-            is AiLoggerIntent.OpenAddItem -> _state.update {
+            is AiLoggerIntent.OpenAddItem -> openAddItem(intent.isHiddenFat)
+            AiLoggerIntent.DismissAddItem -> _state.update {
                 it.copy(
-                    addingItemMode = if (intent.isHiddenFat) AddItemMode.HIDDEN_FAT else AddItemMode.INGREDIENT,
+                    addingItemMode = null,
+                    ingredientSearchQuery = "",
+                    isManualAddFormVisible = false,
                 )
             }
-            AiLoggerIntent.DismissAddItem -> _state.update { it.copy(addingItemMode = null) }
+            is AiLoggerIntent.UpdateIngredientSearchQuery -> updateIngredientSearchQuery(intent.query)
+            is AiLoggerIntent.AddIngredientFromSearch -> addIngredientFromSearch(intent.result, intent.grams)
+            AiLoggerIntent.ShowManualAddForm -> _state.update { it.copy(isManualAddFormVisible = true) }
+            AiLoggerIntent.HideManualAddForm -> _state.update { it.copy(isManualAddFormVisible = false) }
             is AiLoggerIntent.ConfirmAddItem -> confirmAddItem(intent)
 
             is AiLoggerIntent.UpdateRefinementInput -> _state.update {
@@ -118,6 +133,7 @@ class AiLoggerViewModel(
 
     private fun startSession(intent: AiLoggerIntent.StartSession) {
         cleanupUnsavedPhotos()
+        localSearchCorpus = null
         geminiKeyRepository.refreshKeyStatus()
         val hasKey = !geminiKeyRepository.getApiKey().isNullOrBlank()
         _state.value = AiLoggerState(
@@ -316,6 +332,88 @@ class AiLoggerViewModel(
         }
     }
 
+    private fun openAddItem(isHiddenFat: Boolean) {
+        val mode = if (isHiddenFat) AddItemMode.HIDDEN_FAT else AddItemMode.INGREDIENT
+        _state.update {
+            it.copy(
+                addingItemMode = mode,
+                ingredientSearchQuery = "",
+                isManualAddFormVisible = false,
+            )
+        }
+        val searchUseCase = searchLocalFoodsUseCase ?: return
+        viewModelScope.launch {
+            val corpus = localSearchCorpus ?: searchUseCase.loadSnapshot().also {
+                localSearchCorpus = it
+            }
+            val currentState = _state.value
+            val output = searchUseCase.filterAndRank(
+                corpus = corpus,
+                query = currentState.ingredientSearchQuery,
+                filter = SearchFilter.ALL,
+                languageTag = currentState.languageTag,
+            )
+            _state.update { it.copy(ingredientSearchResults = output.localResults) }
+        }
+    }
+
+    private fun updateIngredientSearchQuery(query: String) {
+        _state.update { it.copy(ingredientSearchQuery = query) }
+        val searchUseCase = searchLocalFoodsUseCase ?: return
+        val corpus = localSearchCorpus
+        if (corpus != null) {
+            val output = searchUseCase.filterAndRank(
+                corpus = corpus,
+                query = query,
+                filter = SearchFilter.ALL,
+                languageTag = _state.value.languageTag,
+            )
+            _state.update { it.copy(ingredientSearchResults = output.localResults) }
+        } else {
+            viewModelScope.launch {
+                val loaded = searchUseCase.loadSnapshot().also { localSearchCorpus = it }
+                val latest = _state.value
+                val output = searchUseCase.filterAndRank(
+                    corpus = loaded,
+                    query = latest.ingredientSearchQuery,
+                    filter = SearchFilter.ALL,
+                    languageTag = latest.languageTag,
+                )
+                _state.update { it.copy(ingredientSearchResults = output.localResults) }
+            }
+        }
+    }
+
+    private fun addIngredientFromSearch(result: FoodSearchResult, grams: Double) {
+        val safeGrams = if (grams.isFinite() && grams > 0.0) grams else 100.0
+        val macros = result.macrosForGrams(safeGrams)
+        val isHiddenFat = _state.value.addingItemMode == AddItemMode.HIDDEN_FAT
+        val newItem = AiDraftCalculator.createEmptyManualItem(
+            id = idGenerator(),
+            name = result.title.trim(),
+            grams = macros.grams,
+            caloriesKcal = macros.caloriesKcal,
+            proteinG = macros.proteinG,
+            carbsG = macros.carbsG,
+            fatG = macros.fatG,
+            isHiddenFat = isHiddenFat,
+        )
+        _state.update { current ->
+            val draft = current.draft ?: return@update current
+            val updatedDraft = if (isHiddenFat) {
+                draft.copy(hiddenFats = draft.hiddenFats + newItem)
+            } else {
+                draft.copy(items = draft.items + newItem)
+            }
+            current.copy(
+                draft = updatedDraft,
+                addingItemMode = null,
+                ingredientSearchQuery = "",
+                isManualAddFormVisible = false,
+            )
+        }
+    }
+
     private fun confirmAddItem(intent: AiLoggerIntent.ConfirmAddItem) {
         val trimmedName = intent.name.trim()
         if (trimmedName.isEmpty() || !intent.grams.isFinite() || intent.grams < 0.0) {
@@ -342,6 +440,8 @@ class AiLoggerViewModel(
             current.copy(
                 draft = updatedDraft,
                 addingItemMode = null,
+                ingredientSearchQuery = "",
+                isManualAddFormVisible = false,
             )
         }
     }

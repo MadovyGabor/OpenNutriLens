@@ -46,6 +46,7 @@ val aiLoggerModule: Module = module {
             analyzeMealUseCase = get(),
             refineMealUseCase = get(),
             saveAiMealUseCase = get(),
+            searchLocalFoodsUseCase = get(),
         )
     }
 }

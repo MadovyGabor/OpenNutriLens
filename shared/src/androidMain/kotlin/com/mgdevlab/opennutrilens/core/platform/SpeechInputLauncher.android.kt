@@ -58,6 +58,7 @@ actual fun rememberSpeechInputLauncher(
                     )
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLocale)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLocale)
+                    putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false)
                 }
                 try {
                     speechLauncher.launch(intent)

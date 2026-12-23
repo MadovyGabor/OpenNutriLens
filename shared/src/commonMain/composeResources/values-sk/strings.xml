@@ -638,4 +638,13 @@
     <string name="ai_logger_flash_cd">Prepnúť blesk</string>
     <string name="ai_logger_shutter_cd">Odfotiť</string>
     <string name="ai_logger_gallery_cd">Nahrať fotku z galérie</string>
+    <string name="ai_logger_refine_label">Upraviť pomocou AI</string>
+    <string name="ai_logger_dictation_lang_cd">Jazyk hlasového vstupu</string>
+    <string name="ai_logger_search_food_placeholder">Hľadať jedlá, históriu alebo šablóny…</string>
+    <string name="ai_logger_manual_entry_cta">Manuálne zadanie</string>
+    <string name="ai_logger_back_to_search">Späť na vyhľadávanie</string>
+    <string name="ai_logger_search_empty">Žiadne lokálne zhody. Skúste manuálne zadanie.</string>
+    <string name="ai_logger_confidence_high_short">Vysoká</string>
+    <string name="ai_logger_confidence_medium_short">Stredná</string>
+    <string name="ai_logger_confidence_low_short">Nízka</string>
 </resources>

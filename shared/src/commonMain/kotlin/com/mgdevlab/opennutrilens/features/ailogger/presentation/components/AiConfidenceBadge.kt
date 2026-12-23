@@ -21,8 +21,11 @@ import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.features.meals.domain.AiConfidence
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.ai_logger_confidence_high
+import com.mgdevlab.opennutrilens.resources.ai_logger_confidence_high_short
 import com.mgdevlab.opennutrilens.resources.ai_logger_confidence_low
+import com.mgdevlab.opennutrilens.resources.ai_logger_confidence_low_short
 import com.mgdevlab.opennutrilens.resources.ai_logger_confidence_medium
+import com.mgdevlab.opennutrilens.resources.ai_logger_confidence_medium_short
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -32,6 +35,7 @@ import org.jetbrains.compose.resources.stringResource
 fun AiConfidenceBadge(
     confidence: AiConfidence,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val statusColors = OpenNutriLensTheme.statusColors
@@ -41,19 +45,25 @@ fun AiConfidenceBadge(
             container = statusColors.successContainer,
             content = statusColors.onSuccessContainer,
             icon = Icons.Rounded.CheckCircle,
-            label = stringResource(Res.string.ai_logger_confidence_high),
+            label = stringResource(
+                if (compact) Res.string.ai_logger_confidence_high_short else Res.string.ai_logger_confidence_high,
+            ),
         )
         AiConfidence.MEDIUM -> ConfidenceStyle(
             container = MaterialTheme.colorScheme.tertiaryContainer,
             content = MaterialTheme.colorScheme.onTertiaryContainer,
             icon = Icons.Rounded.Info,
-            label = stringResource(Res.string.ai_logger_confidence_medium),
+            label = stringResource(
+                if (compact) Res.string.ai_logger_confidence_medium_short else Res.string.ai_logger_confidence_medium,
+            ),
         )
         AiConfidence.LOW -> ConfidenceStyle(
             container = statusColors.errorContainer,
             content = statusColors.onErrorContainer,
             icon = Icons.Rounded.WarningAmber,
-            label = stringResource(Res.string.ai_logger_confidence_low),
+            label = stringResource(
+                if (compact) Res.string.ai_logger_confidence_low_short else Res.string.ai_logger_confidence_low,
+            ),
         )
     }
 
@@ -63,19 +73,22 @@ fun AiConfidenceBadge(
         modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
+            modifier = Modifier.padding(
+                horizontal = if (compact) 6.dp else spacing.sm,
+                vertical = if (compact) 3.dp else spacing.xs,
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else spacing.xs),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = content,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(if (compact) 13.dp else 16.dp),
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                 color = content,
                 maxLines = 1,
             )

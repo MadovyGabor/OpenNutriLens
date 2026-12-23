@@ -638,4 +638,13 @@
     <string name="ai_logger_flash_cd">Toggle flash</string>
     <string name="ai_logger_shutter_cd">Take photo</string>
     <string name="ai_logger_gallery_cd">Upload photo from gallery</string>
+    <string name="ai_logger_refine_label">Adjust with AI</string>
+    <string name="ai_logger_dictation_lang_cd">Voice input language</string>
+    <string name="ai_logger_search_food_placeholder">Search foods, history or templates…</string>
+    <string name="ai_logger_manual_entry_cta">Manual entry</string>
+    <string name="ai_logger_back_to_search">Back to search</string>
+    <string name="ai_logger_search_empty">No matching local foods. Try manual entry.</string>
+    <string name="ai_logger_confidence_high_short">High</string>
+    <string name="ai_logger_confidence_medium_short">Medium</string>
+    <string name="ai_logger_confidence_low_short">Low</string>
 </resources>
