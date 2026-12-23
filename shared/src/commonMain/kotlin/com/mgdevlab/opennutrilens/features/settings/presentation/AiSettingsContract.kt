@@ -29,6 +29,7 @@ sealed interface ModelsFetchUiState {
  * Which tier's model ID override is currently open in the picker dialog.
  */
 enum class ModelPickerTarget {
+    LITE,
     FAST,
     COMPLEX,
 }
@@ -46,16 +47,26 @@ data class AiSettingsState(
     val showRemoveConfirmation: Boolean = false,
     val isSaving: Boolean = false,
     val isAdvancedExpanded: Boolean = false,
+    val liteModelIdOverride: String? = null,
     val fastModelIdOverride: String? = null,
     val complexModelIdOverride: String? = null,
     val modelsFetchState: ModelsFetchUiState = ModelsFetchUiState.Idle,
     val activeModelPickerTarget: ModelPickerTarget? = null,
 ) {
+    val effectiveLiteModelId: String
+        get() = AiModelConfig.modelIdFor(
+            tier = AiModelTier.LITE,
+            fastOverride = fastModelIdOverride,
+            complexOverride = complexModelIdOverride,
+            liteOverride = liteModelIdOverride,
+        )
+
     val effectiveFastModelId: String
         get() = AiModelConfig.modelIdFor(
             tier = AiModelTier.FAST,
             fastOverride = fastModelIdOverride,
             complexOverride = complexModelIdOverride,
+            liteOverride = liteModelIdOverride,
         )
 
     val effectiveComplexModelId: String
@@ -63,16 +74,20 @@ data class AiSettingsState(
             tier = AiModelTier.COMPLEX,
             fastOverride = fastModelIdOverride,
             complexOverride = complexModelIdOverride,
+            liteOverride = liteModelIdOverride,
         )
 
     val activeModelIdOverride: String?
         get() = when (selectedModelTier) {
+            AiModelTier.LITE -> liteModelIdOverride
             AiModelTier.FAST -> fastModelIdOverride
             AiModelTier.COMPLEX -> complexModelIdOverride
         }
 
     val hasAnyModelOverride: Boolean
-        get() = !fastModelIdOverride.isNullOrBlank() || !complexModelIdOverride.isNullOrBlank()
+        get() = !liteModelIdOverride.isNullOrBlank() ||
+            !fastModelIdOverride.isNullOrBlank() ||
+            !complexModelIdOverride.isNullOrBlank()
 }
 
 /**

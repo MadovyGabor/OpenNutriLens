@@ -187,8 +187,10 @@ class CoreFoundationTest {
             override suspend fun setModelOverrides(
                 fastModelId: String?,
                 complexModelId: String?,
+                liteModelId: String?,
             ): OperationResult<Unit, AppPreferencesError> {
                 prefsFlow.value = prefsFlow.value.copy(
+                    liteModelIdOverride = liteModelId,
                     fastModelIdOverride = fastModelId,
                     complexModelIdOverride = complexModelId,
                 )

@@ -58,9 +58,9 @@ class KtorGeminiModelCatalogFetcher(
                                 description = dto.description?.trim()?.ifEmpty { null },
                             )
                         }
-                        .filter { it.id.startsWith("gemini", ignoreCase = true) }
+                        .filter { isGeneralNutritionModel(it.id) }
                         .distinctBy { it.id }
-                        .sortedByDescending { it.id }
+                        .sortedWith(modelComparator)
                         .toList()
                     GeminiModelsFetchResult.Success(models)
                 }
@@ -95,5 +95,41 @@ class KtorGeminiModelCatalogFetcher(
         const val API_KEY_HEADER = "x-goog-api-key"
         const val GENERATE_CONTENT_METHOD = "generateContent"
         const val DEFAULT_TIMEOUT_MILLIS = 10_000L
+
+        val EXCLUDED_SUBSTRINGS = listOf(
+            "transcribe",
+            "robotics",
+            "tts",
+            "audio",
+            "image",
+            "embedding",
+            "live",
+            "computer-use",
+            "deep-research",
+            "nano-banana",
+            "customtools",
+            "thinking",
+        )
+
+        val VERSION_REGEX = Regex("""(\d+)(?:\.(\d+))?""")
+
+        fun isGeneralNutritionModel(id: String): Boolean {
+            val lower = id.lowercase()
+            if (!lower.startsWith("gemini")) return false
+            return EXCLUDED_SUBSTRINGS.none { it in lower }
+        }
+
+        val modelComparator = compareByDescending<GeminiModelInfo> { info ->
+            val lower = info.id.lowercase()
+            lower.endsWith("-latest")
+        }.thenByDescending { info ->
+            val match = VERSION_REGEX.find(info.id)
+            val major = match?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+            val minor = match?.groupValues?.getOrNull(2)?.toIntOrNull() ?: 0
+            major * 100 + minor
+        }.thenByDescending { info ->
+            val lower = info.id.lowercase()
+            "preview" !in lower && "exp" !in lower
+        }.thenBy { it.id.lowercase() }
     }
 }

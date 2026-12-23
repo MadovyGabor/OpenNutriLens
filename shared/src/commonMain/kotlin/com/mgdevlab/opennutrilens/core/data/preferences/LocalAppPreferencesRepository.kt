@@ -69,10 +69,12 @@ class LocalAppPreferencesRepository(
     override suspend fun setModelOverrides(
         fastModelId: String?,
         complexModelId: String?,
+        liteModelId: String?,
     ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        val normalizedLite = liteModelId?.trim()?.ifEmpty { null }
         val normalizedFast = fastModelId?.trim()?.ifEmpty { null }
         val normalizedComplex = complexModelId?.trim()?.ifEmpty { null }
-        queries.updateModelOverrides(normalizedFast, normalizedComplex)
+        queries.updateModelOverrides(normalizedLite, normalizedFast, normalizedComplex)
     }
 
     private suspend fun writePreference(
@@ -97,6 +99,7 @@ class LocalAppPreferencesRepository(
         aiModelTier = enumValueOrDefault(ai_model_tier, AiModelTier.FAST),
         isOnboardingCompleted = onboarding_completed != 0L,
         healthConnectSyncEnabled = health_connect_sync_enabled != 0L,
+        liteModelIdOverride = lite_model_id_override,
         fastModelIdOverride = fast_model_id_override,
         complexModelIdOverride = complex_model_id_override,
     )

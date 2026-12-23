@@ -510,6 +510,9 @@
     <string name="settings_ai_test_network_error">Nepodarilo sa spojiť s Gemini API. Skontrolujte internetové pripojenie.</string>
     <string name="settings_ai_test_blank">Najprv zadajte Gemini API kľúč.</string>
     <string name="settings_ai_model_section">AI model</string>
+    <string name="settings_ai_model_lite_title">Lite (Štítky a text)</string>
+    <string name="settings_ai_model_lite_subtitle">Najlacnejší a najrýchlejší — na výživové štítky a text</string>
+    <string name="settings_ai_model_lite_badge">Lite</string>
     <string name="settings_ai_model_fast_title">Rýchly</string>
     <string name="settings_ai_model_fast_subtitle">Rýchle spracovanie a najnižšie náklady pre bežné zapisovanie.</string>
     <string name="settings_ai_model_fast_badge">Flash</string>
@@ -546,11 +549,13 @@
     <string name="settings_ai_advanced_subtitle">Prepísať ID modelov Gemini pre Rýchly a Komplexný</string>
     <string name="settings_ai_fetch_models">Načítať dostupné modely</string>
     <string name="settings_ai_fetching_models">Načítavam modely…</string>
+    <string name="settings_ai_lite_model_label">ID modelu Lite</string>
     <string name="settings_ai_fast_model_label">ID rýchleho modelu</string>
     <string name="settings_ai_complex_model_label">ID komplexného modelu</string>
     <string name="settings_ai_model_default_badge">Predvol.</string>
     <string name="settings_ai_reset_models">Obnoviť predvolené</string>
     <string name="settings_ai_models_reset_msg">Prepisy modelov boli obnovené</string>
+    <string name="settings_ai_picker_lite_title">Vybrať model Lite</string>
     <string name="settings_ai_picker_fast_title">Vybrať rýchly model</string>
     <string name="settings_ai_picker_complex_title">Vybrať komplexný model</string>
     <string name="settings_ai_models_empty">Pre tento kľúč neboli vrátené žiadne modely Gemini s generateContent.</string>

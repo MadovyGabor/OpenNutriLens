@@ -51,6 +51,7 @@ import com.mgdevlab.opennutrilens.resources.language_system
 import com.mgdevlab.opennutrilens.resources.open_diagnostics
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_complex_title
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_fast_title
+import com.mgdevlab.opennutrilens.resources.settings_ai_model_lite_title
 import com.mgdevlab.opennutrilens.resources.settings_ai_row_title
 import com.mgdevlab.opennutrilens.resources.settings_ai_status_connected
 import com.mgdevlab.opennutrilens.resources.settings_ai_status_not_set
@@ -132,6 +133,7 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
 
     val aiTierLabel = when (state.aiModelTier) {
+        AiModelTier.LITE -> stringResource(Res.string.settings_ai_model_lite_title)
         AiModelTier.FAST -> stringResource(Res.string.settings_ai_model_fast_title)
         AiModelTier.COMPLEX -> stringResource(Res.string.settings_ai_model_complex_title)
     }

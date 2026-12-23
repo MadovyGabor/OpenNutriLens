@@ -510,6 +510,9 @@
     <string name="settings_ai_test_network_error">Nem sikerült elérni a Gemini API-t. Ellenőrizd az internetkapcsolatot.</string>
     <string name="settings_ai_test_blank">Előbb adj meg egy Gemini API-kulcsot.</string>
     <string name="settings_ai_model_section">AI modell</string>
+    <string name="settings_ai_model_lite_title">Lite (Címke és szöveg)</string>
+    <string name="settings_ai_model_lite_subtitle">Legolcsóbb és leggyorsabb — tápérték-címkékhez és szöveghez</string>
+    <string name="settings_ai_model_lite_badge">Lite</string>
     <string name="settings_ai_model_fast_title">Gyors</string>
     <string name="settings_ai_model_fast_subtitle">Gyors válasz és alacsony költség a mindennapi naplózáshoz.</string>
     <string name="settings_ai_model_fast_badge">Flash</string>
@@ -546,11 +549,13 @@
     <string name="settings_ai_advanced_subtitle">Gemini modellazonosítók felülírása (Gyors / Összetett)</string>
     <string name="settings_ai_fetch_models">Elérhető modellek lekérése</string>
     <string name="settings_ai_fetching_models">Modellek lekérése…</string>
+    <string name="settings_ai_lite_model_label">Lite modell ID</string>
     <string name="settings_ai_fast_model_label">Gyors modell ID</string>
     <string name="settings_ai_complex_model_label">Összetett modell ID</string>
     <string name="settings_ai_model_default_badge">Alapért.</string>
     <string name="settings_ai_reset_models">Alapértelmezések visszaállítása</string>
     <string name="settings_ai_models_reset_msg">Modell felülírások visszaállítva</string>
+    <string name="settings_ai_picker_lite_title">Lite modell kiválasztása</string>
     <string name="settings_ai_picker_fast_title">Gyors modell kiválasztása</string>
     <string name="settings_ai_picker_complex_title">Összetett modell kiválasztása</string>
     <string name="settings_ai_models_empty">Nem érkezett generateContent-képes Gemini modell ehhez a kulcshoz.</string>

@@ -29,5 +29,6 @@ interface AppPreferencesRepository {
     suspend fun setModelOverrides(
         fastModelId: String?,
         complexModelId: String?,
+        liteModelId: String? = null,
     ): OperationResult<Unit, AppPreferencesError>
 }

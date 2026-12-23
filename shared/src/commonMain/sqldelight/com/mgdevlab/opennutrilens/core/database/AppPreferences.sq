@@ -5,6 +5,7 @@ CREATE TABLE app_preferences (
     ai_model_tier TEXT NOT NULL DEFAULT 'FAST',
     onboarding_completed INTEGER NOT NULL DEFAULT 0,
     health_connect_sync_enabled INTEGER NOT NULL DEFAULT 0,
+    lite_model_id_override TEXT,
     fast_model_id_override TEXT,
     complex_model_id_override TEXT
 );
@@ -26,10 +27,11 @@ INSERT OR REPLACE INTO app_preferences (
     ai_model_tier,
     onboarding_completed,
     health_connect_sync_enabled,
+    lite_model_id_override,
     fast_model_id_override,
     complex_model_id_override
 )
-VALUES (1, ?, ?, ?, ?, ?, ?, ?);
+VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateLanguageTag:
 UPDATE app_preferences
@@ -58,5 +60,5 @@ WHERE id = 1;
 
 updateModelOverrides:
 UPDATE app_preferences
-SET fast_model_id_override = ?, complex_model_id_override = ?
+SET lite_model_id_override = ?, fast_model_id_override = ?, complex_model_id_override = ?
 WHERE id = 1;

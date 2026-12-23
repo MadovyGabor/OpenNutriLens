@@ -47,6 +47,7 @@ class AiSettingsViewModel(
                 _state.update {
                     it.copy(
                         selectedModelTier = prefs.aiModelTier,
+                        liteModelIdOverride = prefs.liteModelIdOverride,
                         fastModelIdOverride = prefs.fastModelIdOverride,
                         complexModelIdOverride = prefs.complexModelIdOverride,
                     )
@@ -187,11 +188,13 @@ class AiSettingsViewModel(
     private fun selectModelOverride(target: ModelPickerTarget, modelId: String) {
         val current = _state.value
         val cleaned = modelId.trim().ifEmpty { return }
+        val newLite = if (target == ModelPickerTarget.LITE) cleaned else current.liteModelIdOverride
         val newFast = if (target == ModelPickerTarget.FAST) cleaned else current.fastModelIdOverride
         val newComplex = if (target == ModelPickerTarget.COMPLEX) cleaned else current.complexModelIdOverride
 
         val activeTierChanged =
-            (target == ModelPickerTarget.FAST && current.selectedModelTier == AiModelTier.FAST) ||
+            (target == ModelPickerTarget.LITE && current.selectedModelTier == AiModelTier.LITE) ||
+                (target == ModelPickerTarget.FAST && current.selectedModelTier == AiModelTier.FAST) ||
                 (target == ModelPickerTarget.COMPLEX && current.selectedModelTier == AiModelTier.COMPLEX)
 
         _state.update {
@@ -202,7 +205,7 @@ class AiSettingsViewModel(
         }
 
         viewModelScope.launch {
-            when (appPreferencesRepository.setModelOverrides(newFast, newComplex)) {
+            when (appPreferencesRepository.setModelOverrides(newFast, newComplex, newLite)) {
                 is OperationResult.Success -> {
                     _effects.send(AiSettingsEffect.ShowMessage(AiSettingsMessage.MODEL_UPDATED))
                 }
@@ -216,7 +219,7 @@ class AiSettingsViewModel(
     private fun resetModelOverrides() {
         _state.update { it.copy(testState = KeyTestUiState.Idle) }
         viewModelScope.launch {
-            when (appPreferencesRepository.setModelOverrides(null, null)) {
+            when (appPreferencesRepository.setModelOverrides(null, null, null)) {
                 is OperationResult.Success -> {
                     _effects.send(AiSettingsEffect.ShowMessage(AiSettingsMessage.MODEL_OVERRIDES_RESET))
                 }

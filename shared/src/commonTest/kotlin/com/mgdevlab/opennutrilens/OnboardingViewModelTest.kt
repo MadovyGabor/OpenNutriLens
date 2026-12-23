@@ -507,8 +507,10 @@ class OnboardingViewModelTest {
         override suspend fun setModelOverrides(
             fastModelId: String?,
             complexModelId: String?,
+            liteModelId: String?,
         ): OperationResult<Unit, AppPreferencesError> {
             flow.value = flow.value.copy(
+                liteModelIdOverride = liteModelId,
                 fastModelIdOverride = fastModelId,
                 complexModelIdOverride = complexModelId,
             )

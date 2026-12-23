@@ -404,9 +404,11 @@ private class FakeAppPreferencesRepository : AppPreferencesRepository {
     override suspend fun setModelOverrides(
         fastModelId: String?,
         complexModelId: String?,
+        liteModelId: String?,
     ): OperationResult<Unit, AppPreferencesError> {
         flow.update {
             it.copy(
+                liteModelIdOverride = liteModelId?.trim()?.ifEmpty { null },
                 fastModelIdOverride = fastModelId?.trim()?.ifEmpty { null },
                 complexModelIdOverride = complexModelId?.trim()?.ifEmpty { null },
             )

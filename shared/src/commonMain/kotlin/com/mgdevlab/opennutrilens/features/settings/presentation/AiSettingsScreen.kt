@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -88,6 +89,7 @@ import com.mgdevlab.opennutrilens.resources.settings_ai_free_tier_note
 import com.mgdevlab.opennutrilens.resources.settings_ai_key_removed
 import com.mgdevlab.opennutrilens.resources.settings_ai_key_saved
 import com.mgdevlab.opennutrilens.resources.settings_ai_key_section
+import com.mgdevlab.opennutrilens.resources.settings_ai_lite_model_label
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_complex_badge
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_complex_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_complex_title
@@ -95,12 +97,16 @@ import com.mgdevlab.opennutrilens.resources.settings_ai_model_default_badge
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_fast_badge
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_fast_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_fast_title
+import com.mgdevlab.opennutrilens.resources.settings_ai_model_lite_badge
+import com.mgdevlab.opennutrilens.resources.settings_ai_model_lite_subtitle
+import com.mgdevlab.opennutrilens.resources.settings_ai_model_lite_title
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_section
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_updated
 import com.mgdevlab.opennutrilens.resources.settings_ai_models_empty
 import com.mgdevlab.opennutrilens.resources.settings_ai_models_reset_msg
 import com.mgdevlab.opennutrilens.resources.settings_ai_picker_complex_title
 import com.mgdevlab.opennutrilens.resources.settings_ai_picker_fast_title
+import com.mgdevlab.opennutrilens.resources.settings_ai_picker_lite_title
 import com.mgdevlab.opennutrilens.resources.settings_ai_remove_confirm
 import com.mgdevlab.opennutrilens.resources.settings_ai_remove_dialog_body
 import com.mgdevlab.opennutrilens.resources.settings_ai_remove_dialog_title
@@ -378,9 +384,17 @@ fun AiSettingsScreen(
                 }
             }
 
-            // 2-way AI Model selector (Fast vs. Complex)
+            // 3-way AI Model selector (Lite vs. Fast vs. Complex)
             Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 NutriSectionHeader(title = stringResource(Res.string.settings_ai_model_section))
+                NutriSelectionCard(
+                    title = stringResource(Res.string.settings_ai_model_lite_title),
+                    subtitle = stringResource(Res.string.settings_ai_model_lite_subtitle),
+                    badge = stringResource(Res.string.settings_ai_model_lite_badge),
+                    leadingIcon = Icons.Rounded.DocumentScanner,
+                    selected = state.selectedModelTier == AiModelTier.LITE,
+                    onClick = { onIntent(AiSettingsIntent.SelectModelTier(AiModelTier.LITE)) },
+                )
                 NutriSelectionCard(
                     title = stringResource(Res.string.settings_ai_model_fast_title),
                     subtitle = stringResource(Res.string.settings_ai_model_fast_subtitle),
@@ -446,6 +460,20 @@ fun AiSettingsScreen(
                         ) {
                             HorizontalDivider(
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            )
+
+                            ModelOverrideRow(
+                                label = stringResource(Res.string.settings_ai_lite_model_label),
+                                modelId = state.effectiveLiteModelId,
+                                isDefault = state.liteModelIdOverride.isNullOrBlank(),
+                                clickable = canPickModel,
+                                onClick = {
+                                    onIntent(AiSettingsIntent.OpenModelPicker(ModelPickerTarget.LITE))
+                                },
+                            )
+
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                             )
 
                             ModelOverrideRow(
@@ -527,15 +555,16 @@ fun AiSettingsScreen(
     if (pickerTarget != null) {
         val models = (state.modelsFetchState as? ModelsFetchUiState.Loaded)?.models.orEmpty()
         val activeModelId = when (pickerTarget) {
+            ModelPickerTarget.LITE -> state.effectiveLiteModelId
             ModelPickerTarget.FAST -> state.effectiveFastModelId
             ModelPickerTarget.COMPLEX -> state.effectiveComplexModelId
         }
         ModelPickerDialog(
             title = stringResource(
-                if (pickerTarget == ModelPickerTarget.FAST) {
-                    Res.string.settings_ai_picker_fast_title
-                } else {
-                    Res.string.settings_ai_picker_complex_title
+                when (pickerTarget) {
+                    ModelPickerTarget.LITE -> Res.string.settings_ai_picker_lite_title
+                    ModelPickerTarget.FAST -> Res.string.settings_ai_picker_fast_title
+                    ModelPickerTarget.COMPLEX -> Res.string.settings_ai_picker_complex_title
                 },
             ),
             models = models,
