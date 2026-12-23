@@ -86,6 +86,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 2, 3)
         OpenNutriLensDatabase.Schema.migrate(driver, 3, 4)
         OpenNutriLensDatabase.Schema.migrate(driver, 4, 5)
+        OpenNutriLensDatabase.Schema.migrate(driver, 5, 6)
         val database = OpenNutriLensDatabase(driver)
         val prefsRepo = LocalAppPreferencesRepository(database)
 
@@ -134,6 +135,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 2, 3)
         OpenNutriLensDatabase.Schema.migrate(driver, 3, 4)
         OpenNutriLensDatabase.Schema.migrate(driver, 4, 5)
+        OpenNutriLensDatabase.Schema.migrate(driver, 5, 6)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalProfileRepository(database)
 
@@ -185,6 +187,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
 
         OpenNutriLensDatabase.Schema.migrate(driver, 3, 4)
         OpenNutriLensDatabase.Schema.migrate(driver, 4, 5)
+        OpenNutriLensDatabase.Schema.migrate(driver, 5, 6)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalTemplateRepository(database)
 
