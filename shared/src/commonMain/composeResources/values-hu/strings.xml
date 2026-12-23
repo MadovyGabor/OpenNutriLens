@@ -630,4 +630,12 @@
     <string name="ai_logger_error_invalid_item">Adj meg egy nevet és érvényes gramm értéket.</string>
     <string name="ai_logger_msg_saved">Elmentve: %1$s (%2$d kcal)</string>
     <string name="ai_logger_msg_saved_with_template">Elmentve: %1$s (sablonként is)</string>
+    <string name="ai_logger_guide_center_plate">Igazítsd a tányért középre</string>
+    <string name="ai_logger_retake">Újrafotózás</string>
+    <string name="ai_logger_camera_permission_title">Kamera engedély szükséges</string>
+    <string name="ai_logger_camera_permission_desc">Engedélyezd a kamerát az étel befotózásához, vagy tölts fel képet a galériából.</string>
+    <string name="ai_logger_enable_camera">Kamera engedélyezése</string>
+    <string name="ai_logger_flash_cd">Vaku kapcsolása</string>
+    <string name="ai_logger_shutter_cd">Fotó készítése</string>
+    <string name="ai_logger_gallery_cd">Kép feltöltése galériából</string>
 </resources>

@@ -630,4 +630,12 @@
     <string name="ai_logger_error_invalid_item">Zadajte názov položky a platnú hmotnosť v gramoch.</string>
     <string name="ai_logger_msg_saved">Uložené: %1$s (%2$d kcal)</string>
     <string name="ai_logger_msg_saved_with_template">Uložené: %1$s (aj ako šablóna)</string>
+    <string name="ai_logger_guide_center_plate">Vycentrujte tanier</string>
+    <string name="ai_logger_retake">Znova odfotiť</string>
+    <string name="ai_logger_camera_permission_title">Potrebný prístup ku kamere</string>
+    <string name="ai_logger_camera_permission_desc">Povoľte kameru na odfotenie jedla alebo nahrajte fotku z galérie.</string>
+    <string name="ai_logger_enable_camera">Povoliť kameru</string>
+    <string name="ai_logger_flash_cd">Prepnúť blesk</string>
+    <string name="ai_logger_shutter_cd">Odfotiť</string>
+    <string name="ai_logger_gallery_cd">Nahrať fotku z galérie</string>
 </resources>

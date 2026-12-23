@@ -630,4 +630,12 @@
     <string name="ai_logger_error_invalid_item">Enter an item name and valid gram weight.</string>
     <string name="ai_logger_msg_saved">Saved %1$s (%2$d kcal)</string>
     <string name="ai_logger_msg_saved_with_template">Saved %1$s and added as template</string>
+    <string name="ai_logger_guide_center_plate">Center your plate</string>
+    <string name="ai_logger_retake">Retake</string>
+    <string name="ai_logger_camera_permission_title">Camera access needed</string>
+    <string name="ai_logger_camera_permission_desc">Allow camera access to frame your meal, or upload a photo from your gallery.</string>
+    <string name="ai_logger_enable_camera">Enable Camera</string>
+    <string name="ai_logger_flash_cd">Toggle flash</string>
+    <string name="ai_logger_shutter_cd">Take photo</string>
+    <string name="ai_logger_gallery_cd">Upload photo from gallery</string>
 </resources>

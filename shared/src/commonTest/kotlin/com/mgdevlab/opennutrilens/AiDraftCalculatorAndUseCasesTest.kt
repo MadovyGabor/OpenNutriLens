@@ -31,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -124,9 +125,10 @@ class AiDraftCalculatorAndUseCasesTest {
         )
 
         useCase(promptText = "rice", photoRelativePath = "meal_photos/a.jpg", languageTag = "en")
-        assertEquals(AiModelTier.FAST, lastRequest?.modelTier)
-        assertEquals("custom-flash", lastRequest?.modelId)
-        assertTrue(!lastRequest?.photoJpegBase64.isNullOrBlank())
+        val firstRequest = assertNotNull(lastRequest)
+        assertEquals(AiModelTier.FAST, firstRequest.modelTier)
+        assertEquals("custom-flash", firstRequest.modelId)
+        assertTrue(!firstRequest.photoJpegBase64.isNullOrBlank())
 
         useCase(
             promptText = "rice",
@@ -134,8 +136,9 @@ class AiDraftCalculatorAndUseCasesTest {
             languageTag = "en",
             overrideTier = AiModelTier.COMPLEX,
         )
-        assertEquals(AiModelTier.COMPLEX, lastRequest?.modelTier)
-        assertEquals("custom-pro", lastRequest?.modelId)
+        val secondRequest = assertNotNull(lastRequest)
+        assertEquals(AiModelTier.COMPLEX, secondRequest.modelTier)
+        assertEquals("custom-pro", secondRequest.modelId)
     }
 
     @Test

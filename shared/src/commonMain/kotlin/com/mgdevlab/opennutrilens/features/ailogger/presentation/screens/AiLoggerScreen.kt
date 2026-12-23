@@ -1,30 +1,51 @@
 package com.mgdevlab.opennutrilens.features.ailogger.presentation.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.FlashOff
+import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -35,19 +56,36 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriBottomActionBar
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriPrimaryButton
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSecondaryButton
-import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionCard
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriTextAction
 import com.mgdevlab.opennutrilens.core.platform.PhotoCaptureError
 import com.mgdevlab.opennutrilens.core.platform.SpeechInputError
+import com.mgdevlab.opennutrilens.core.platform.SquareCameraController
+import com.mgdevlab.opennutrilens.core.platform.SquareCameraViewfinder
 import com.mgdevlab.opennutrilens.core.platform.rememberPhotoInputLauncher
 import com.mgdevlab.opennutrilens.core.platform.rememberSpeechInputLauncher
 import com.mgdevlab.opennutrilens.features.ailogger.domain.AiLoggerError
@@ -56,7 +94,6 @@ import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerMessage
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerState
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.components.AiApiKeyRequiredView
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.components.MealPhotoImage
-import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.MealSlotDropdown
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.ai_logger_analyze_cta
 import com.mgdevlab.opennutrilens.resources.ai_logger_analyzing
@@ -67,23 +104,26 @@ import com.mgdevlab.opennutrilens.resources.ai_logger_error_offline
 import com.mgdevlab.opennutrilens.resources.ai_logger_error_rate_limited
 import com.mgdevlab.opennutrilens.resources.ai_logger_error_server
 import com.mgdevlab.opennutrilens.resources.ai_logger_error_timeout
+import com.mgdevlab.opennutrilens.resources.ai_logger_flash_cd
+import com.mgdevlab.opennutrilens.resources.ai_logger_gallery_cd
+import com.mgdevlab.opennutrilens.resources.ai_logger_guide_center_plate
 import com.mgdevlab.opennutrilens.resources.ai_logger_mic_cd
 import com.mgdevlab.opennutrilens.resources.ai_logger_open_settings
 import com.mgdevlab.opennutrilens.resources.ai_logger_photo_section_title
 import com.mgdevlab.opennutrilens.resources.ai_logger_pick_gallery
-import com.mgdevlab.opennutrilens.resources.ai_logger_prompt_label
 import com.mgdevlab.opennutrilens.resources.ai_logger_prompt_placeholder
 import com.mgdevlab.opennutrilens.resources.ai_logger_remove_photo
-import com.mgdevlab.opennutrilens.resources.ai_logger_replace_photo
+import com.mgdevlab.opennutrilens.resources.ai_logger_retake
 import com.mgdevlab.opennutrilens.resources.ai_logger_retry
-import com.mgdevlab.opennutrilens.resources.ai_logger_take_photo
+import com.mgdevlab.opennutrilens.resources.ai_logger_shutter_cd
 import com.mgdevlab.opennutrilens.resources.ai_logger_title
 import com.mgdevlab.opennutrilens.resources.back_label
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Screen 1 — AI Logger input screen combining native camera/gallery capture, text & speech
- * dictation, and the BYOK API-key-required empty state.
+ * Screen 1 — Camera-first AI Meal Logger featuring an embedded `1:1` square live viewfinder
+ * (with subtle plate framing guides), native gallery picker, flash toggle, compact 2-line
+ * description + speech input bar, and sticky "Analyze with AI" action.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,17 +135,20 @@ fun AiLoggerScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing = OpenNutriLensTheme.spacing
+    var cameraController by remember { mutableStateOf<SquareCameraController?>(null) }
+
+    val handlePhotoError: (PhotoCaptureError) -> Unit = { error ->
+        when (error) {
+            PhotoCaptureError.CAMERA_UNAVAILABLE -> onPlatformMessage(AiLoggerMessage.CAMERA_UNAVAILABLE)
+            PhotoCaptureError.CAPTURE_FAILED,
+            PhotoCaptureError.PROCESSING_FAILED,
+            -> onPlatformMessage(AiLoggerMessage.PHOTO_PROCESSING_FAILED)
+        }
+    }
 
     val photoLauncher = rememberPhotoInputLauncher(
         onPhotoReady = { relativePath -> onIntent(AiLoggerIntent.AttachPhoto(relativePath)) },
-        onError = { error ->
-            when (error) {
-                PhotoCaptureError.CAMERA_UNAVAILABLE -> onPlatformMessage(AiLoggerMessage.CAMERA_UNAVAILABLE)
-                PhotoCaptureError.CAPTURE_FAILED,
-                PhotoCaptureError.PROCESSING_FAILED,
-                -> onPlatformMessage(AiLoggerMessage.PHOTO_PROCESSING_FAILED)
-            }
-        },
+        onError = handlePhotoError,
     )
 
     val speechLauncher = rememberSpeechInputLauncher(
@@ -145,15 +188,6 @@ fun AiLoggerScreen(
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
-                actions = {
-                    if (state.hasApiKey) {
-                        MealSlotDropdown(
-                            selectedSlot = state.selectedSlot,
-                            onSelectSlot = { onIntent(AiLoggerIntent.SelectSlot(it)) },
-                            modifier = Modifier.padding(end = spacing.sm),
-                        )
-                    }
-                },
             )
         },
         bottomBar = {
@@ -181,157 +215,294 @@ fun AiLoggerScreen(
                 modifier = Modifier.padding(innerPadding),
             )
         } else {
+            val photoPath = state.attachedPhotoPath
+            val isCapturing = cameraController?.isCapturing == true
+            val isCameraReady = cameraController?.isReady == true
+            val hasFlash = cameraController?.hasFlash == true
+            val isFlashOn = cameraController?.isFlashOn == true
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.lg, vertical = spacing.md),
-                verticalArrangement = Arrangement.spacedBy(spacing.lg),
+                    .padding(horizontal = spacing.lg, vertical = spacing.sm),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                // Primary photo capture / preview card
-                NutriSectionCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-                        Text(
-                            text = stringResource(Res.string.ai_logger_photo_section_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                // Exact 1:1 square live camera viewfinder or attached photo preview
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 420.dp)
+                        .aspectRatio(1f)
+                        .clip(MaterialTheme.shapes.large)
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                ) {
+                    if (photoPath == null) {
+                        SquareCameraViewfinder(
+                            onPhotoCaptured = { relativePath ->
+                                onIntent(AiLoggerIntent.AttachPhoto(relativePath))
+                            },
+                            onError = handlePhotoError,
+                            onGalleryClick = photoLauncher::launchGallery,
+                            onControllerChanged = { controller -> cameraController = controller },
+                            isEnabled = !state.isAnalyzing,
+                            modifier = Modifier.fillMaxSize(),
                         )
 
-                        val photoPath = state.attachedPhotoPath
-                        if (photoPath == null) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        if (isCameraReady) {
+                            PlateFramingOverlay(modifier = Modifier.fillMaxSize())
+
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.56f),
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = spacing.md),
                             ) {
-                                if (photoLauncher.isCameraAvailable) {
-                                    NutriPrimaryButton(
-                                        text = stringResource(Res.string.ai_logger_take_photo),
-                                        onClick = photoLauncher::launchCamera,
-                                        enabled = !state.isAnalyzing,
-                                        leadingIcon = Icons.Rounded.CameraAlt,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                NutriSecondaryButton(
-                                    text = stringResource(Res.string.ai_logger_pick_gallery),
-                                    onClick = photoLauncher::launchGallery,
-                                    enabled = photoLauncher.isGalleryAvailable && !state.isAnalyzing,
-                                    leadingIcon = Icons.Rounded.PhotoLibrary,
-                                    modifier = Modifier.weight(1f),
+                                Text(
+                                    text = stringResource(Res.string.ai_logger_guide_center_plate),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(
+                                        horizontal = spacing.md,
+                                        vertical = 6.dp,
+                                    ),
                                 )
                             }
-                        } else {
-                            MealPhotoImage(
-                                relativePath = photoPath,
-                                contentDescription = stringResource(Res.string.ai_logger_photo_section_title),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(208.dp)
-                                    .clip(MaterialTheme.shapes.medium),
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                        }
+                    } else {
+                        MealPhotoImage(
+                            relativePath = photoPath,
+                            contentDescription = stringResource(Res.string.ai_logger_photo_section_title),
+                            modifier = Modifier.fillMaxSize(),
+                        )
+
+                        // Top-end remove button (48dp touch target)
+                        IconButton(
+                            onClick = { onIntent(AiLoggerIntent.RemovePhoto) },
+                            enabled = !state.isAnalyzing,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(spacing.xs)
+                                .size(spacing.touchTargetMin),
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.56f),
+                                modifier = Modifier.size(34.dp),
                             ) {
-                                NutriSecondaryButton(
-                                    text = stringResource(Res.string.ai_logger_replace_photo),
-                                    onClick = {
-                                        if (photoLauncher.isCameraAvailable) {
-                                            photoLauncher.launchCamera()
-                                        } else {
-                                            photoLauncher.launchGallery()
-                                        }
-                                    },
-                                    enabled = !state.isAnalyzing,
-                                    leadingIcon = Icons.Rounded.CameraAlt,
-                                    modifier = Modifier.weight(1f),
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(Res.string.ai_logger_remove_photo),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        // Bottom-center translucent Retake pill (48dp height)
+                        Surface(
+                            onClick = { onIntent(AiLoggerIntent.RemovePhoto) },
+                            enabled = !state.isAnalyzing,
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f),
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = spacing.md)
+                                .heightIn(min = spacing.touchTargetMin),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                modifier = Modifier.padding(horizontal = spacing.lg),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp),
                                 )
-                                NutriSecondaryButton(
-                                    text = stringResource(Res.string.ai_logger_remove_photo),
-                                    onClick = { onIntent(AiLoggerIntent.RemovePhoto) },
-                                    enabled = !state.isAnalyzing,
-                                    leadingIcon = Icons.Rounded.DeleteOutline,
-                                    modifier = Modifier.weight(1f),
+                                Text(
+                                    text = stringResource(Res.string.ai_logger_retake),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Color.White,
                                 )
                             }
                         }
                     }
                 }
 
-                // Multi-line text & native speech input
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                    Text(
-                        text = stringResource(Res.string.ai_logger_prompt_label),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-
-                    Surface(
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
+                // Controls row below the 1:1 square — fixed height avoids layout jump on capture
+                AnimatedContent(
+                    targetState = photoPath == null,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    label = "camera_controls_transition",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(72.dp),
+                ) { showingLiveCamera ->
+                    if (showingLiveCamera) {
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    start = spacing.lg,
-                                    end = spacing.sm,
-                                    top = spacing.sm,
-                                    bottom = spacing.sm,
-                                ),
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                                .fillMaxSize()
+                                .padding(horizontal = spacing.lg),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 96.dp)
-                                    .padding(vertical = spacing.xs),
-                                contentAlignment = Alignment.TopStart,
+                            // Left: Gallery picker
+                            FilledTonalIconButton(
+                                onClick = photoLauncher::launchGallery,
+                                enabled = photoLauncher.isGalleryAvailable && !state.isAnalyzing && !isCapturing,
+                                shape = CircleShape,
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                ),
+                                modifier = Modifier.size(52.dp),
                             ) {
-                                if (state.promptText.isEmpty()) {
-                                    Text(
-                                        text = stringResource(Res.string.ai_logger_prompt_placeholder),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                    )
-                                }
-                                BasicTextField(
-                                    value = state.promptText,
-                                    onValueChange = { onIntent(AiLoggerIntent.UpdatePromptText(it)) },
-                                    enabled = !state.isAnalyzing,
-                                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    ),
-                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 96.dp),
+                                Icon(
+                                    imageVector = Icons.Rounded.PhotoLibrary,
+                                    contentDescription = stringResource(Res.string.ai_logger_gallery_cd),
+                                    modifier = Modifier.size(24.dp),
                                 )
                             }
 
-                            if (speechLauncher.isAvailable) {
-                                IconButton(
-                                    onClick = { speechLauncher.launch(state.languageTag) },
-                                    enabled = !state.isAnalyzing,
+                            // Center: Double-ring Terracotta Shutter
+                            CameraShutterButton(
+                                isCapturing = isCapturing,
+                                enabled = isCameraReady && !isCapturing && !state.isAnalyzing,
+                                contentDescription = stringResource(Res.string.ai_logger_shutter_cd),
+                                onClick = { cameraController?.capture() },
+                            )
+
+                            // Right: Flash toggle (or balanced spacer so shutter stays dead center)
+                            if (hasFlash && isCameraReady) {
+                                FilledTonalIconButton(
+                                    onClick = { cameraController?.toggleFlash() },
+                                    enabled = !state.isAnalyzing && !isCapturing,
+                                    shape = CircleShape,
                                     colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        containerColor = if (isFlashOn) {
+                                            MaterialTheme.colorScheme.secondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerHigh
+                                        },
+                                        contentColor = if (isFlashOn) {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
                                     ),
-                                    modifier = Modifier.size(spacing.touchTargetMin),
+                                    modifier = Modifier.size(52.dp),
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Mic,
-                                        contentDescription = stringResource(Res.string.ai_logger_mic_cd),
-                                        modifier = Modifier.size(22.dp),
+                                        imageVector = if (isFlashOn) {
+                                            Icons.Rounded.FlashOn
+                                        } else {
+                                            Icons.Rounded.FlashOff
+                                        },
+                                        contentDescription = stringResource(Res.string.ai_logger_flash_cd),
+                                        modifier = Modifier.size(24.dp),
                                     )
                                 }
+                            } else {
+                                Spacer(modifier = Modifier.size(52.dp))
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            NutriSecondaryButton(
+                                text = stringResource(Res.string.ai_logger_retake),
+                                onClick = { onIntent(AiLoggerIntent.RemovePhoto) },
+                                enabled = !state.isAnalyzing,
+                                leadingIcon = Icons.Rounded.CameraAlt,
+                                modifier = Modifier.weight(1f),
+                            )
+                            NutriSecondaryButton(
+                                text = stringResource(Res.string.ai_logger_pick_gallery),
+                                onClick = photoLauncher::launchGallery,
+                                enabled = photoLauncher.isGalleryAvailable && !state.isAnalyzing,
+                                leadingIcon = Icons.Rounded.PhotoLibrary,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                // Compact 2-line description + native speech input bar
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = spacing.lg,
+                                end = spacing.sm,
+                                top = spacing.sm,
+                                bottom = spacing.sm,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = spacing.xs),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (state.promptText.isEmpty()) {
+                                Text(
+                                    text = stringResource(Res.string.ai_logger_prompt_placeholder),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    maxLines = 2,
+                                )
+                            }
+                            BasicTextField(
+                                value = state.promptText,
+                                onValueChange = { onIntent(AiLoggerIntent.UpdatePromptText(it)) },
+                                enabled = !state.isAnalyzing,
+                                minLines = 2,
+                                maxLines = 3,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+
+                        if (speechLauncher.isAvailable) {
+                            IconButton(
+                                onClick = { speechLauncher.launch(state.languageTag) },
+                                enabled = !state.isAnalyzing,
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                ),
+                                modifier = Modifier.size(spacing.touchTargetMin),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Mic,
+                                    contentDescription = stringResource(Res.string.ai_logger_mic_cd),
+                                    modifier = Modifier.size(22.dp),
+                                )
                             }
                         }
                     }
@@ -344,6 +515,146 @@ fun AiLoggerScreen(
                         error = error,
                         onRetry = { onIntent(AiLoggerIntent.RetryAnalysis) },
                         onOpenSettings = { onIntent(AiLoggerIntent.OpenAiSettings) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlateFramingOverlay(modifier: Modifier = Modifier) {
+    val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f) }
+
+    Canvas(modifier = modifier) {
+        val inset = size.minDimension * 0.08f
+        val bracketLength = size.minDimension * 0.11f
+        val cornerRadius = 18.dp.toPx()
+        val strokeWidth = 3.dp.toPx()
+        val bracketColor = Color.White.copy(alpha = 0.85f)
+
+        val left = inset
+        val top = inset
+        val right = size.width - inset
+        val bottom = size.height - inset
+
+        val bracketStroke = Stroke(
+            width = strokeWidth,
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round,
+        )
+
+        val path = Path().apply {
+            // Top-left
+            moveTo(left, top + bracketLength)
+            lineTo(left, top + cornerRadius)
+            quadraticTo(left, top, left + cornerRadius, top)
+            lineTo(left + bracketLength, top)
+
+            // Top-right
+            moveTo(right - bracketLength, top)
+            lineTo(right - cornerRadius, top)
+            quadraticTo(right, top, right, top + cornerRadius)
+            lineTo(right, top + bracketLength)
+
+            // Bottom-right
+            moveTo(right, bottom - bracketLength)
+            lineTo(right, bottom - cornerRadius)
+            quadraticTo(right, bottom, right - cornerRadius, bottom)
+            lineTo(right - bracketLength, bottom)
+
+            // Bottom-left
+            moveTo(left + bracketLength, bottom)
+            lineTo(left + cornerRadius, bottom)
+            quadraticTo(left, bottom, left, bottom - cornerRadius)
+            lineTo(left, bottom - bracketLength)
+        }
+        drawPath(path = path, color = bracketColor, style = bracketStroke)
+
+        // Faint dashed plate circle (~68% of square width)
+        val circleDiameter = size.minDimension * 0.68f
+        val circleTopLeft = Offset(
+            x = (size.width - circleDiameter) / 2f,
+            y = (size.height - circleDiameter) / 2f,
+        )
+        drawOval(
+            color = Color.White.copy(alpha = 0.42f),
+            topLeft = circleTopLeft,
+            size = Size(circleDiameter, circleDiameter),
+            style = Stroke(
+                width = 1.5.dp.toPx(),
+                pathEffect = dashEffect,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun CameraShutterButton(
+    isCapturing: Boolean,
+    enabled: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.92f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "shutter_press_scale",
+    )
+
+    val outerColor = if (enabled || isCapturing) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
+    val innerColor = if (enabled || isCapturing) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+
+    Box(
+        modifier = modifier
+            .size(68.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(CircleShape)
+            .semantics { this.contentDescription = contentDescription }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = Color.Transparent,
+            border = BorderStroke(3.dp, outerColor),
+            modifier = Modifier.fillMaxSize(),
+        ) {}
+
+        Surface(
+            shape = CircleShape,
+            color = innerColor,
+            modifier = Modifier.size(54.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (isCapturing) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.5.dp,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }

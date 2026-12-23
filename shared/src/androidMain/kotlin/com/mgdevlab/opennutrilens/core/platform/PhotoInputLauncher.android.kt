@@ -24,12 +24,12 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.util.UUID
-import kotlin.math.roundToInt
+import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val MAX_PHOTO_WIDTH_PX = 1024
+private const val MAX_PHOTO_SIZE_PX = 1024
 private const val JPEG_QUALITY = 80
 private const val CAMERA_CACHE_DIR = "camera_captures"
 private const val MEAL_PHOTOS_DIR = "meal_photos"
@@ -67,7 +67,7 @@ actual fun rememberPhotoInputLauncher(
         scope.launch {
             val savedPath = withContext(Dispatchers.IO) {
                 try {
-                    compressAndSaveMealPhoto(
+                    compressAndSaveSquareMealPhoto(
                         context = context,
                         openStream = { tempFile.inputStream() },
                     )
@@ -89,7 +89,7 @@ actual fun rememberPhotoInputLauncher(
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val savedPath = withContext(Dispatchers.IO) {
-                compressAndSaveMealPhoto(
+                compressAndSaveSquareMealPhoto(
                     context = context,
                     openStream = { context.contentResolver.openInputStream(uri) },
                 )
@@ -155,12 +155,13 @@ actual fun rememberPhotoInputLauncher(
     }
 }
 
-private fun compressAndSaveMealPhoto(
+internal fun compressAndSaveSquareMealPhoto(
     context: Context,
     openStream: () -> InputStream?,
 ): String? {
     var sampledBitmap: Bitmap? = null
     var rotatedBitmap: Bitmap? = null
+    var croppedBitmap: Bitmap? = null
     var scaledBitmap: Bitmap? = null
     return try {
         val orientation = openStream()?.use { stream ->
@@ -180,14 +181,9 @@ private fun compressAndSaveMealPhoto(
         val rawHeight = boundsOptions.outHeight
         if (rawWidth <= 0 || rawHeight <= 0) return null
 
-        val swapsDimensions = orientation == ExifInterface.ORIENTATION_ROTATE_90 ||
-            orientation == ExifInterface.ORIENTATION_ROTATE_270 ||
-            orientation == ExifInterface.ORIENTATION_TRANSPOSE ||
-            orientation == ExifInterface.ORIENTATION_TRANSVERSE
-        val effectiveWidth = if (swapsDimensions) rawHeight else rawWidth
-
+        val effectiveMinDim = min(rawWidth, rawHeight)
         var sampleSize = 1
-        while (effectiveWidth / (sampleSize * 2) >= MAX_PHOTO_WIDTH_PX) {
+        while (effectiveMinDim / (sampleSize * 2) >= MAX_PHOTO_SIZE_PX) {
             sampleSize *= 2
         }
 
@@ -211,13 +207,19 @@ private fun compressAndSaveMealPhoto(
             sampledBitmap
         }
 
-        scaledBitmap = if (rotatedBitmap.width > MAX_PHOTO_WIDTH_PX) {
-            val targetHeight = ((rotatedBitmap.height.toFloat() * MAX_PHOTO_WIDTH_PX) / rotatedBitmap.width)
-                .roundToInt()
-                .coerceAtLeast(1)
-            Bitmap.createScaledBitmap(rotatedBitmap, MAX_PHOTO_WIDTH_PX, targetHeight, true)
+        val squareSize = min(rotatedBitmap.width, rotatedBitmap.height)
+        croppedBitmap = if (rotatedBitmap.width != rotatedBitmap.height) {
+            val left = (rotatedBitmap.width - squareSize) / 2
+            val top = (rotatedBitmap.height - squareSize) / 2
+            Bitmap.createBitmap(rotatedBitmap, left, top, squareSize, squareSize)
         } else {
             rotatedBitmap
+        }
+
+        scaledBitmap = if (croppedBitmap.width > MAX_PHOTO_SIZE_PX) {
+            Bitmap.createScaledBitmap(croppedBitmap, MAX_PHOTO_SIZE_PX, MAX_PHOTO_SIZE_PX, true)
+        } else {
+            croppedBitmap
         }
 
         val dir = File(context.filesDir, MEAL_PHOTOS_DIR).apply { mkdirs() }
@@ -232,8 +234,11 @@ private fun compressAndSaveMealPhoto(
     } catch (_: Throwable) {
         null
     } finally {
-        if (scaledBitmap != null && scaledBitmap !== rotatedBitmap && scaledBitmap !== sampledBitmap) {
+        if (scaledBitmap != null && scaledBitmap !== croppedBitmap && scaledBitmap !== rotatedBitmap && scaledBitmap !== sampledBitmap) {
             scaledBitmap.recycle()
+        }
+        if (croppedBitmap != null && croppedBitmap !== rotatedBitmap && croppedBitmap !== sampledBitmap) {
+            croppedBitmap.recycle()
         }
         if (rotatedBitmap != null && rotatedBitmap !== sampledBitmap) {
             rotatedBitmap.recycle()
