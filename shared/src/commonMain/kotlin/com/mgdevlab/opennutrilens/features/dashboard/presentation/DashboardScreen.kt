@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,6 +55,7 @@ import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.Mea
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.SettingsPlaceholderScreen
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.WeekDayStrip
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
+import com.mgdevlab.opennutrilens.features.statistics.presentation.StatsRouteScreen
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_ai_api_key_required
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_delete_failed
@@ -70,6 +72,7 @@ import com.mgdevlab.opennutrilens.resources.dashboard_section_hydration
 import com.mgdevlab.opennutrilens.resources.dashboard_section_meals
 import com.mgdevlab.opennutrilens.resources.dashboard_section_overview
 import com.mgdevlab.opennutrilens.resources.nav_settings
+import com.mgdevlab.opennutrilens.resources.nav_stats
 import com.mgdevlab.opennutrilens.resources.nav_today
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.datetime.DateTimeUnit
@@ -92,10 +95,20 @@ fun DashboardRouteScreen(
     onSelectLanguage: (String?) -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     onOpenLogger: (LoggerEntryMode, MealSlot?, LocalDate) -> Unit = { _, _, _ -> },
+    onOpenDayDrillDown: (LocalDate) -> Unit = {},
+    pendingTodayJumpDate: LocalDate? = null,
+    onConsumePendingTodayJump: () -> Unit = {},
     viewModel: DashboardViewModel = koinViewModel(),
     snackbarController: SnackbarController = koinInject(),
 ) {
     val state by viewModel.state.collectAsState()
+
+    LaunchedEffect(pendingTodayJumpDate) {
+        if (pendingTodayJumpDate != null) {
+            viewModel.onIntent(DashboardIntent.JumpToDateOnToday(pendingTodayJumpDate))
+            onConsumePendingTodayJump()
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -118,11 +131,12 @@ fun DashboardRouteScreen(
         onToggleTheme = onToggleTheme,
         onSelectLanguage = onSelectLanguage,
         onOpenDiagnostics = onOpenDiagnostics,
+        onOpenDayDrillDown = onOpenDayDrillDown,
     )
 }
 
 /**
- * Stateless Dashboard screen hosting the 2-tab `NavigationBar` (Today / Settings), 7-day strip,
+ * Stateless Dashboard screen hosting the 3-tab `NavigationBar` (Today / Stats / Settings), 7-day strip,
  * horizontal day `HorizontalPager`, hero calorie ring & macros, collapsible meal sections,
  * hydration card, rotating speed-dial FAB, and `EditMealSheet`.
  */
@@ -135,6 +149,7 @@ fun DashboardScreen(
     onToggleTheme: () -> Unit,
     onSelectLanguage: (String?) -> Unit = {},
     onOpenDiagnostics: () -> Unit,
+    onOpenDayDrillDown: (LocalDate) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = OpenNutriLensTheme.spacing
@@ -191,6 +206,12 @@ fun DashboardScreen(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(spacing.lg),
+                    )
+                }
+
+                DashboardTab.STATS -> {
+                    StatsRouteScreen(
+                        onOpenDayDrillDown = onOpenDayDrillDown,
                     )
                 }
 
@@ -437,7 +458,24 @@ private fun DashboardBottomNavigationBar(
             colors = itemColors,
         )
 
-        // Note: A center "Stats" tab slots cleanly between TODAY and SETTINGS in v1.1.
+        NavigationBarItem(
+            selected = selectedTab == DashboardTab.STATS,
+            onClick = { onSelectTab(DashboardTab.STATS) },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.BarChart,
+                    contentDescription = null,
+                )
+            },
+            label = {
+                Text(
+                    text = stringResource(Res.string.nav_stats),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            },
+            colors = itemColors,
+        )
+
         NavigationBarItem(
             selected = selectedTab == DashboardTab.SETTINGS,
             onClick = { onSelectTab(DashboardTab.SETTINGS) },

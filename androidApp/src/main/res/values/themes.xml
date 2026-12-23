@@ -2,7 +2,7 @@
     <style name="Theme.OpenNutriLens" parent="android:Theme.Material.Light.NoActionBar" />
 
     <style name="Theme.OpenNutriLens.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#FAF7F2</item>
+        <item name="windowSplashScreenBackground">#FBF8F1</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <item name="postSplashScreenTheme">@style/Theme.OpenNutriLens</item>
     </style>

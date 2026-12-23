@@ -7,9 +7,10 @@ import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import kotlinx.datetime.LocalDate
 
-/** Primary bottom navigation destinations hosted by the Dashboard shell (Stats slots in v1.1). */
+/** Primary bottom navigation destinations hosted by the Dashboard shell. */
 enum class DashboardTab {
     TODAY,
+    STATS,
     SETTINGS,
 }
 
@@ -106,6 +107,7 @@ sealed interface DashboardIntent {
     data object SaveEditedMealAsTemplate : DashboardIntent
     data object DeleteEditedMeal : DashboardIntent
     data class SelectTab(val tab: DashboardTab) : DashboardIntent
+    data class JumpToDateOnToday(val date: LocalDate) : DashboardIntent
 }
 
 /** One-shot side effects emitted by [DashboardViewModel]. */

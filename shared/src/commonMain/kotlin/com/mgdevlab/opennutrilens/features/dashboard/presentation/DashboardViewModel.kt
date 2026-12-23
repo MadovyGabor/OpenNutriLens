@@ -118,6 +118,21 @@ class DashboardViewModel(
                     hasGeminiApiKey = hasStoredGeminiKey(),
                 )
             }
+            is DashboardIntent.JumpToDateOnToday -> {
+                val current = _state.value
+                val clamped = intent.date.coerceIn(current.minDate, current.today)
+                _state.update {
+                    it.copy(
+                        selectedTab = DashboardTab.TODAY,
+                        selectedDate = clamped,
+                        expandedSlotOverrides = emptyMap(),
+                        isSpeedDialOpen = false,
+                        editingMeal = null,
+                        hasGeminiApiKey = hasStoredGeminiKey(),
+                    )
+                }
+                selectedDateFlow.value = clamped
+            }
         }
     }
 

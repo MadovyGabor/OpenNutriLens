@@ -41,11 +41,11 @@ class DashboardDomainUseCasesTest {
     @Test
     fun goalStatusClassifiesInProgressAchievedAndExceeded() {
         assertEquals(GoalStatus.IN_PROGRESS, ObserveDashboardUseCase.computeGoalStatus(0.0, 2000.0))
-        assertEquals(GoalStatus.IN_PROGRESS, ObserveDashboardUseCase.computeGoalStatus(1899.0, 2000.0))
-        assertEquals(GoalStatus.ACHIEVED, ObserveDashboardUseCase.computeGoalStatus(1900.0, 2000.0))
+        assertEquals(GoalStatus.IN_PROGRESS, ObserveDashboardUseCase.computeGoalStatus(1799.0, 2000.0))
+        assertEquals(GoalStatus.ACHIEVED, ObserveDashboardUseCase.computeGoalStatus(1800.0, 2000.0))
         assertEquals(GoalStatus.ACHIEVED, ObserveDashboardUseCase.computeGoalStatus(2000.0, 2000.0))
-        assertEquals(GoalStatus.ACHIEVED, ObserveDashboardUseCase.computeGoalStatus(2100.0, 2000.0))
-        assertEquals(GoalStatus.EXCEEDED, ObserveDashboardUseCase.computeGoalStatus(2101.0, 2000.0))
+        assertEquals(GoalStatus.ACHIEVED, ObserveDashboardUseCase.computeGoalStatus(2200.0, 2000.0))
+        assertEquals(GoalStatus.EXCEEDED, ObserveDashboardUseCase.computeGoalStatus(2201.0, 2000.0))
     }
 
     @Test
@@ -291,6 +291,7 @@ class DashboardDomainUseCasesTest {
         override fun observeProfile(): Flow<UserProfile?> = profileFlow
         override suspend fun saveProfile(profile: UserProfile): OperationResult<Unit, ProfileError> = OperationResult.Success(Unit)
         override fun observeDailyGoal(date: LocalDate): Flow<DailyGoals?> = goalsFlow
+        override fun observeAllDailyGoals(): Flow<List<DailyGoals>> = goalsFlow.map { listOfNotNull(it) }
         override suspend fun getDailyGoal(date: LocalDate): OperationResult<DailyGoals?, ProfileError> = OperationResult.Success(goalsFlow.value)
         override suspend fun getAllDailyGoals(): OperationResult<List<DailyGoals>, ProfileError> = OperationResult.Success(listOfNotNull(goalsFlow.value))
         override suspend fun saveDailyGoals(goals: DailyGoals): OperationResult<Unit, ProfileError> {
