@@ -3,6 +3,7 @@ package com.mgdevlab.opennutrilens.core.presentation.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -106,7 +107,9 @@ fun MainScaffoldWrapper(
         snackbarHost = {
             SnackbarHost(
                 hostState = hostState,
-                modifier = Modifier.padding(bottom = bottomBar.value),
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(bottom = bottomBar.value),
                 snackbar = { data -> AppSnackbar(data) },
             )
         },

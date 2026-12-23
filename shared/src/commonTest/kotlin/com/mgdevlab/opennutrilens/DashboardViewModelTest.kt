@@ -22,6 +22,10 @@ import com.mgdevlab.opennutrilens.features.meals.domain.MealError
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSource
+import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
+import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
+import com.mgdevlab.opennutrilens.features.meallogger.domain.ResolveDefaultMealSlotUseCase
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SaveMealAsTemplateUseCase
 import com.mgdevlab.opennutrilens.features.profile.domain.DailyGoals
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileError
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
@@ -188,9 +192,20 @@ class DashboardViewModelTest {
         // Barcode works offline without API key and defaults slot to LUNCH at 12:00 UTC
         vm.onIntent(DashboardIntent.OpenLogger(mode = LoggerEntryMode.BARCODE, slot = null))
         assertEquals(
-            DashboardEffect.OpenLoggerPlaceholder(
+            DashboardEffect.OpenLogger(
                 mode = LoggerEntryMode.BARCODE,
                 slot = MealSlot.LUNCH,
+                date = today,
+            ),
+            vm.effects.first(),
+        )
+
+        // Section '+' opens SEARCH with the specified slot
+        vm.onIntent(DashboardIntent.OpenLogger(mode = LoggerEntryMode.SEARCH, slot = MealSlot.DINNER))
+        assertEquals(
+            DashboardEffect.OpenLogger(
+                mode = LoggerEntryMode.SEARCH,
+                slot = MealSlot.DINNER,
                 date = today,
             ),
             vm.effects.first(),
@@ -202,7 +217,7 @@ class DashboardViewModelTest {
         assertTrue(vm.state.value.hasGeminiApiKey)
         vm.onIntent(DashboardIntent.OpenLogger(mode = LoggerEntryMode.AI_PHOTO_VOICE, slot = null))
         assertEquals(
-            DashboardEffect.OpenLoggerPlaceholder(
+            DashboardEffect.OpenLogger(
                 mode = LoggerEntryMode.AI_PHOTO_VOICE,
                 slot = MealSlot.LUNCH,
                 date = today,
@@ -210,12 +225,15 @@ class DashboardViewModelTest {
             vm.effects.first(),
         )
 
-        // Verify default slot mapping across all time-of-day windows
-        assertEquals(MealSlot.BREAKFAST, DashboardViewModel.defaultMealSlotForHour(7))
-        assertEquals(MealSlot.LUNCH, DashboardViewModel.defaultMealSlotForHour(12))
-        assertEquals(MealSlot.SNACK, DashboardViewModel.defaultMealSlotForHour(16))
-        assertEquals(MealSlot.DINNER, DashboardViewModel.defaultMealSlotForHour(20))
-        assertEquals(MealSlot.DINNER, DashboardViewModel.defaultMealSlotForHour(2))
+        // Verify minute-accurate default slot mapping across all time-of-day windows
+        assertEquals(MealSlot.BREAKFAST, DashboardViewModel.defaultMealSlotForTime(7, 0))
+        assertEquals(MealSlot.BREAKFAST, DashboardViewModel.defaultMealSlotForTime(10, 29))
+        assertEquals(MealSlot.LUNCH, DashboardViewModel.defaultMealSlotForTime(10, 30))
+        assertEquals(MealSlot.LUNCH, DashboardViewModel.defaultMealSlotForTime(14, 59))
+        assertEquals(MealSlot.SNACK, DashboardViewModel.defaultMealSlotForTime(15, 0))
+        assertEquals(MealSlot.SNACK, DashboardViewModel.defaultMealSlotForTime(17, 29))
+        assertEquals(MealSlot.DINNER, DashboardViewModel.defaultMealSlotForTime(17, 30))
+        assertEquals(MealSlot.DINNER, DashboardViewModel.defaultMealSlotForTime(2, 0))
 
         vm.onIntent(DashboardIntent.SelectTab(DashboardTab.SETTINGS))
         assertEquals(DashboardTab.SETTINGS, vm.state.value.selectedTab)
@@ -263,6 +281,18 @@ class DashboardViewModelTest {
         assertEquals(DashboardEffect.ShowMessage(DashboardMessage.MEAL_UPDATED), vm.effects.first())
         assertEquals(720.0, mealRepo.getByUuid("m1")?.totalCaloriesKcal)
 
+        // Save as Template from EditMealSheet
+        val templateRepo = FakeTemplateRepo()
+        val vmWithTemplates = createViewModel(mealRepo = mealRepo, templateRepo = templateRepo)
+        advanceUntilIdle()
+        vmWithTemplates.onIntent(DashboardIntent.OpenEditMeal(mealRepo.getByUuid("m1")!!))
+        vmWithTemplates.onIntent(DashboardIntent.UpdateEditSlot(MealSlot.DINNER))
+        vmWithTemplates.onIntent(DashboardIntent.SaveEditedMealAsTemplate)
+        advanceUntilIdle()
+        assertEquals(DashboardEffect.ShowMessage(DashboardMessage.TEMPLATE_SAVED), vmWithTemplates.effects.first())
+        assertEquals(1, templateRepo.templatesFlow.value.size)
+        assertEquals(MealSlot.DINNER, templateRepo.templatesFlow.value.first().defaultMealSlot)
+
         vm.onIntent(DashboardIntent.OpenEditMeal(mealRepo.getByUuid("m1")!!))
         vm.onIntent(DashboardIntent.DeleteEditedMeal)
         advanceUntilIdle()
@@ -273,6 +303,7 @@ class DashboardViewModelTest {
     private fun createViewModel(
         initialMeals: List<LoggedMeal> = emptyList(),
         mealRepo: FakeMealRepo = FakeMealRepo(initialMeals),
+        templateRepo: FakeTemplateRepo = FakeTemplateRepo(),
         minGoalDate: LocalDate = registrationDate,
         keyStore: FakeSecureKeyStore = FakeSecureKeyStore("AIzaDefaultTestKey"),
     ): DashboardViewModel {
@@ -290,6 +321,7 @@ class DashboardViewModelTest {
         val waterRepo = FakeWaterRepo()
         val clock = FixedClock(fixedInstant)
         var waterId = 1
+        var templateId = 1
         return DashboardViewModel(
             observeDashboardUseCase = ObserveDashboardUseCase(profileRepo, mealRepo, waterRepo),
             observeWeekStripUseCase = ObserveWeekStripUseCase(profileRepo, mealRepo),
@@ -299,6 +331,12 @@ class DashboardViewModelTest {
                 clock = clock,
                 uuidGenerator = { "w-${waterId++}" },
             ),
+            saveMealAsTemplateUseCase = SaveMealAsTemplateUseCase(
+                templateRepository = templateRepo,
+                clock = clock,
+                uuidGenerator = { "tpl-${templateId++}" },
+            ),
+            resolveDefaultMealSlotUseCase = ResolveDefaultMealSlotUseCase(),
             mealRepository = mealRepo,
             profileRepository = profileRepo,
             secureKeyStore = keyStore,
@@ -403,6 +441,29 @@ class DashboardViewModelTest {
         }
         override suspend fun clearAll(): OperationResult<Unit, HydrationError> {
             logsFlow.value = emptyList()
+            return OperationResult.Success(Unit)
+        }
+    }
+
+    private class FakeTemplateRepo : TemplateRepository {
+        val templatesFlow = MutableStateFlow<List<SavedTemplate>>(emptyList())
+        override fun observeTemplates(): Flow<List<SavedTemplate>> = templatesFlow
+        override suspend fun getTemplateByUuid(uuid: String): OperationResult<SavedTemplate?, MealError> =
+            OperationResult.Success(templatesFlow.value.firstOrNull { it.uuid == uuid })
+        override suspend fun getAllTemplates(): OperationResult<List<SavedTemplate>, MealError> =
+            OperationResult.Success(templatesFlow.value)
+        override suspend fun upsertTemplate(template: SavedTemplate): OperationResult<Unit, MealError> {
+            templatesFlow.value = templatesFlow.value.filterNot { it.uuid == template.uuid } + template
+            return OperationResult.Success(Unit)
+        }
+        override suspend fun markTemplateUsed(uuid: String, usedAtEpochMs: Long): OperationResult<Unit, MealError> =
+            OperationResult.Success(Unit)
+        override suspend fun deleteTemplate(uuid: String): OperationResult<Unit, MealError> {
+            templatesFlow.value = templatesFlow.value.filterNot { it.uuid == uuid }
+            return OperationResult.Success(Unit)
+        }
+        override suspend fun clearAll(): OperationResult<Unit, MealError> {
+            templatesFlow.value = emptyList()
             return OperationResult.Success(Unit)
         }
     }

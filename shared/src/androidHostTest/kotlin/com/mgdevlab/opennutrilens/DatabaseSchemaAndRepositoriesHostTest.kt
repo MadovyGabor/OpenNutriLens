@@ -21,6 +21,7 @@ import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSource
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateItem
+import com.mgdevlab.opennutrilens.features.meals.domain.TemplatePortion
 import com.mgdevlab.opennutrilens.features.profile.data.LocalProfileRepository
 import com.mgdevlab.opennutrilens.features.profile.domain.ActivityLevel
 import com.mgdevlab.opennutrilens.features.profile.domain.BiologicalSex
@@ -83,6 +84,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
 
         OpenNutriLensDatabase.Schema.migrate(driver, 1, 2)
         OpenNutriLensDatabase.Schema.migrate(driver, 2, 3)
+        OpenNutriLensDatabase.Schema.migrate(driver, 3, 4)
         val database = OpenNutriLensDatabase(driver)
         val prefsRepo = LocalAppPreferencesRepository(database)
 
@@ -129,6 +131,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         )
 
         OpenNutriLensDatabase.Schema.migrate(driver, 2, 3)
+        OpenNutriLensDatabase.Schema.migrate(driver, 3, 4)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalProfileRepository(database)
 
@@ -143,6 +146,77 @@ class DatabaseSchemaAndRepositoriesHostTest {
         val updated = migratedProfile.copy(firstName = "  Anna  ", updatedAtEpochMs = 99_999L)
         assertTrue(repo.saveProfile(updated) is OperationResult.Success)
         assertEquals("Anna", repo.observeProfile().first()?.firstName)
+
+        driver.close()
+    }
+
+    @Test
+    fun migrationFromV3ToV4PreservesExistingTemplatesAndAddsTemplatePortions() = runTest {
+        val driver = JdbcSqliteDriver(
+            url = JdbcSqliteDriver.IN_MEMORY,
+            properties = Properties().apply { put("foreign_keys", "true") },
+        )
+        driver.execute(
+            identifier = null,
+            sql = """
+                CREATE TABLE app_metadata (
+                    meta_key TEXT NOT NULL PRIMARY KEY,
+                    meta_value TEXT NOT NULL
+                );
+            """.trimIndent(),
+            parameters = 0,
+        )
+        OpenNutriLensDatabase.Schema.migrate(driver, 1, 2)
+        OpenNutriLensDatabase.Schema.migrate(driver, 2, 3)
+
+        driver.execute(
+            identifier = null,
+            sql = """
+                INSERT INTO saved_templates (
+                    uuid, name, default_meal_slot, total_grams, total_calories_kcal,
+                    total_protein_g, total_carbs_g, total_fat_g,
+                    created_at_epoch_ms, updated_at_epoch_ms, last_used_at_epoch_ms
+                ) VALUES ('tpl-pre-v4', 'Legacy Oats', 'BREAKFAST', 200.0, 350.0, 12.0, 58.0, 7.0, 1000, 1000, NULL);
+            """.trimIndent(),
+            parameters = 0,
+        )
+
+        OpenNutriLensDatabase.Schema.migrate(driver, 3, 4)
+        val database = OpenNutriLensDatabase(driver)
+        val repo = LocalTemplateRepository(database)
+
+        val migrated = (repo.getTemplateByUuid("tpl-pre-v4") as OperationResult.Success).data
+        assertNotNull(migrated)
+        assertFalse(migrated.isLiquid)
+        assertTrue(migrated.portions.isEmpty())
+
+        val liquidTemplate = SavedTemplate(
+            uuid = "tpl-liquid",
+            name = "Oat Milk Latte",
+            defaultMealSlot = MealSlot.BREAKFAST,
+            totalGrams = 250.0,
+            totalCaloriesKcal = 120.0,
+            totalProteinG = 3.0,
+            totalCarbsG = 18.0,
+            totalFatG = 4.0,
+            createdAtEpochMs = 2_000L,
+            updatedAtEpochMs = 2_000L,
+            isLiquid = true,
+            portions = listOf(
+                TemplatePortion(uuid = "p-1", label = "Small cup", grams = 200.0, sortOrder = 0),
+                TemplatePortion(uuid = "p-2", label = "Large mug", grams = 350.0, sortOrder = 1),
+            ),
+        )
+        assertTrue(repo.upsertTemplate(liquidTemplate) is OperationResult.Success)
+
+        val loaded = (repo.getTemplateByUuid("tpl-liquid") as OperationResult.Success).data
+        assertNotNull(loaded)
+        assertTrue(loaded.isLiquid)
+        assertEquals(listOf("Small cup", "Large mug"), loaded.portions.map { it.label })
+        assertEquals(listOf(200.0, 350.0), loaded.portions.map { it.grams })
+
+        repo.deleteTemplate("tpl-liquid")
+        assertTrue(database.templatePortionsQueries.selectByTemplateUuid("tpl-liquid").executeAsList().isEmpty())
 
         driver.close()
     }

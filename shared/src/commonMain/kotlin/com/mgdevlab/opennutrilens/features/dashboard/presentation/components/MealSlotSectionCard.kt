@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.DinnerDining
@@ -32,6 +33,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,6 +58,7 @@ import com.mgdevlab.opennutrilens.resources.dashboard_meal_kcal
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_macros_compact
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_readonly_badge
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_source_health_connect
+import com.mgdevlab.opennutrilens.resources.dashboard_slot_add_cd
 import com.mgdevlab.opennutrilens.resources.dashboard_slot_empty
 import com.mgdevlab.opennutrilens.resources.dashboard_slot_toggle_cd
 import com.mgdevlab.opennutrilens.resources.meal_slot_breakfast
@@ -77,6 +80,7 @@ fun MealSlotSectionCard(
     section: MealSlotSection,
     isExpanded: Boolean,
     onToggleExpanded: () -> Unit,
+    onAddMealClick: () -> Unit,
     onMealClick: (LoggedMeal) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -94,7 +98,7 @@ fun MealSlotSectionCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Clean Header Row (unified '+' entry point lives in DashboardSpeedDialFab)
+            // Header Row with per-section '+' Search shortcut
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -104,9 +108,9 @@ fun MealSlotSectionCard(
                         onClickLabel = stringResource(Res.string.dashboard_slot_toggle_cd, slotTitle),
                         onClick = onToggleExpanded,
                     )
-                    .padding(horizontal = spacing.lg, vertical = spacing.md),
+                    .padding(start = spacing.lg, end = spacing.xs, top = spacing.xs, bottom = spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
             ) {
                 Icon(
                     imageVector = mealSlotIcon(section.slot),
@@ -135,11 +139,23 @@ fun MealSlotSectionCard(
                     },
                 )
 
+                IconButton(
+                    onClick = onAddMealClick,
+                    modifier = Modifier.size(spacing.touchTargetMin),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(Res.string.dashboard_slot_add_cd, slotTitle),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
                 Icon(
                     imageVector = Icons.Rounded.ExpandMore,
                     contentDescription = stringResource(Res.string.dashboard_slot_toggle_cd, slotTitle),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
+                        .padding(end = spacing.sm)
                         .size(22.dp)
                         .rotate(chevronRotation),
                 )

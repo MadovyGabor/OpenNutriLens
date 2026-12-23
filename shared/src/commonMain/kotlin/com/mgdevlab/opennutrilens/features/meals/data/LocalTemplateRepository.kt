@@ -4,11 +4,13 @@ import app.cash.sqldelight.coroutines.asFlow
 import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
 import com.mgdevlab.opennutrilens.core.database.Saved_templates
 import com.mgdevlab.opennutrilens.core.database.Template_items
+import com.mgdevlab.opennutrilens.core.database.Template_portions
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
 import com.mgdevlab.opennutrilens.features.meals.domain.MealError
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateItem
+import com.mgdevlab.opennutrilens.features.meals.domain.TemplatePortion
 import com.mgdevlab.opennutrilens.features.meals.domain.TemplateRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,6 +34,7 @@ class LocalTemplateRepository(
 
     private val templateQueries = database.savedTemplatesQueries
     private val itemQueries = database.templateItemsQueries
+    private val portionQueries = database.templatePortionsQueries
 
     override fun observeTemplates(): Flow<List<SavedTemplate>> =
         templateQueries.selectAll()
@@ -43,9 +46,13 @@ class LocalTemplateRepository(
                     val itemsByTemplate = itemQueries.selectAll()
                         .executeAsList()
                         .groupBy { it.template_uuid }
+                    val portionsByTemplate = portionQueries.selectAll()
+                        .executeAsList()
+                        .groupBy { it.template_uuid }
                     templates.map { template ->
                         template.toDomain(
-                            itemsByTemplate[template.uuid].orEmpty().map { it.toDomain() },
+                            items = itemsByTemplate[template.uuid].orEmpty().map { it.toDomain() },
+                            portions = portionsByTemplate[template.uuid].orEmpty().map { it.toDomain() },
                         )
                     }
                 }
@@ -61,7 +68,10 @@ class LocalTemplateRepository(
                 val items = itemQueries.selectByTemplateUuid(uuid)
                     .executeAsList()
                     .map { it.toDomain() }
-                template.toDomain(items)
+                val portions = portionQueries.selectByTemplateUuid(uuid)
+                    .executeAsList()
+                    .map { it.toDomain() }
+                template.toDomain(items = items, portions = portions)
             }
         }
 
@@ -72,9 +82,13 @@ class LocalTemplateRepository(
                 val itemsByTemplate = itemQueries.selectAll()
                     .executeAsList()
                     .groupBy { it.template_uuid }
+                val portionsByTemplate = portionQueries.selectAll()
+                    .executeAsList()
+                    .groupBy { it.template_uuid }
                 templates.map { template ->
                     template.toDomain(
-                        itemsByTemplate[template.uuid].orEmpty().map { it.toDomain() },
+                        items = itemsByTemplate[template.uuid].orEmpty().map { it.toDomain() },
+                        portions = portionsByTemplate[template.uuid].orEmpty().map { it.toDomain() },
                     )
                 }
             }
@@ -99,6 +113,7 @@ class LocalTemplateRepository(
                     created_at_epoch_ms = normalized.createdAtEpochMs,
                     updated_at_epoch_ms = normalized.updatedAtEpochMs,
                     last_used_at_epoch_ms = normalized.lastUsedAtEpochMs,
+                    is_liquid = if (normalized.isLiquid) 1L else 0L,
                 )
                 templateQueries.updateByUuid(
                     name = normalized.name,
@@ -111,6 +126,7 @@ class LocalTemplateRepository(
                     created_at_epoch_ms = normalized.createdAtEpochMs,
                     updated_at_epoch_ms = normalized.updatedAtEpochMs,
                     last_used_at_epoch_ms = normalized.lastUsedAtEpochMs,
+                    is_liquid = if (normalized.isLiquid) 1L else 0L,
                     uuid = normalized.uuid,
                 )
                 itemQueries.deleteByTemplateUuid(normalized.uuid)
@@ -127,6 +143,16 @@ class LocalTemplateRepository(
                         is_hidden_fat = if (item.isHiddenFat) 1L else 0L,
                         is_macro_overridden = if (item.isMacroOverridden) 1L else 0L,
                         sort_order = if (item.sortOrder != 0) item.sortOrder.toLong() else index.toLong(),
+                    )
+                }
+                portionQueries.deleteByTemplateUuid(normalized.uuid)
+                normalized.portions.forEachIndexed { index, portion ->
+                    portionQueries.insertPortion(
+                        uuid = portion.uuid,
+                        template_uuid = normalized.uuid,
+                        label = portion.label,
+                        grams = portion.grams,
+                        sort_order = if (portion.sortOrder != 0) portion.sortOrder.toLong() else index.toLong(),
                     )
                 }
             }
@@ -178,7 +204,7 @@ class LocalTemplateRepository(
         ) {
             return false
         }
-        return template.items.all { item ->
+        val itemsValid = template.items.all { item ->
             item.uuid.isNotBlank() &&
                 item.name.isNotBlank() &&
                 item.grams >= 0.0 &&
@@ -187,6 +213,13 @@ class LocalTemplateRepository(
                 item.carbsG >= 0.0 &&
                 item.fatG >= 0.0
         }
+        val portionsValid = template.portions.all { portion ->
+            portion.uuid.isNotBlank() &&
+                portion.label.isNotBlank() &&
+                portion.grams.isFinite() &&
+                portion.grams > 0.0
+        }
+        return itemsValid && portionsValid
     }
 
     private suspend fun <T> runRead(block: () -> T): OperationResult<T, MealError> =
@@ -212,7 +245,10 @@ class LocalTemplateRepository(
             }
         }
 
-    private fun Saved_templates.toDomain(items: List<TemplateItem>): SavedTemplate = SavedTemplate(
+    private fun Saved_templates.toDomain(
+        items: List<TemplateItem>,
+        portions: List<TemplatePortion>,
+    ): SavedTemplate = SavedTemplate(
         uuid = uuid,
         name = name,
         defaultMealSlot = enumValueOrDefault(default_meal_slot, MealSlot.SNACK),
@@ -224,7 +260,16 @@ class LocalTemplateRepository(
         createdAtEpochMs = created_at_epoch_ms,
         updatedAtEpochMs = updated_at_epoch_ms,
         lastUsedAtEpochMs = last_used_at_epoch_ms,
+        isLiquid = is_liquid != 0L,
         items = items,
+        portions = portions,
+    )
+
+    private fun Template_portions.toDomain(): TemplatePortion = TemplatePortion(
+        uuid = uuid,
+        label = label,
+        grams = grams,
+        sortOrder = sort_order.toInt(),
     )
 
     private fun Template_items.toDomain(): TemplateItem = TemplateItem(

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,13 +43,14 @@ import com.mgdevlab.opennutrilens.resources.dashboard_logger_ai
 import com.mgdevlab.opennutrilens.resources.dashboard_logger_api_key_required_hint
 import com.mgdevlab.opennutrilens.resources.dashboard_logger_barcode
 import com.mgdevlab.opennutrilens.resources.dashboard_logger_manual
+import com.mgdevlab.opennutrilens.resources.dashboard_logger_search
 import com.mgdevlab.opennutrilens.resources.dashboard_logger_templates
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Rotating `+` → `×` speed-dial FAB that fans out 4 labeled logging pills ordered from least-used
+ * Rotating `+` -> `×` speed-dial FAB that fans out 5 labeled logging pills ordered from least-used
  * at the top to most-used closest to the thumb/FAB at the bottom:
- * Manual → Templates → Barcode → AI Photo & Voice.
+ * Manual -> Templates -> Barcode -> Search -> AI Photo & Voice.
  */
 @Composable
 fun DashboardSpeedDialFab(
@@ -95,6 +97,12 @@ fun DashboardSpeedDialFab(
                     icon = Icons.Rounded.QrCodeScanner,
                     emphasized = false,
                     onClick = { onSelectMode(LoggerEntryMode.BARCODE) },
+                )
+                SpeedDialActionPill(
+                    label = stringResource(Res.string.dashboard_logger_search),
+                    icon = Icons.Rounded.Search,
+                    emphasized = !hasGeminiApiKey,
+                    onClick = { onSelectMode(LoggerEntryMode.SEARCH) },
                 )
                 SpeedDialActionPill(
                     label = stringResource(Res.string.dashboard_logger_ai),

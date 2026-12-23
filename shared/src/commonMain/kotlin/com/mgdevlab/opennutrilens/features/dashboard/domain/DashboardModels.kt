@@ -99,6 +99,7 @@ data class DashboardSnapshot(
 
 /** Entry tab requested when opening the meal logger from the Dashboard. */
 enum class LoggerEntryMode {
+    SEARCH,
     AI_PHOTO_VOICE,
     BARCODE,
     TEMPLATES,
