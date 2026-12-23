@@ -145,7 +145,7 @@ fun AiIngredientRow(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
                         text = "${item.caloriesKcal.roundToInt()} $kcalUnit",
@@ -153,6 +153,7 @@ fun AiIngredientRow(
                             .copy(fontWeight = FontWeight.SemiBold)
                             .withTabularFigures(),
                         color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
                     )
                     MacroDotValue(color = macroColors.protein, value = "${formatCompactNumber(item.proteinG)}$gramsUnit")
                     MacroDotValue(color = macroColors.carbs, value = "${formatCompactNumber(item.carbsG)}$gramsUnit")
@@ -169,6 +170,9 @@ fun AiIngredientRow(
                 },
                 unitSuffix = gramsUnit,
                 imeAction = ImeAction.Done,
+                minPillWidth = 72.dp,
+                maxInputWidth = 46.dp,
+                horizontalPadding = spacing.sm,
             )
 
             Icon(
@@ -306,7 +310,7 @@ private fun MacroDotValue(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Box(
             modifier = Modifier

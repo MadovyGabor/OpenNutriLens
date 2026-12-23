@@ -176,6 +176,9 @@ private fun HiddenFatRow(
             },
             unitSuffix = gramsUnit,
             imeAction = ImeAction.Done,
+            minPillWidth = 72.dp,
+            maxInputWidth = 46.dp,
+            horizontalPadding = spacing.sm,
         )
 
         IconButton(

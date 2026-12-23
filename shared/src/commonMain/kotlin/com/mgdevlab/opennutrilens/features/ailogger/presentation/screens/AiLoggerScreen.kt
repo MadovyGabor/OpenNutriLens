@@ -15,11 +15,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -129,7 +130,7 @@ import org.jetbrains.compose.resources.stringResource
  * (with subtle plate framing guides), native gallery picker, flash toggle, compact 2-line
  * description + speech input bar, and sticky "Analyze with AI" action.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AiLoggerScreen(
     state: AiLoggerState,
@@ -225,22 +226,17 @@ fun AiLoggerScreen(
             val hasFlash = cameraController?.hasFlash == true
             val isFlashOn = cameraController?.isFlashOn == true
 
-            BoxWithConstraints(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .imePadding(),
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.lg, vertical = spacing.sm),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                val viewportMinHeight = maxHeight
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = viewportMinHeight)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = spacing.lg, vertical = spacing.sm),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(spacing.md),
-                ) {
                 // Exact 1:1 square live camera viewfinder or attached photo preview
                 Box(
                     modifier = Modifier
@@ -312,36 +308,6 @@ fun AiLoggerScreen(
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
-                            }
-                        }
-
-                        // Bottom-center translucent Retake pill (48dp height)
-                        Surface(
-                            onClick = { onIntent(AiLoggerIntent.RemovePhoto) },
-                            enabled = !state.isAnalyzing,
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f),
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = spacing.md)
-                                .heightIn(min = spacing.touchTargetMin),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                                modifier = Modifier.padding(horizontal = spacing.lg),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Text(
-                                    text = stringResource(Res.string.ai_logger_retake),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = Color.White,
-                                )
                             }
                         }
                     }
@@ -448,7 +414,7 @@ fun AiLoggerScreen(
                     }
                 }
 
-                // Compact description + dictation language pill + native speech input bar
+                // Compact description + vertically stacked Mic & dictation language pill
                 Surface(
                     shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -458,26 +424,25 @@ fun AiLoggerScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = true)
-                        .heightIn(min = 84.dp, max = 148.dp),
+                        .heightIn(min = 96.dp, max = 140.dp),
                 ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxWidth()
                             .padding(
                                 start = spacing.lg,
                                 end = spacing.sm,
-                                top = spacing.sm,
+                                top = spacing.md,
                                 bottom = spacing.sm,
                             ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(vertical = spacing.xs),
-                            contentAlignment = Alignment.CenterStart,
+                                .padding(top = 2.dp),
+                            contentAlignment = Alignment.TopStart,
                         ) {
                             if (state.promptText.isEmpty()) {
                                 Text(
@@ -491,7 +456,7 @@ fun AiLoggerScreen(
                                 value = state.promptText,
                                 onValueChange = { onIntent(AiLoggerIntent.UpdatePromptText(it)) },
                                 enabled = !state.isAnalyzing,
-                                minLines = 2,
+                                minLines = 3,
                                 maxLines = 4,
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -502,28 +467,33 @@ fun AiLoggerScreen(
                         }
 
                         if (speechLauncher.isAvailable) {
-                            DictationLanguagePill(
-                                languageTag = state.effectiveDictationLanguageTag,
-                                enabled = !state.isAnalyzing,
-                                onSelectLanguage = { tag ->
-                                    onIntent(AiLoggerIntent.SelectDictationLanguage(tag))
-                                },
-                            )
-                            IconButton(
-                                onClick = {
-                                    speechLauncher.launch(state.effectiveDictationLanguageTag)
-                                },
-                                enabled = !state.isAnalyzing,
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                ),
-                                modifier = Modifier.size(spacing.touchTargetMin),
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(spacing.xs),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Mic,
-                                    contentDescription = stringResource(Res.string.ai_logger_mic_cd),
-                                    modifier = Modifier.size(22.dp),
+                                IconButton(
+                                    onClick = {
+                                        speechLauncher.launch(state.effectiveDictationLanguageTag)
+                                    },
+                                    enabled = !state.isAnalyzing,
+                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    ),
+                                    modifier = Modifier.size(spacing.touchTargetMin),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Mic,
+                                        contentDescription = stringResource(Res.string.ai_logger_mic_cd),
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                                DictationLanguagePill(
+                                    languageTag = state.effectiveDictationLanguageTag,
+                                    enabled = !state.isAnalyzing,
+                                    onSelectLanguage = { tag ->
+                                        onIntent(AiLoggerIntent.SelectDictationLanguage(tag))
+                                    },
                                 )
                             }
                         }
@@ -538,7 +508,6 @@ fun AiLoggerScreen(
                         onRetry = { onIntent(AiLoggerIntent.RetryAnalysis) },
                         onOpenSettings = { onIntent(AiLoggerIntent.OpenAiSettings) },
                     )
-                }
                 }
             }
         }

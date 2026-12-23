@@ -6,19 +6,26 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
@@ -29,7 +36,6 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +65,7 @@ import com.mgdevlab.opennutrilens.core.designsystem.components.NutriBottomAction
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriHeroCard
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriNumberField
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriPrimaryButton
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSearchField
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSecondaryButton
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionCard
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriTextAction
@@ -100,6 +108,7 @@ import com.mgdevlab.opennutrilens.resources.ai_logger_save_meal
 import com.mgdevlab.opennutrilens.resources.ai_logger_search_empty
 import com.mgdevlab.opennutrilens.resources.ai_logger_search_food_placeholder
 import com.mgdevlab.opennutrilens.resources.back_label
+import com.mgdevlab.opennutrilens.resources.logger_close_cd
 import com.mgdevlab.opennutrilens.resources.macro_carbs_title
 import com.mgdevlab.opennutrilens.resources.macro_fat_title
 import com.mgdevlab.opennutrilens.resources.macro_protein_title
@@ -109,11 +118,12 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Screen 2 — Mobbin-inspired AI Meal Breakdown combining a compact photo + confidence hero card,
- * Cal AI-inspired calories + 3 equal macro mini-cards with segmented bar, airy ingredient rows,
- * Search-first add sheet, hidden-fat section, and clearly labeled refinement bar.
+ * Screen 2 — Photo-first AI Meal Breakdown featuring a prominent `4:3` hero photo with overlaid
+ * confidence badge, Re-analyze with Complex escalation, calories & 3 equal macro cards, crisp
+ * ingredient rows, Hidden Fat section, scrollable `Adjust with AI` & `Save as template` cards,
+ * and a clean single-button sticky `Save Meal` bar.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AiPreviewScreen(
     state: AiLoggerState,
@@ -176,49 +186,14 @@ fun AiPreviewScreen(
         },
         bottomBar = {
             if (draft != null) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                NutriBottomActionBar {
+                    NutriPrimaryButton(
+                        text = stringResource(Res.string.ai_logger_save_meal),
+                        onClick = { onIntent(AiLoggerIntent.SaveMeal) },
+                        enabled = state.canSave,
+                        isLoading = state.isSaving,
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                    AiRefinementBar(
-                        value = state.refinementInput,
-                        isRefining = state.isRefining,
-                        canSubmit = state.canSubmitRefinement,
-                        isSpeechAvailable = speechLauncher.isAvailable,
-                        onValueChange = { onIntent(AiLoggerIntent.UpdateRefinementInput(it)) },
-                        onMicClick = { speechLauncher.launch(state.effectiveDictationLanguageTag) },
-                        onSubmit = { onIntent(AiLoggerIntent.SubmitRefinement) },
-                    )
-                    NutriBottomActionBar {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = spacing.touchTargetMin)
-                                .clickable(enabled = !state.isSaving) {
-                                    onIntent(AiLoggerIntent.ToggleSaveAsTemplate)
-                                },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                        ) {
-                            Checkbox(
-                                checked = state.saveAsTemplate,
-                                onCheckedChange = { onIntent(AiLoggerIntent.ToggleSaveAsTemplate) },
-                                enabled = !state.isSaving,
-                            )
-                            Text(
-                                text = stringResource(Res.string.ai_logger_save_as_template),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                        NutriPrimaryButton(
-                            text = stringResource(Res.string.ai_logger_save_meal),
-                            onClick = { onIntent(AiLoggerIntent.SaveMeal) },
-                            enabled = state.canSave,
-                            isLoading = state.isSaving,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
                 }
             }
         },
@@ -230,7 +205,9 @@ fun AiPreviewScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding(),
             contentPadding = PaddingValues(
                 start = spacing.lg,
                 end = spacing.lg,
@@ -239,147 +216,88 @@ fun AiPreviewScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            // 1. Compact Hero Card: square thumbnail + overlaid confidence + editable name + Complex escalation
+            // 1. Hero Section: Large centerpiece photo (when present) + confidence + name + Re-analyze
             item(key = "hero") {
-                NutriHeroCard {
+                val photoPath = state.attachedPhotoPath
+                if (!photoPath.isNullOrBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-                        val photoPath = state.attachedPhotoPath
-                        if (!photoPath.isNullOrBlank()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.md),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(104.dp)
-                                        .clip(MaterialTheme.shapes.medium),
-                                ) {
-                                    MealPhotoImage(
-                                        relativePath = photoPath,
-                                        contentDescription = stringResource(Res.string.ai_logger_photo_section_title),
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                    AiConfidenceBadge(
-                                        confidence = draft.confidence,
-                                        compact = true,
-                                        modifier = Modifier
-                                            .align(Alignment.TopStart)
-                                            .padding(spacing.xs),
-                                    )
-                                }
-
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                                ) {
-                                    NutriTonalTextField(
-                                        value = draft.mealName,
-                                        onValueChange = { onIntent(AiLoggerIntent.UpdateMealName(it)) },
-                                        placeholder = stringResource(Res.string.ai_logger_meal_name_placeholder),
-                                        imeAction = ImeAction.Done,
-                                    )
-                                    if (!draft.assumptions.isNullOrBlank()) {
-                                        Text(
-                                            text = draft.assumptions,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                                NutriTonalTextField(
-                                    value = draft.mealName,
-                                    onValueChange = { onIntent(AiLoggerIntent.UpdateMealName(it)) },
-                                    placeholder = stringResource(Res.string.ai_logger_meal_name_placeholder),
-                                    imeAction = ImeAction.Done,
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                                ) {
-                                    AiConfidenceBadge(confidence = draft.confidence)
-                                }
-                                if (!draft.assumptions.isNullOrBlank()) {
-                                    Text(
-                                        text = draft.assumptions,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(4f / 3f)
+                                .clip(MaterialTheme.shapes.large),
+                        ) {
+                            MealPhotoImage(
+                                relativePath = photoPath,
+                                contentDescription = stringResource(Res.string.ai_logger_photo_section_title),
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            AiConfidenceBadge(
+                                confidence = draft.confidence,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(spacing.md),
+                            )
                         }
 
-                        // Re-analyze with Complex right below the hero when not already on Complex
+                        NutriTonalTextField(
+                            value = draft.mealName,
+                            onValueChange = { onIntent(AiLoggerIntent.UpdateMealName(it)) },
+                            placeholder = stringResource(Res.string.ai_logger_meal_name_placeholder),
+                            imeAction = ImeAction.Done,
+                        )
+
+                        if (!draft.assumptions.isNullOrBlank()) {
+                            Text(
+                                text = draft.assumptions,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = spacing.xs),
+                            )
+                        }
+
                         if (state.showReanalyzeWithComplex) {
-                            if (draft.confidence == AiConfidence.LOW) {
-                                Surface(
-                                    onClick = {
-                                        if (!state.isReanalyzingWithComplex && !state.isRefining) {
-                                            onIntent(AiLoggerIntent.ReanalyzeWithComplex)
-                                        }
-                                    },
-                                    shape = MaterialTheme.shapes.medium,
-                                    color = statusColors.errorContainer,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .defaultMinSize(minHeight = spacing.touchTargetMin),
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = spacing.md, vertical = spacing.sm),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                                    ) {
-                                        if (state.isReanalyzingWithComplex) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(18.dp),
-                                                strokeWidth = 2.dp,
-                                                color = statusColors.onErrorContainer,
-                                            )
-                                        } else {
-                                            Icon(
-                                                imageVector = Icons.Rounded.WarningAmber,
-                                                contentDescription = null,
-                                                tint = statusColors.onErrorContainer,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        }
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(1.dp),
-                                        ) {
-                                            Text(
-                                                text = stringResource(Res.string.ai_logger_reanalyze_complex),
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = statusColors.onErrorContainer,
-                                            )
-                                            Text(
-                                                text = stringResource(Res.string.ai_logger_reanalyze_complex_low_hint),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = statusColors.onErrorContainer,
-                                                maxLines = 2,
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                NutriSecondaryButton(
-                                    text = stringResource(Res.string.ai_logger_reanalyze_complex),
-                                    onClick = { onIntent(AiLoggerIntent.ReanalyzeWithComplex) },
+                            ReanalyzeWithComplexButton(
+                                isLowConfidence = draft.confidence == AiConfidence.LOW,
+                                isLoading = state.isReanalyzingWithComplex,
+                                enabled = !state.isRefining,
+                                onClick = { onIntent(AiLoggerIntent.ReanalyzeWithComplex) },
+                            )
+                        }
+                    }
+                } else {
+                    NutriHeroCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                            NutriTonalTextField(
+                                value = draft.mealName,
+                                onValueChange = { onIntent(AiLoggerIntent.UpdateMealName(it)) },
+                                placeholder = stringResource(Res.string.ai_logger_meal_name_placeholder),
+                                imeAction = ImeAction.Done,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                            ) {
+                                AiConfidenceBadge(confidence = draft.confidence)
+                            }
+                            if (!draft.assumptions.isNullOrBlank()) {
+                                Text(
+                                    text = draft.assumptions,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (state.showReanalyzeWithComplex) {
+                                ReanalyzeWithComplexButton(
+                                    isLowConfidence = draft.confidence == AiConfidence.LOW,
                                     isLoading = state.isReanalyzingWithComplex,
                                     enabled = !state.isRefining,
-                                    leadingIcon = Icons.Rounded.AutoAwesome,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { onIntent(AiLoggerIntent.ReanalyzeWithComplex) },
                                 )
                             }
                         }
@@ -387,7 +305,7 @@ fun AiPreviewScreen(
                 }
             }
 
-            // 2. Cal AI + BitePal inspired Calories & 3 Macro Mini-Cards
+            // 2. Calories & 3 Macro Mini-Cards
             item(key = "macro_summary") {
                 MacroBreakdownSummaryCard(
                     caloriesKcal = draft.totalCaloriesKcal,
@@ -472,10 +390,60 @@ fun AiPreviewScreen(
                     onAddHiddenFat = { onIntent(AiLoggerIntent.OpenAddItem(isHiddenFat = true)) },
                 )
             }
+
+            // 6. Scrollable "Adjust with AI" card (clear breathing room, scrolls cleanly above keyboard)
+            item(key = "adjust_with_ai") {
+                AiRefinementBar(
+                    value = state.refinementInput,
+                    isRefining = state.isRefining,
+                    canSubmit = state.canSubmitRefinement,
+                    isSpeechAvailable = speechLauncher.isAvailable,
+                    onValueChange = { onIntent(AiLoggerIntent.UpdateRefinementInput(it)) },
+                    onMicClick = { speechLauncher.launch(state.effectiveDictationLanguageTag) },
+                    onSubmit = { onIntent(AiLoggerIntent.SubmitRefinement) },
+                )
+            }
+
+            // 7. Tidy "Save as reusable template" card row
+            item(key = "save_as_template") {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 52.dp)
+                        .clickable(enabled = !state.isSaving) {
+                            onIntent(AiLoggerIntent.ToggleSaveAsTemplate)
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.sm, vertical = spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        Checkbox(
+                            checked = state.saveAsTemplate,
+                            onCheckedChange = { onIntent(AiLoggerIntent.ToggleSaveAsTemplate) },
+                            enabled = !state.isSaving,
+                        )
+                        Text(
+                            text = stringResource(Res.string.ai_logger_save_as_template),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
         }
     }
 
-    // 6. Search-first Add Ingredient / Hidden Fat ModalBottomSheet (with Manual entry toggle)
+    // 8. Search-first Add Ingredient / Hidden Fat ModalBottomSheet (IME-safe)
     val addMode = state.addingItemMode
     if (addMode != null) {
         AddAiIngredientSheet(
@@ -503,6 +471,81 @@ fun AiPreviewScreen(
                     ),
                 )
             },
+        )
+    }
+}
+
+@Composable
+private fun ReanalyzeWithComplexButton(
+    isLowConfidence: Boolean,
+    isLoading: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+    val statusColors = OpenNutriLensTheme.statusColors
+
+    if (isLowConfidence) {
+        Surface(
+            onClick = {
+                if (!isLoading && enabled) {
+                    onClick()
+                }
+            },
+            shape = MaterialTheme.shapes.medium,
+            color = statusColors.errorContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = spacing.touchTargetMin),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.md, vertical = spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = statusColors.onErrorContainer,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.WarningAmber,
+                        contentDescription = null,
+                        tint = statusColors.onErrorContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.ai_logger_reanalyze_complex),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = statusColors.onErrorContainer,
+                    )
+                    Text(
+                        text = stringResource(Res.string.ai_logger_reanalyze_complex_low_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = statusColors.onErrorContainer,
+                        maxLines = 2,
+                    )
+                }
+            }
+        }
+    } else {
+        NutriSecondaryButton(
+            text = stringResource(Res.string.ai_logger_reanalyze_complex),
+            onClick = onClick,
+            isLoading = isLoading,
+            enabled = enabled,
+            leadingIcon = Icons.Rounded.AutoAwesome,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -694,6 +737,7 @@ private fun AddAiIngredientSheet(
     onConfirmManual: (name: String, grams: Double, kcal: Double?, p: Double, c: Double, f: Double) -> Unit,
 ) {
     val spacing = OpenNutriLensTheme.spacing
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val gramsUnit = stringResource(Res.string.unit_grams)
     val kcalUnit = stringResource(Res.string.unit_kcal)
 
@@ -710,13 +754,17 @@ private fun AddAiIngredientSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
+                .navigationBarsPadding()
                 .padding(horizontal = spacing.lg)
-                .padding(bottom = spacing.xl),
+                .padding(bottom = spacing.lg),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             Row(
@@ -749,18 +797,19 @@ private fun AddAiIngredientSheet(
             }
 
             if (!showManualForm) {
-                NutriTonalTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
+                NutriSearchField(
+                    query = query,
                     placeholder = stringResource(Res.string.ai_logger_search_food_placeholder),
-                    imeAction = ImeAction.Search,
+                    clearContentDescription = stringResource(Res.string.logger_close_cd),
+                    onQueryChange = onQueryChange,
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 if (results.isEmpty()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = spacing.xl),
+                            .padding(vertical = spacing.lg),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(spacing.sm),
                     ) {
@@ -779,7 +828,7 @@ private fun AddAiIngredientSheet(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 320.dp),
+                            .heightIn(min = 160.dp, max = 260.dp),
                         verticalArrangement = Arrangement.spacedBy(spacing.xs),
                     ) {
                         items(
@@ -831,53 +880,61 @@ private fun AddAiIngredientSheet(
                     }
                 }
             } else {
-                NutriTonalTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    placeholder = stringResource(Res.string.ai_logger_item_name_placeholder),
-                    imeAction = ImeAction.Next,
-                )
-                NutriNumberField(
-                    value = gramsText,
-                    onValueChange = { gramsText = sanitizeDecimalInput(it) },
-                    label = stringResource(Res.string.unit_grams),
-                    unitSuffix = gramsUnit,
-                    keyboardType = KeyboardType.Decimal,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
-                    NutriNumberField(
-                        value = proteinText,
-                        onValueChange = { proteinText = sanitizeDecimalInput(it) },
-                        label = stringResource(Res.string.macro_protein_title),
-                        unitSuffix = gramsUnit,
-                        keyboardType = KeyboardType.Decimal,
-                        modifier = Modifier.weight(1f),
+                    NutriTonalTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        placeholder = stringResource(Res.string.ai_logger_item_name_placeholder),
+                        imeAction = ImeAction.Next,
                     )
                     NutriNumberField(
-                        value = carbsText,
-                        onValueChange = { carbsText = sanitizeDecimalInput(it) },
-                        label = stringResource(Res.string.macro_carbs_title),
+                        value = gramsText,
+                        onValueChange = { gramsText = sanitizeDecimalInput(it) },
+                        label = stringResource(Res.string.unit_grams),
                         unitSuffix = gramsUnit,
                         keyboardType = KeyboardType.Decimal,
-                        modifier = Modifier.weight(1f),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        NutriNumberField(
+                            value = proteinText,
+                            onValueChange = { proteinText = sanitizeDecimalInput(it) },
+                            label = stringResource(Res.string.macro_protein_title),
+                            unitSuffix = gramsUnit,
+                            keyboardType = KeyboardType.Decimal,
+                            modifier = Modifier.weight(1f),
+                        )
+                        NutriNumberField(
+                            value = carbsText,
+                            onValueChange = { carbsText = sanitizeDecimalInput(it) },
+                            label = stringResource(Res.string.macro_carbs_title),
+                            unitSuffix = gramsUnit,
+                            keyboardType = KeyboardType.Decimal,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    NutriNumberField(
+                        value = fatText,
+                        onValueChange = { fatText = sanitizeDecimalInput(it) },
+                        label = stringResource(Res.string.macro_fat_title),
+                        unitSuffix = gramsUnit,
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done,
+                    )
+                    Text(
+                        text = "${autoKcal.roundToInt()} $kcalUnit",
+                        style = MaterialTheme.typography.labelLarge.withTabularFigures(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                NutriNumberField(
-                    value = fatText,
-                    onValueChange = { fatText = sanitizeDecimalInput(it) },
-                    label = stringResource(Res.string.macro_fat_title),
-                    unitSuffix = gramsUnit,
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Done,
-                )
-                Text(
-                    text = "${autoKcal.roundToInt()} $kcalUnit",
-                    style = MaterialTheme.typography.labelLarge.withTabularFigures(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 NutriPrimaryButton(
                     text = stringResource(Res.string.ai_logger_add_confirm),
                     onClick = {

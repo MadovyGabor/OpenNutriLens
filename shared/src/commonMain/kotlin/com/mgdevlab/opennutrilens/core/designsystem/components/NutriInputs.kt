@@ -208,6 +208,9 @@ fun NutriInlineNumberPill(
     textStyle: TextStyle = MaterialTheme.typography.titleMedium,
     imeAction: ImeAction = ImeAction.Next,
     focusRequester: FocusRequester? = null,
+    minPillWidth: Dp = 88.dp,
+    maxInputWidth: Dp = 88.dp,
+    horizontalPadding: Dp = OpenNutriLensTheme.spacing.md,
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val resolvedStyle = textStyle.withTabularFigures().copy(
@@ -223,16 +226,16 @@ fun NutriInlineNumberPill(
         ),
         modifier = modifier
             .heightIn(min = 40.dp)
-            .widthIn(min = 88.dp),
+            .widthIn(min = minPillWidth),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs),
+            modifier = Modifier.padding(horizontal = horizontalPadding, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.End),
         ) {
             val fieldModifier = Modifier
                 .weight(1f, fill = false)
-                .widthIn(min = 24.dp, max = 88.dp)
+                .widthIn(min = 24.dp, max = maxInputWidth)
                 .let { base ->
                     if (focusRequester != null) base.focusRequester(focusRequester) else base
                 }
