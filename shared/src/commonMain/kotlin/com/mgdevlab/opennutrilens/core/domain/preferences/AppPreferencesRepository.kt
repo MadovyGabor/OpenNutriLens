@@ -24,4 +24,10 @@ interface AppPreferencesRepository {
 
     /** Persists whether bidirectional Health Connect sync is enabled. */
     suspend fun setHealthConnectSyncEnabled(enabled: Boolean): OperationResult<Unit, AppPreferencesError>
+
+    /** Persists optional custom Gemini model ID overrides (`null` resets each tier to default). */
+    suspend fun setModelOverrides(
+        fastModelId: String?,
+        complexModelId: String?,
+    ): OperationResult<Unit, AppPreferencesError>
 }

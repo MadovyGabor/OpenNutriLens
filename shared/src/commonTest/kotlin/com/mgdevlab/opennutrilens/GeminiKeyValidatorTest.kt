@@ -61,6 +61,27 @@ class GeminiKeyValidatorTest {
     }
 
     @Test
+    fun modelIdOverrideReplacesDefaultTierModelInUrl() = runTest {
+        var capturedUrl = ""
+        val client = HttpClient(
+            MockEngine { request ->
+                capturedUrl = request.url.toString()
+                respond("{}", HttpStatusCode.OK)
+            },
+        )
+        val validator = KtorGeminiKeyValidator(client)
+
+        val result = validator.testApiKey(
+            apiKey = "secret-key",
+            modelTier = AiModelTier.FAST,
+            modelIdOverride = "gemini-2.5-flash-lite",
+        )
+
+        assertEquals(GeminiKeyTestResult.Valid, result)
+        assertTrue(capturedUrl.endsWith("/models/gemini-2.5-flash-lite"))
+    }
+
+    @Test
     fun mapsHttpStatusesAndNetworkErrorsAccurately() = runTest {
         suspend fun testStatus(status: HttpStatusCode): GeminiKeyTestResult {
             val client = HttpClient(MockEngine { respond("{}", status) })

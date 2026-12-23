@@ -521,4 +521,39 @@
     <string name="settings_error_save_failed">Zmeny sa nepodarilo uložiť. Skúste to znova.</string>
     <string name="settings_error_invalid_number">Zadajte platné celé číslo.</string>
     <string name="settings_error_must_be_positive">Hodnota musí byť väčšia ako nula.</string>
+
+    <!-- Settings Polish & Advanced AI Models -->
+    <string name="settings_profile_row_subtitle">Pohlavie, vek, výška, hmotnosť a aktivita</string>
+    <string name="settings_goals_row_subtitle">Denný cieľ kalórií, makier a vody</string>
+    <string name="settings_theme_dialog_title">Vybrať tému</string>
+    <string name="settings_language_dialog_title">Vybrať jazyk</string>
+
+    <string name="unit_years_short">r.</string>
+    <string name="settings_profile_save_recalc">Uložiť a prepočítať</string>
+    <string name="settings_profile_confirm_title">Aktualizovať profil a ciele?</string>
+    <string name="settings_profile_confirm_recalc_action">Uložiť a prepočítať</string>
+    <string name="settings_profile_confirm_profile_only_action">Len profil</string>
+    <string name="settings_profile_custom_override_note">Momentálne máte vlastné ciele makier. Vyberte „Len profil“, ak ich chcete zachovať.</string>
+
+    <string name="settings_goals_active_plan_title">Aktívny plán</string>
+    <string name="settings_goals_energy_burn_line">Pokojový výdaj: %1$d kcal · Denná potreba: %2$d kcal</string>
+    <string name="settings_goals_energy_info_title">O pokojovom výdaji a dennej potrebe</string>
+    <string name="settings_goals_energy_info_body">Pokojový výdaj (BMR) je energia, ktorú vaše telo spotrebuje v úplnom pokoji. Denná potreba (TDEE) k tomu pridáva vašu bežnú aktivitu a pohyb a slúži na výpočet cieľa.</string>
+    <string name="settings_goals_confirm_title">Aktualizovať denné ciele?</string>
+    <string name="settings_goals_confirm_action">Potvrdiť</string>
+
+    <string name="settings_ai_advanced_title">Pokročilé</string>
+    <string name="settings_ai_advanced_subtitle">Prepísať ID modelov Gemini pre Rýchly a Komplexný</string>
+    <string name="settings_ai_fetch_models">Načítať dostupné modely</string>
+    <string name="settings_ai_fetching_models">Načítavam modely…</string>
+    <string name="settings_ai_fast_model_label">ID rýchleho modelu</string>
+    <string name="settings_ai_complex_model_label">ID komplexného modelu</string>
+    <string name="settings_ai_model_default_badge">Predvol.</string>
+    <string name="settings_ai_reset_models">Obnoviť predvolené</string>
+    <string name="settings_ai_models_reset_msg">Prepisy modelov boli obnovené</string>
+    <string name="settings_ai_picker_fast_title">Vybrať rýchly model</string>
+    <string name="settings_ai_picker_complex_title">Vybrať komplexný model</string>
+    <string name="settings_ai_models_empty">Pre tento kľúč neboli vrátené žiadne modely Gemini s generateContent.</string>
+    <string name="settings_ai_free_tier_note">Zoznam modelov Gemini neuvádza dostupnosť bezplatnej kvóty. Ak test kľúča vráti chybu 429 alebo 403, prepnite späť na model Flash alebo obnovte predvolené.</string>
+    <string name="dialog_ok">OK</string>
 </resources>

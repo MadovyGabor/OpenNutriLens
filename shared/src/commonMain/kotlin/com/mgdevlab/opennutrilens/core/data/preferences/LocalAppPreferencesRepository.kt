@@ -66,6 +66,15 @@ class LocalAppPreferencesRepository(
         queries.updateHealthConnectSyncEnabled(if (enabled) 1L else 0L)
     }
 
+    override suspend fun setModelOverrides(
+        fastModelId: String?,
+        complexModelId: String?,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        val normalizedFast = fastModelId?.trim()?.ifEmpty { null }
+        val normalizedComplex = complexModelId?.trim()?.ifEmpty { null }
+        queries.updateModelOverrides(normalizedFast, normalizedComplex)
+    }
+
     private suspend fun writePreference(
         block: () -> Unit,
     ): OperationResult<Unit, AppPreferencesError> = withContext(ioDispatcher) {
@@ -88,6 +97,8 @@ class LocalAppPreferencesRepository(
         aiModelTier = enumValueOrDefault(ai_model_tier, AiModelTier.FAST),
         isOnboardingCompleted = onboarding_completed != 0L,
         healthConnectSyncEnabled = health_connect_sync_enabled != 0L,
+        fastModelIdOverride = fast_model_id_override,
+        complexModelIdOverride = complex_model_id_override,
     )
 
     private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String, default: T): T =

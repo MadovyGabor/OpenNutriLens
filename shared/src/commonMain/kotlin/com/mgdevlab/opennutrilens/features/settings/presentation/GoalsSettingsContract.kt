@@ -2,6 +2,7 @@ package com.mgdevlab.opennutrilens.features.settings.presentation
 
 import com.mgdevlab.opennutrilens.features.onboarding.domain.MacroValueValidationError
 import com.mgdevlab.opennutrilens.features.onboarding.domain.NutritionPlan
+import com.mgdevlab.opennutrilens.features.profile.domain.DailyGoals
 import com.mgdevlab.opennutrilens.features.profile.domain.NutritionGoalType
 import com.mgdevlab.opennutrilens.features.profile.domain.UserProfile
 
@@ -12,6 +13,8 @@ data class GoalsSettingsState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val profile: UserProfile? = null,
+    val initialGoals: DailyGoals? = null,
+    val initialGoalType: NutritionGoalType = NutritionGoalType.MAINTAIN,
     val selectedGoalType: NutritionGoalType = NutritionGoalType.MAINTAIN,
     val recommendedPlan: NutritionPlan? = null,
     val caloriesInput: String = "",
@@ -25,6 +28,8 @@ data class GoalsSettingsState(
     val fatError: MacroValueValidationError? = null,
     val waterError: MacroValueValidationError? = null,
     val isCustomOverride: Boolean = false,
+    val showSaveConfirmation: Boolean = false,
+    val pendingValidatedGoals: DailyGoals? = null,
 ) {
     val displayCalories: Int
         get() = caloriesInput.trim().toIntOrNull()?.takeIf { it > 0 } ?: recommendedPlan?.caloriesKcal ?: 0
@@ -53,7 +58,9 @@ sealed interface GoalsSettingsIntent {
     data class UpdateFat(val value: String) : GoalsSettingsIntent
     data class UpdateWater(val value: String) : GoalsSettingsIntent
     data object ResetToRecommended : GoalsSettingsIntent
-    data object Save : GoalsSettingsIntent
+    data object RequestSave : GoalsSettingsIntent
+    data object ConfirmSave : GoalsSettingsIntent
+    data object DismissSaveConfirmation : GoalsSettingsIntent
 }
 
 /**

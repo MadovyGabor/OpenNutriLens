@@ -521,4 +521,39 @@
     <string name="settings_error_save_failed">Could not save changes. Please try again.</string>
     <string name="settings_error_invalid_number">Enter a valid whole number.</string>
     <string name="settings_error_must_be_positive">Value must be greater than zero.</string>
+
+    <!-- Settings Polish & Advanced AI Models -->
+    <string name="settings_profile_row_subtitle">Sex, age, height, weight &amp; activity</string>
+    <string name="settings_goals_row_subtitle">Daily calories, macros &amp; water target</string>
+    <string name="settings_theme_dialog_title">Choose Theme</string>
+    <string name="settings_language_dialog_title">Choose Language</string>
+
+    <string name="unit_years_short">yr</string>
+    <string name="settings_profile_save_recalc">Save &amp; recalculate</string>
+    <string name="settings_profile_confirm_title">Update profile &amp; targets?</string>
+    <string name="settings_profile_confirm_recalc_action">Save &amp; recalculate</string>
+    <string name="settings_profile_confirm_profile_only_action">Profile only</string>
+    <string name="settings_profile_custom_override_note">You currently have custom macro targets. Choose "Profile only" to keep them unchanged.</string>
+
+    <string name="settings_goals_active_plan_title">Active Plan</string>
+    <string name="settings_goals_energy_burn_line">Resting burn: %1$d kcal · Daily need: %2$d kcal</string>
+    <string name="settings_goals_energy_info_title">About Resting Burn &amp; Daily Need</string>
+    <string name="settings_goals_energy_info_body">Resting burn (BMR) is the energy your body uses at complete rest. Daily need (TDEE) adds your everyday activity and exercise on top, and is used to calculate your target.</string>
+    <string name="settings_goals_confirm_title">Update daily goals?</string>
+    <string name="settings_goals_confirm_action">Confirm</string>
+
+    <string name="settings_ai_advanced_title">Advanced</string>
+    <string name="settings_ai_advanced_subtitle">Override Gemini model IDs for Fast &amp; Complex tiers</string>
+    <string name="settings_ai_fetch_models">Fetch available models</string>
+    <string name="settings_ai_fetching_models">Fetching models…</string>
+    <string name="settings_ai_fast_model_label">Fast model ID</string>
+    <string name="settings_ai_complex_model_label">Complex model ID</string>
+    <string name="settings_ai_model_default_badge">Default</string>
+    <string name="settings_ai_reset_models">Reset to defaults</string>
+    <string name="settings_ai_models_reset_msg">Model overrides reset to defaults</string>
+    <string name="settings_ai_picker_fast_title">Select Fast Model</string>
+    <string name="settings_ai_picker_complex_title">Select Complex Model</string>
+    <string name="settings_ai_models_empty">No generateContent Gemini models were returned for this key.</string>
+    <string name="settings_ai_free_tier_note">Gemini\'s model list does not indicate free-tier eligibility. If Test Key returns 429 or 403, switch back to a Flash model or reset to defaults.</string>
+    <string name="dialog_ok">OK</string>
 </resources>

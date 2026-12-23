@@ -1,26 +1,37 @@
 package com.mgdevlab.opennutrilens.features.settings.presentation
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
@@ -29,23 +40,14 @@ import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionHeade
 import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
 import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
 import com.mgdevlab.opennutrilens.core.platform.getPlatformInfo
-import com.mgdevlab.opennutrilens.features.profile.domain.ActivityLevel
 import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsNavigationRow
-import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsSegmentedSelector
 import com.mgdevlab.opennutrilens.resources.Res
+import com.mgdevlab.opennutrilens.resources.date_picker_cancel
 import com.mgdevlab.opennutrilens.resources.language_en
 import com.mgdevlab.opennutrilens.resources.language_hu
 import com.mgdevlab.opennutrilens.resources.language_section_title
 import com.mgdevlab.opennutrilens.resources.language_sk
 import com.mgdevlab.opennutrilens.resources.language_system
-import com.mgdevlab.opennutrilens.resources.macro_carbs_short
-import com.mgdevlab.opennutrilens.resources.macro_fat_short
-import com.mgdevlab.opennutrilens.resources.macro_protein_short
-import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_title
-import com.mgdevlab.opennutrilens.resources.onboarding_activity_light_title
-import com.mgdevlab.opennutrilens.resources.onboarding_activity_moderate_title
-import com.mgdevlab.opennutrilens.resources.onboarding_activity_sedentary_title
-import com.mgdevlab.opennutrilens.resources.onboarding_activity_very_title
 import com.mgdevlab.opennutrilens.resources.open_diagnostics
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_complex_title
 import com.mgdevlab.opennutrilens.resources.settings_ai_model_fast_title
@@ -54,19 +56,21 @@ import com.mgdevlab.opennutrilens.resources.settings_ai_status_connected
 import com.mgdevlab.opennutrilens.resources.settings_ai_status_not_set
 import com.mgdevlab.opennutrilens.resources.settings_appearance_title
 import com.mgdevlab.opennutrilens.resources.settings_goals_custom_badge
+import com.mgdevlab.opennutrilens.resources.settings_goals_row_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_goals_row_title
+import com.mgdevlab.opennutrilens.resources.settings_language_dialog_title
+import com.mgdevlab.opennutrilens.resources.settings_profile_row_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_profile_row_title
 import com.mgdevlab.opennutrilens.resources.settings_section_ai
 import com.mgdevlab.opennutrilens.resources.settings_section_appearance
 import com.mgdevlab.opennutrilens.resources.settings_section_profile_goals
 import com.mgdevlab.opennutrilens.resources.settings_section_system
 import com.mgdevlab.opennutrilens.resources.settings_theme_dark
+import com.mgdevlab.opennutrilens.resources.settings_theme_dialog_title
 import com.mgdevlab.opennutrilens.resources.settings_theme_light
 import com.mgdevlab.opennutrilens.resources.settings_theme_system
 import com.mgdevlab.opennutrilens.resources.settings_title
 import com.mgdevlab.opennutrilens.resources.settings_version_label
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -105,8 +109,8 @@ fun SettingsRouteScreen(
 }
 
 /**
- * Stateless main Settings tab with grouped Lifesum-inspired summary rows, direct Theme (3-way)
- * and Language (4-way) selectors, and System diagnostics/version info.
+ * Stateless main Settings tab with clean single-line summary rows, compact Theme and Language
+ * picker rows opening radio dialogs, and System diagnostics/version info.
  */
 @Composable
 fun SettingsScreen(
@@ -124,21 +128,25 @@ fun SettingsScreen(
     val spacing = OpenNutriLensTheme.spacing
     val platformInfo = remember { getPlatformInfo() }
 
-    val profileSubtitle = state.profile?.let { profile ->
-        val activityLabel = activityLevelShortLabel(profile.activityLevel)
-        "${formatOneDecimal(profile.weightKg)} kg · ${profile.heightCm.roundToInt()} cm · $activityLabel"
-    }
-
-    val pShort = stringResource(Res.string.macro_protein_short)
-    val cShort = stringResource(Res.string.macro_carbs_short)
-    val fShort = stringResource(Res.string.macro_fat_short)
-    val goalsSubtitle = state.todayGoals?.let { goals ->
-        "${goals.caloriesKcal} kcal · $pShort ${goals.proteinG}g · $cShort ${goals.carbsG}g · $fShort ${goals.fatG}g"
-    }
+    var showThemeDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
     val aiTierLabel = when (state.aiModelTier) {
         AiModelTier.FAST -> stringResource(Res.string.settings_ai_model_fast_title)
         AiModelTier.COMPLEX -> stringResource(Res.string.settings_ai_model_complex_title)
+    }
+
+    val themeLabel = when (themeMode) {
+        ThemeMode.SYSTEM -> stringResource(Res.string.settings_theme_system)
+        ThemeMode.LIGHT -> stringResource(Res.string.settings_theme_light)
+        ThemeMode.DARK -> stringResource(Res.string.settings_theme_dark)
+    }
+
+    val languageLabel = when (currentLanguageTag) {
+        "en" -> stringResource(Res.string.language_en)
+        "hu" -> stringResource(Res.string.language_hu)
+        "sk" -> stringResource(Res.string.language_sk)
+        else -> stringResource(Res.string.language_system)
     }
 
     Column(
@@ -160,7 +168,7 @@ fun SettingsScreen(
             NutriSectionCard(contentPadding = PaddingValues(0.dp)) {
                 SettingsNavigationRow(
                     title = stringResource(Res.string.settings_profile_row_title),
-                    subtitle = profileSubtitle,
+                    subtitle = stringResource(Res.string.settings_profile_row_subtitle),
                     icon = Icons.Rounded.Person,
                     iconContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                     iconTint = MaterialTheme.colorScheme.primary,
@@ -172,7 +180,7 @@ fun SettingsScreen(
                 )
                 SettingsNavigationRow(
                     title = stringResource(Res.string.settings_goals_row_title),
-                    subtitle = goalsSubtitle,
+                    subtitle = stringResource(Res.string.settings_goals_row_subtitle),
                     badgeText = if (state.todayGoals?.isCustomOverride == true) {
                         stringResource(Res.string.settings_goals_custom_badge)
                     } else {
@@ -220,50 +228,30 @@ fun SettingsScreen(
             }
         }
 
-        // Appearance & Language (directly on main screen)
+        // Appearance & Language (compact picker rows)
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             NutriSectionHeader(title = stringResource(Res.string.settings_section_appearance))
-            NutriSectionCard {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                        Text(
-                            text = stringResource(Res.string.settings_appearance_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        SettingsSegmentedSelector(
-                            options = listOf(
-                                ThemeMode.SYSTEM to stringResource(Res.string.settings_theme_system),
-                                ThemeMode.LIGHT to stringResource(Res.string.settings_theme_light),
-                                ThemeMode.DARK to stringResource(Res.string.settings_theme_dark),
-                            ),
-                            selectedOption = themeMode,
-                            onSelect = onSelectThemeMode,
-                        )
-                    }
-
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                        Text(
-                            text = stringResource(Res.string.language_section_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        SettingsSegmentedSelector(
-                            options = listOf(
-                                null to stringResource(Res.string.language_system),
-                                "en" to stringResource(Res.string.language_en),
-                                "hu" to stringResource(Res.string.language_hu),
-                                "sk" to stringResource(Res.string.language_sk),
-                            ),
-                            selectedOption = currentLanguageTag,
-                            onSelect = onSelectLanguage,
-                        )
-                    }
-                }
+            NutriSectionCard(contentPadding = PaddingValues(0.dp)) {
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.settings_appearance_title),
+                    trailingText = themeLabel,
+                    icon = Icons.Rounded.DarkMode,
+                    iconContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                    iconTint = MaterialTheme.colorScheme.secondary,
+                    onClick = { showThemeDialog = true },
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                    modifier = Modifier.padding(horizontal = spacing.lg),
+                )
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.language_section_title),
+                    trailingText = languageLabel,
+                    icon = Icons.Rounded.Language,
+                    iconContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    iconTint = MaterialTheme.colorScheme.primary,
+                    onClick = { showLanguageDialog = true },
+                )
             }
         }
 
@@ -293,20 +281,83 @@ fun SettingsScreen(
             }
         }
     }
+
+    if (showThemeDialog) {
+        SingleChoiceRadioDialog(
+            title = stringResource(Res.string.settings_theme_dialog_title),
+            options = listOf(
+                ThemeMode.SYSTEM to stringResource(Res.string.settings_theme_system),
+                ThemeMode.LIGHT to stringResource(Res.string.settings_theme_light),
+                ThemeMode.DARK to stringResource(Res.string.settings_theme_dark),
+            ),
+            selectedOption = themeMode,
+            onSelect = {
+                onSelectThemeMode(it)
+                showThemeDialog = false
+            },
+            onDismiss = { showThemeDialog = false },
+        )
+    }
+
+    if (showLanguageDialog) {
+        SingleChoiceRadioDialog(
+            title = stringResource(Res.string.settings_language_dialog_title),
+            options = listOf(
+                null to stringResource(Res.string.language_system),
+                "en" to stringResource(Res.string.language_en),
+                "hu" to stringResource(Res.string.language_hu),
+                "sk" to stringResource(Res.string.language_sk),
+            ),
+            selectedOption = currentLanguageTag,
+            onSelect = {
+                onSelectLanguage(it)
+                showLanguageDialog = false
+            },
+            onDismiss = { showLanguageDialog = false },
+        )
+    }
 }
 
 @Composable
-private fun activityLevelShortLabel(level: ActivityLevel): String = when (level) {
-    ActivityLevel.SEDENTARY -> stringResource(Res.string.onboarding_activity_sedentary_title)
-    ActivityLevel.LIGHTLY_ACTIVE -> stringResource(Res.string.onboarding_activity_light_title)
-    ActivityLevel.MODERATELY_ACTIVE -> stringResource(Res.string.onboarding_activity_moderate_title)
-    ActivityLevel.VERY_ACTIVE -> stringResource(Res.string.onboarding_activity_very_title)
-    ActivityLevel.EXTRA_ACTIVE -> stringResource(Res.string.onboarding_activity_extra_title)
-}
-
-private fun formatOneDecimal(value: Double): String {
-    val tenths = (value * 10.0).roundToInt()
-    val whole = tenths / 10
-    val frac = abs(tenths % 10)
-    return "$whole.$frac"
+private fun <T> SingleChoiceRadioDialog(
+    title: String,
+    options: List<Pair<T, String>>,
+    selectedOption: T,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                options.forEach { (value, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(value) }
+                            .padding(vertical = spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        RadioButton(
+                            selected = value == selectedOption,
+                            onClick = { onSelect(value) },
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(Res.string.date_picker_cancel))
+            }
+        },
+    )
 }

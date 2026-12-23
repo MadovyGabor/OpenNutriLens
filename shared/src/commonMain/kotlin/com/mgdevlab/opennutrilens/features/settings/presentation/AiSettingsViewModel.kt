@@ -8,6 +8,8 @@ import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesReposito
 import com.mgdevlab.opennutrilens.features.settings.domain.GeminiKeyRepository
 import com.mgdevlab.opennutrilens.features.settings.domain.GeminiKeyTestResult
 import com.mgdevlab.opennutrilens.features.settings.domain.GeminiKeyValidator
+import com.mgdevlab.opennutrilens.features.settings.domain.GeminiModelCatalogFetcher
+import com.mgdevlab.opennutrilens.features.settings.domain.GeminiModelsFetchResult
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,11 +21,12 @@ import kotlinx.coroutines.launch
 
 /**
  * MVI ViewModel managing encrypted BYOK Gemini API key CRUD, lightweight key testing,
- * and 2-way model tier persistence (`FAST` vs. `COMPLEX`).
+ * 2-way model tier persistence (`FAST` vs. `COMPLEX`), and advanced dynamic model overrides.
  */
 class AiSettingsViewModel(
     private val geminiKeyRepository: GeminiKeyRepository,
     private val geminiKeyValidator: GeminiKeyValidator,
+    private val geminiModelCatalogFetcher: GeminiModelCatalogFetcher,
     private val appPreferencesRepository: AppPreferencesRepository,
 ) : ViewModel() {
 
@@ -41,7 +44,13 @@ class AiSettingsViewModel(
     init {
         viewModelScope.launch {
             appPreferencesRepository.observePreferences().collect { prefs ->
-                _state.update { it.copy(selectedModelTier = prefs.aiModelTier) }
+                _state.update {
+                    it.copy(
+                        selectedModelTier = prefs.aiModelTier,
+                        fastModelIdOverride = prefs.fastModelIdOverride,
+                        complexModelIdOverride = prefs.complexModelIdOverride,
+                    )
+                }
             }
         }
         viewModelScope.launch {
@@ -71,6 +80,18 @@ class AiSettingsViewModel(
             AiSettingsIntent.RequestRemoveKey -> _state.update { it.copy(showRemoveConfirmation = true) }
             AiSettingsIntent.DismissRemoveKey -> _state.update { it.copy(showRemoveConfirmation = false) }
             AiSettingsIntent.ConfirmRemoveKey -> removeKey()
+            AiSettingsIntent.ToggleAdvanced -> _state.update {
+                it.copy(isAdvancedExpanded = !it.isAdvancedExpanded)
+            }
+            AiSettingsIntent.FetchAvailableModels -> fetchAvailableModels()
+            is AiSettingsIntent.OpenModelPicker -> _state.update {
+                it.copy(activeModelPickerTarget = intent.target)
+            }
+            AiSettingsIntent.DismissModelPicker -> _state.update {
+                it.copy(activeModelPickerTarget = null)
+            }
+            is AiSettingsIntent.SelectModelOverride -> selectModelOverride(intent.target, intent.modelId)
+            AiSettingsIntent.ResetModelOverrides -> resetModelOverrides()
         }
     }
 
@@ -132,8 +153,77 @@ class AiSettingsViewModel(
             val result = geminiKeyValidator.testApiKey(
                 apiKey = keyToTest,
                 modelTier = current.selectedModelTier,
+                modelIdOverride = current.activeModelIdOverride,
             )
             _state.update { it.copy(testState = KeyTestUiState.Completed(result)) }
+        }
+    }
+
+    private fun fetchAvailableModels() {
+        val current = _state.value
+        if (current.modelsFetchState is ModelsFetchUiState.Loading) return
+
+        val key = current.apiKeyInput.trim()
+        if (key.isEmpty()) {
+            _state.update {
+                it.copy(modelsFetchState = ModelsFetchUiState.Error(GeminiModelsFetchResult.BlankKey))
+            }
+            return
+        }
+
+        _state.update { it.copy(modelsFetchState = ModelsFetchUiState.Loading) }
+        viewModelScope.launch {
+            when (val result = geminiModelCatalogFetcher.fetchAvailableModels(key)) {
+                is GeminiModelsFetchResult.Success -> {
+                    _state.update { it.copy(modelsFetchState = ModelsFetchUiState.Loaded(result.models)) }
+                }
+                else -> {
+                    _state.update { it.copy(modelsFetchState = ModelsFetchUiState.Error(result)) }
+                }
+            }
+        }
+    }
+
+    private fun selectModelOverride(target: ModelPickerTarget, modelId: String) {
+        val current = _state.value
+        val cleaned = modelId.trim().ifEmpty { return }
+        val newFast = if (target == ModelPickerTarget.FAST) cleaned else current.fastModelIdOverride
+        val newComplex = if (target == ModelPickerTarget.COMPLEX) cleaned else current.complexModelIdOverride
+
+        val activeTierChanged =
+            (target == ModelPickerTarget.FAST && current.selectedModelTier == AiModelTier.FAST) ||
+                (target == ModelPickerTarget.COMPLEX && current.selectedModelTier == AiModelTier.COMPLEX)
+
+        _state.update {
+            it.copy(
+                activeModelPickerTarget = null,
+                testState = if (activeTierChanged) KeyTestUiState.Idle else it.testState,
+            )
+        }
+
+        viewModelScope.launch {
+            when (appPreferencesRepository.setModelOverrides(newFast, newComplex)) {
+                is OperationResult.Success -> {
+                    _effects.send(AiSettingsEffect.ShowMessage(AiSettingsMessage.MODEL_UPDATED))
+                }
+                is OperationResult.Error -> {
+                    _effects.send(AiSettingsEffect.ShowMessage(AiSettingsMessage.MODEL_UPDATE_FAILED))
+                }
+            }
+        }
+    }
+
+    private fun resetModelOverrides() {
+        _state.update { it.copy(testState = KeyTestUiState.Idle) }
+        viewModelScope.launch {
+            when (appPreferencesRepository.setModelOverrides(null, null)) {
+                is OperationResult.Success -> {
+                    _effects.send(AiSettingsEffect.ShowMessage(AiSettingsMessage.MODEL_OVERRIDES_RESET))
+                }
+                is OperationResult.Error -> {
+                    _effects.send(AiSettingsEffect.ShowMessage(AiSettingsMessage.MODEL_UPDATE_FAILED))
+                }
+            }
         }
     }
 
@@ -148,6 +238,7 @@ class AiSettingsViewModel(
                             apiKeyInput = "",
                             isKeyVisible = false,
                             testState = KeyTestUiState.Idle,
+                            modelsFetchState = ModelsFetchUiState.Idle,
                         )
                     }
                     _effects.send(AiSettingsEffect.ShowMessage(AiSettingsMessage.KEY_REMOVED))

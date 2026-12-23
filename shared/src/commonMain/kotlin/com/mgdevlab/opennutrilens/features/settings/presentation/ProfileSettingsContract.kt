@@ -35,6 +35,7 @@ data class ProfileSettingsState(
     val currentGoals: DailyGoals? = null,
     val previewPlan: NutritionPlan? = null,
     val recalculateGoals: Boolean = true,
+    val showSaveConfirmation: Boolean = false,
     val activeRulerMetric: ProfileMetricSheet? = null,
 ) {
     val hasChanges: Boolean
@@ -57,7 +58,9 @@ sealed interface ProfileSettingsIntent {
     data class ToggleRecalculateGoals(val enabled: Boolean) : ProfileSettingsIntent
     data class OpenMetricSheet(val metric: ProfileMetricSheet) : ProfileSettingsIntent
     data object DismissMetricSheet : ProfileSettingsIntent
-    data object Save : ProfileSettingsIntent
+    data object RequestSave : ProfileSettingsIntent
+    data class ConfirmSave(val recalculateGoals: Boolean) : ProfileSettingsIntent
+    data object DismissSaveConfirmation : ProfileSettingsIntent
 }
 
 /**

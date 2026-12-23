@@ -8,6 +8,7 @@ import com.mgdevlab.opennutrilens.features.onboarding.domain.OnboardingValidator
 import com.mgdevlab.opennutrilens.features.onboarding.domain.TdeeCalculator
 import com.mgdevlab.opennutrilens.features.profile.domain.ActivityLevel
 import com.mgdevlab.opennutrilens.features.profile.domain.BiologicalSex
+import com.mgdevlab.opennutrilens.features.profile.domain.DailyGoals
 import com.mgdevlab.opennutrilens.features.profile.domain.NutritionGoalType
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import com.mgdevlab.opennutrilens.features.profile.domain.UserProfile
@@ -90,7 +91,11 @@ class GoalsSettingsViewModel(
                 )
             }
             GoalsSettingsIntent.ResetToRecommended -> selectPlan(_state.value.selectedGoalType)
-            GoalsSettingsIntent.Save -> saveGoals()
+            GoalsSettingsIntent.RequestSave -> requestSave()
+            GoalsSettingsIntent.ConfirmSave -> confirmSave()
+            GoalsSettingsIntent.DismissSaveConfirmation -> _state.update {
+                it.copy(showSaveConfirmation = false, pendingValidatedGoals = null)
+            }
         }
     }
 
@@ -104,6 +109,8 @@ class GoalsSettingsViewModel(
             _state.value = GoalsSettingsState(
                 isLoading = false,
                 profile = profile,
+                initialGoals = goals,
+                initialGoalType = goalType,
                 selectedGoalType = goalType,
                 recommendedPlan = recommended,
                 caloriesInput = (goals?.caloriesKcal ?: recommended.caloriesKcal).toString(),
@@ -137,7 +144,7 @@ class GoalsSettingsViewModel(
         }
     }
 
-    private fun saveGoals() {
+    private fun requestSave() {
         val current = _state.value
         if (current.isSaving) return
 
@@ -161,22 +168,70 @@ class GoalsSettingsViewModel(
             return
         }
 
+        val candidate = DailyGoals(
+            effectiveFromDate = today,
+            caloriesKcal = validation.caloriesKcal!!,
+            proteinG = validation.proteinG!!,
+            carbsG = validation.carbsG!!,
+            fatG = validation.fatG!!,
+            waterGoalMl = validation.waterGoalMl!!,
+            isCustomOverride = current.isCustomOverride,
+            updatedAtEpochMs = 0L,
+        )
+
+        val initial = current.initialGoals
+        val hasChanged = initial == null ||
+            current.selectedGoalType != current.initialGoalType ||
+            initial.caloriesKcal != candidate.caloriesKcal ||
+            initial.proteinG != candidate.proteinG ||
+            initial.carbsG != candidate.carbsG ||
+            initial.fatG != candidate.fatG ||
+            initial.waterGoalMl != candidate.waterGoalMl ||
+            initial.isCustomOverride != candidate.isCustomOverride
+
+        if (hasChanged) {
+            _state.update {
+                it.copy(
+                    showSaveConfirmation = true,
+                    pendingValidatedGoals = candidate,
+                )
+            }
+        } else {
+            persistGoals(candidate, current.selectedGoalType)
+        }
+    }
+
+    private fun confirmSave() {
+        val current = _state.value
+        val candidate = current.pendingValidatedGoals ?: return
+        _state.update { it.copy(showSaveConfirmation = false, pendingValidatedGoals = null) }
+        persistGoals(candidate, current.selectedGoalType)
+    }
+
+    private fun persistGoals(goals: DailyGoals, goalType: NutritionGoalType) {
+        if (_state.value.isSaving) return
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val result = updateDailyGoalsUseCase(
                 UpdateDailyGoalsInput(
-                    caloriesKcal = validation.caloriesKcal!!,
-                    proteinG = validation.proteinG!!,
-                    carbsG = validation.carbsG!!,
-                    fatG = validation.fatG!!,
-                    waterGoalMl = validation.waterGoalMl!!,
-                    isCustomOverride = current.isCustomOverride,
-                    updatedGoalType = current.selectedGoalType,
+                    caloriesKcal = goals.caloriesKcal,
+                    proteinG = goals.proteinG,
+                    carbsG = goals.carbsG,
+                    fatG = goals.fatG,
+                    waterGoalMl = goals.waterGoalMl ?: _state.value.displayWater,
+                    isCustomOverride = goals.isCustomOverride,
+                    updatedGoalType = goalType,
                 ),
             )
             when (result) {
                 is OperationResult.Success -> {
-                    _state.update { it.copy(isSaving = false) }
+                    _state.update {
+                        it.copy(
+                            isSaving = false,
+                            initialGoals = goals,
+                            initialGoalType = goalType,
+                        )
+                    }
                     _effects.send(GoalsSettingsEffect.Saved)
                 }
                 is OperationResult.Error -> {

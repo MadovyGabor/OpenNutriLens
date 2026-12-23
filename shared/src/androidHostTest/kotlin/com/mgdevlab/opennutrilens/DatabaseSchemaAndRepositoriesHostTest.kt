@@ -85,6 +85,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 1, 2)
         OpenNutriLensDatabase.Schema.migrate(driver, 2, 3)
         OpenNutriLensDatabase.Schema.migrate(driver, 3, 4)
+        OpenNutriLensDatabase.Schema.migrate(driver, 4, 5)
         val database = OpenNutriLensDatabase(driver)
         val prefsRepo = LocalAppPreferencesRepository(database)
 
@@ -132,6 +133,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
 
         OpenNutriLensDatabase.Schema.migrate(driver, 2, 3)
         OpenNutriLensDatabase.Schema.migrate(driver, 3, 4)
+        OpenNutriLensDatabase.Schema.migrate(driver, 4, 5)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalProfileRepository(database)
 
@@ -182,6 +184,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         )
 
         OpenNutriLensDatabase.Schema.migrate(driver, 3, 4)
+        OpenNutriLensDatabase.Schema.migrate(driver, 4, 5)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalTemplateRepository(database)
 
@@ -231,6 +234,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         repo.setAiModelTier(AiModelTier.COMPLEX)
         repo.setOnboardingCompleted(true)
         repo.setHealthConnectSyncEnabled(true)
+        repo.setModelOverrides("  gemini-2.5-flash-lite  ", "   ")
 
         val latest = repo.observePreferences().first()
         assertEquals("sk", latest.languageTag)
@@ -238,6 +242,13 @@ class DatabaseSchemaAndRepositoriesHostTest {
         assertEquals(AiModelTier.COMPLEX, latest.aiModelTier)
         assertTrue(latest.isOnboardingCompleted)
         assertTrue(latest.healthConnectSyncEnabled)
+        assertEquals("gemini-2.5-flash-lite", latest.fastModelIdOverride)
+        assertNull(latest.complexModelIdOverride)
+
+        repo.setModelOverrides(null, null)
+        val reset = repo.observePreferences().first()
+        assertNull(reset.fastModelIdOverride)
+        assertNull(reset.complexModelIdOverride)
 
         driver.close()
     }

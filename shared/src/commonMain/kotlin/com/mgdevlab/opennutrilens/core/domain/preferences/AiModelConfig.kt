@@ -8,8 +8,12 @@ object AiModelConfig {
     const val FAST_MODEL_ID = "gemini-2.5-flash"
     const val COMPLEX_MODEL_ID = "gemini-2.5-pro"
 
-    fun modelIdFor(tier: AiModelTier): String = when (tier) {
-        AiModelTier.FAST -> FAST_MODEL_ID
-        AiModelTier.COMPLEX -> COMPLEX_MODEL_ID
+    fun modelIdFor(
+        tier: AiModelTier,
+        fastOverride: String? = null,
+        complexOverride: String? = null,
+    ): String = when (tier) {
+        AiModelTier.FAST -> fastOverride?.trim()?.ifEmpty { null } ?: FAST_MODEL_ID
+        AiModelTier.COMPLEX -> complexOverride?.trim()?.ifEmpty { null } ?: COMPLEX_MODEL_ID
     }
 }

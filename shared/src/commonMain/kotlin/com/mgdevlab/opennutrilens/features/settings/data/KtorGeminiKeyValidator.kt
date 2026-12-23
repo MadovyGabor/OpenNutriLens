@@ -25,13 +25,14 @@ class KtorGeminiKeyValidator(
     override suspend fun testApiKey(
         apiKey: String,
         modelTier: AiModelTier,
+        modelIdOverride: String?,
     ): GeminiKeyTestResult {
         val cleanedKey = apiKey.trim()
         if (cleanedKey.isEmpty()) {
             return GeminiKeyTestResult.BlankKey
         }
 
-        val modelId = AiModelConfig.modelIdFor(modelTier)
+        val modelId = modelIdOverride?.trim()?.ifEmpty { null } ?: AiModelConfig.modelIdFor(modelTier)
         val url = "$GEMINI_MODELS_BASE_URL/$modelId"
 
         return try {

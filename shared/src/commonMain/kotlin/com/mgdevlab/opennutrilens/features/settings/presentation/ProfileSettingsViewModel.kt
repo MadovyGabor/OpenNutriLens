@@ -84,7 +84,24 @@ class ProfileSettingsViewModel(
             ProfileSettingsIntent.DismissMetricSheet -> _state.update {
                 it.copy(activeRulerMetric = null)
             }
-            ProfileSettingsIntent.Save -> saveProfile()
+            ProfileSettingsIntent.RequestSave -> requestSave()
+            is ProfileSettingsIntent.ConfirmSave -> {
+                _state.update { it.copy(showSaveConfirmation = false) }
+                saveProfile(recalculateGoals = intent.recalculateGoals)
+            }
+            ProfileSettingsIntent.DismissSaveConfirmation -> _state.update {
+                it.copy(showSaveConfirmation = false)
+            }
+        }
+    }
+
+    private fun requestSave() {
+        val current = _state.value
+        if (current.isSaving) return
+        if (current.hasChanges && current.previewPlan != null) {
+            _state.update { it.copy(showSaveConfirmation = true) }
+        } else {
+            saveProfile(recalculateGoals = false)
         }
     }
 
@@ -138,7 +155,7 @@ class ProfileSettingsViewModel(
         }
     }
 
-    private fun saveProfile() {
+    private fun saveProfile(recalculateGoals: Boolean) {
         val current = _state.value
         if (current.isSaving) return
 
@@ -151,7 +168,7 @@ class ProfileSettingsViewModel(
                     heightCm = current.heightCm,
                     weightKg = current.weightKg,
                     activityLevel = current.activityLevel,
-                    recalculateDailyGoals = current.recalculateGoals,
+                    recalculateDailyGoals = recalculateGoals,
                 ),
             )
             when (result) {

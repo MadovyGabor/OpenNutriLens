@@ -1,6 +1,5 @@
 package com.mgdevlab.opennutrilens.features.settings.presentation
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +16,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Female
 import androidx.compose.material.icons.rounded.Male
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -25,8 +25,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -36,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
@@ -55,9 +56,12 @@ import com.mgdevlab.opennutrilens.features.profile.domain.ActivityLevel
 import com.mgdevlab.opennutrilens.features.profile.domain.BiologicalSex
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.back_label
-import com.mgdevlab.opennutrilens.resources.macro_carbs_short
-import com.mgdevlab.opennutrilens.resources.macro_fat_short
-import com.mgdevlab.opennutrilens.resources.macro_protein_short
+import com.mgdevlab.opennutrilens.resources.date_picker_cancel
+import com.mgdevlab.opennutrilens.resources.macro_calories_title
+import com.mgdevlab.opennutrilens.resources.macro_carbs_title
+import com.mgdevlab.opennutrilens.resources.macro_fat_title
+import com.mgdevlab.opennutrilens.resources.macro_protein_title
+import com.mgdevlab.opennutrilens.resources.macro_water
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_steps
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_title
@@ -77,21 +81,28 @@ import com.mgdevlab.opennutrilens.resources.onboarding_sex_female
 import com.mgdevlab.opennutrilens.resources.onboarding_sex_male
 import com.mgdevlab.opennutrilens.resources.settings_error_save_failed
 import com.mgdevlab.opennutrilens.resources.settings_profile_activity_section
+import com.mgdevlab.opennutrilens.resources.settings_profile_confirm_profile_only_action
+import com.mgdevlab.opennutrilens.resources.settings_profile_confirm_recalc_action
+import com.mgdevlab.opennutrilens.resources.settings_profile_confirm_title
+import com.mgdevlab.opennutrilens.resources.settings_profile_custom_override_note
 import com.mgdevlab.opennutrilens.resources.settings_profile_metric_age
 import com.mgdevlab.opennutrilens.resources.settings_profile_metric_height
 import com.mgdevlab.opennutrilens.resources.settings_profile_metric_weight
 import com.mgdevlab.opennutrilens.resources.settings_profile_metrics_section
 import com.mgdevlab.opennutrilens.resources.settings_profile_recalc_history_note
-import com.mgdevlab.opennutrilens.resources.settings_profile_recalc_subtitle
-import com.mgdevlab.opennutrilens.resources.settings_profile_recalc_title
 import com.mgdevlab.opennutrilens.resources.settings_profile_save
+import com.mgdevlab.opennutrilens.resources.settings_profile_save_recalc
 import com.mgdevlab.opennutrilens.resources.settings_profile_saved
 import com.mgdevlab.opennutrilens.resources.settings_profile_sex_section
 import com.mgdevlab.opennutrilens.resources.settings_profile_sheet_done
 import com.mgdevlab.opennutrilens.resources.settings_profile_title
 import com.mgdevlab.opennutrilens.resources.unit_cm
+import com.mgdevlab.opennutrilens.resources.unit_grams
+import com.mgdevlab.opennutrilens.resources.unit_kcal
 import com.mgdevlab.opennutrilens.resources.unit_kg
+import com.mgdevlab.opennutrilens.resources.unit_ml
 import com.mgdevlab.opennutrilens.resources.unit_years
+import com.mgdevlab.opennutrilens.resources.unit_years_short
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
@@ -142,7 +153,7 @@ fun ProfileSettingsRouteScreen(
 
 /**
  * Stateless Profile & Body Metrics screen reusing onboarding's [TactileRulerPicker] inside
- * a focused `ModalBottomSheet` and showing a live before -> after recalculation preview.
+ * a focused `ModalBottomSheet` and confirming recalculation via a before -> after `AlertDialog`.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -184,8 +195,14 @@ fun ProfileSettingsScreen(
         bottomBar = {
             NutriBottomActionBar {
                 NutriPrimaryButton(
-                    text = stringResource(Res.string.settings_profile_save),
-                    onClick = { onIntent(ProfileSettingsIntent.Save) },
+                    text = stringResource(
+                        if (state.hasChanges) {
+                            Res.string.settings_profile_save_recalc
+                        } else {
+                            Res.string.settings_profile_save
+                        },
+                    ),
+                    onClick = { onIntent(ProfileSettingsIntent.RequestSave) },
                     enabled = !state.isLoading && !state.isSaving,
                     isLoading = state.isSaving,
                     modifier = Modifier.fillMaxWidth(),
@@ -240,7 +257,7 @@ fun ProfileSettingsScreen(
                 }
             }
 
-            // Tappable body metric tiles -> TactileRulerPicker bottom sheet
+            // Symmetrical 3-column body metric tiles -> TactileRulerPicker bottom sheet
             Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 NutriSectionHeader(title = stringResource(Res.string.settings_profile_metrics_section))
                 Row(
@@ -250,7 +267,7 @@ fun ProfileSettingsScreen(
                     MetricValueTile(
                         label = stringResource(Res.string.settings_profile_metric_age),
                         value = state.ageYears.toString(),
-                        unit = stringResource(Res.string.unit_years),
+                        unit = stringResource(Res.string.unit_years_short),
                         onClick = { onIntent(ProfileSettingsIntent.OpenMetricSheet(ProfileMetricSheet.AGE)) },
                         modifier = Modifier.weight(1f),
                     )
@@ -268,76 +285,6 @@ fun ProfileSettingsScreen(
                         onClick = { onIntent(ProfileSettingsIntent.OpenMetricSheet(ProfileMetricSheet.WEIGHT)) },
                         modifier = Modifier.weight(1f),
                     )
-                }
-            }
-
-            // Live recalculation preview banner
-            AnimatedVisibility(visible = state.hasChanges && state.previewPlan != null) {
-                val preview = state.previewPlan
-                if (preview != null) {
-                    NutriSectionCard(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                        borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f),
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(spacing.md),
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(Res.string.settings_profile_recalc_title),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        text = stringResource(Res.string.settings_profile_recalc_subtitle),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                Switch(
-                                    checked = state.recalculateGoals,
-                                    onCheckedChange = {
-                                        onIntent(ProfileSettingsIntent.ToggleRecalculateGoals(it))
-                                    },
-                                )
-                            }
-
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            )
-
-                            val currentKcal = state.currentGoals?.caloriesKcal
-                            val previewSummary = if (currentKcal != null && currentKcal != preview.caloriesKcal) {
-                                "$currentKcal -> ${preview.caloriesKcal} kcal"
-                            } else {
-                                "${preview.caloriesKcal} kcal"
-                            }
-                            Text(
-                                text = previewSummary,
-                                style = MaterialTheme.typography.titleMedium.withTabularFigures(),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            val pShort = stringResource(Res.string.macro_protein_short)
-                            val cShort = stringResource(Res.string.macro_carbs_short)
-                            val fShort = stringResource(Res.string.macro_fat_short)
-                            Text(
-                                text = "$pShort ${preview.proteinG}g · $cShort ${preview.carbsG}g · $fShort ${preview.fatG}g · ${preview.waterGoalMl} ml",
-                                style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = stringResource(Res.string.settings_profile_recalc_history_note),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
                 }
             }
 
@@ -381,6 +328,99 @@ fun ProfileSettingsScreen(
                 )
             }
         }
+    }
+
+    if (state.showSaveConfirmation && state.previewPlan != null) {
+        val preview = state.previewPlan
+        val current = state.currentGoals
+        val kcalUnit = stringResource(Res.string.unit_kcal)
+        val gramsUnit = stringResource(Res.string.unit_grams)
+        val mlUnit = stringResource(Res.string.unit_ml)
+
+        AlertDialog(
+            onDismissRequest = { onIntent(ProfileSettingsIntent.DismissSaveConfirmation) },
+            title = {
+                Text(text = stringResource(Res.string.settings_profile_confirm_title))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    TargetDiffRow(
+                        label = stringResource(Res.string.macro_calories_title),
+                        oldValue = current?.caloriesKcal,
+                        newValue = preview.caloriesKcal,
+                        unit = kcalUnit,
+                    )
+                    TargetDiffRow(
+                        label = stringResource(Res.string.macro_protein_title),
+                        oldValue = current?.proteinG,
+                        newValue = preview.proteinG,
+                        unit = gramsUnit,
+                    )
+                    TargetDiffRow(
+                        label = stringResource(Res.string.macro_carbs_title),
+                        oldValue = current?.carbsG,
+                        newValue = preview.carbsG,
+                        unit = gramsUnit,
+                    )
+                    TargetDiffRow(
+                        label = stringResource(Res.string.macro_fat_title),
+                        oldValue = current?.fatG,
+                        newValue = preview.fatG,
+                        unit = gramsUnit,
+                    )
+                    TargetDiffRow(
+                        label = stringResource(Res.string.macro_water),
+                        oldValue = current?.waterGoalMl,
+                        newValue = preview.waterGoalMl,
+                        unit = mlUnit,
+                    )
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.padding(vertical = spacing.xs),
+                    )
+
+                    Text(
+                        text = stringResource(Res.string.settings_profile_recalc_history_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    if (current?.isCustomOverride == true) {
+                        Text(
+                            text = stringResource(Res.string.settings_profile_custom_override_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = spacing.xs),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.End),
+                    ) {
+                        TextButton(
+                            onClick = { onIntent(ProfileSettingsIntent.DismissSaveConfirmation) },
+                        ) {
+                            Text(text = stringResource(Res.string.date_picker_cancel))
+                        }
+                        TextButton(
+                            onClick = { onIntent(ProfileSettingsIntent.ConfirmSave(recalculateGoals = false)) },
+                        ) {
+                            Text(text = stringResource(Res.string.settings_profile_confirm_profile_only_action))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onIntent(ProfileSettingsIntent.ConfirmSave(recalculateGoals = true)) },
+                ) {
+                    Text(text = stringResource(Res.string.settings_profile_confirm_recalc_action))
+                }
+            },
+        )
     }
 
     val activeMetric = state.activeRulerMetric
@@ -470,28 +510,75 @@ private fun MetricValueTile(
 ) {
     val spacing = OpenNutriLensTheme.spacing
     NutriSectionCard(
-        modifier = modifier.defaultMinSize(minHeight = 84.dp),
-        contentPadding = PaddingValues(spacing.md),
+        modifier = modifier.defaultMinSize(minHeight = 80.dp),
+        contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.md),
         onClick = onClick,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.headlineSmall.withTabularFigures(),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                Text(
+                    text = unit,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(bottom = 3.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TargetDiffRow(
+    label: String,
+    oldValue: Int?,
+    newValue: Int,
+    unit: String,
+) {
+    val valueText = if (oldValue != null && oldValue != newValue) {
+        "$oldValue → $newValue $unit"
+    } else {
+        "$newValue $unit"
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = value,
-            style = MaterialTheme.typography.headlineSmall.withTabularFigures(),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
-        Text(
-            text = unit,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
+            text = valueText,
+            style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
+            color = if (oldValue != null && oldValue != newValue) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
         )
     }
 }

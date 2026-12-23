@@ -28,6 +28,27 @@ sealed interface GeminiKeyTestResult {
 }
 
 /**
+ * Lightweight descriptor for a `generateContent`-capable Gemini model returned by `/v1beta/models`.
+ */
+data class GeminiModelInfo(
+    val id: String,
+    val displayName: String,
+    val description: String? = null,
+)
+
+/**
+ * Outcome of fetching the dynamic Gemini model catalog from `/v1beta/models`.
+ */
+sealed interface GeminiModelsFetchResult {
+    data class Success(val models: List<GeminiModelInfo>) : GeminiModelsFetchResult
+    data object BlankKey : GeminiModelsFetchResult
+    data object InvalidKey : GeminiModelsFetchResult
+    data object RateLimited : GeminiModelsFetchResult
+    data class ServerError(val statusCode: Int) : GeminiModelsFetchResult
+    data object NetworkError : GeminiModelsFetchResult
+}
+
+/**
  * Typed domain errors for Settings persistence and secure key-store operations.
  */
 enum class SettingsError : Error {

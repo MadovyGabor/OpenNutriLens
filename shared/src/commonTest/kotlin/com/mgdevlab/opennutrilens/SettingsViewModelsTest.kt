@@ -16,6 +16,9 @@ import com.mgdevlab.opennutrilens.features.profile.domain.UserProfile
 import com.mgdevlab.opennutrilens.features.settings.domain.GeminiKeyRepository
 import com.mgdevlab.opennutrilens.features.settings.domain.GeminiKeyTestResult
 import com.mgdevlab.opennutrilens.features.settings.domain.GeminiKeyValidator
+import com.mgdevlab.opennutrilens.features.settings.domain.GeminiModelCatalogFetcher
+import com.mgdevlab.opennutrilens.features.settings.domain.GeminiModelInfo
+import com.mgdevlab.opennutrilens.features.settings.domain.GeminiModelsFetchResult
 import com.mgdevlab.opennutrilens.features.settings.domain.SettingsError
 import com.mgdevlab.opennutrilens.features.settings.domain.UpdateDailyGoalsUseCase
 import com.mgdevlab.opennutrilens.features.settings.domain.UpdateProfileMetricsUseCase
@@ -24,6 +27,8 @@ import com.mgdevlab.opennutrilens.features.settings.presentation.AiSettingsViewM
 import com.mgdevlab.opennutrilens.features.settings.presentation.GoalsSettingsIntent
 import com.mgdevlab.opennutrilens.features.settings.presentation.GoalsSettingsViewModel
 import com.mgdevlab.opennutrilens.features.settings.presentation.KeyTestUiState
+import com.mgdevlab.opennutrilens.features.settings.presentation.ModelPickerTarget
+import com.mgdevlab.opennutrilens.features.settings.presentation.ModelsFetchUiState
 import com.mgdevlab.opennutrilens.features.settings.presentation.ProfileSettingsIntent
 import com.mgdevlab.opennutrilens.features.settings.presentation.ProfileSettingsViewModel
 import com.mgdevlab.opennutrilens.features.settings.presentation.SettingsViewModel
@@ -33,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -40,6 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -123,7 +130,7 @@ class SettingsViewModelsTest {
     }
 
     @Test
-    fun goalsSettingsViewModelSwitchesPlansAndHandlesOverrides() = runTest {
+    fun goalsSettingsViewModelSwitchesPlansValidatesAndConfirmsSave() = runTest {
         val profileRepo = InMemoryProfileRepository(
             initialProfile = UserProfile(
                 firstName = "Alex",
@@ -161,20 +168,40 @@ class SettingsViewModelsTest {
         val gainKcal = viewModel.state.value.caloriesInput.toInt()
         assertTrue(gainKcal > loseKcal)
 
-        // Manual override
+        // Manual invalid override
         viewModel.onIntent(GoalsSettingsIntent.UpdateCalories("0"))
         assertTrue(viewModel.state.value.isCustomOverride)
-        viewModel.onIntent(GoalsSettingsIntent.Save)
+        viewModel.onIntent(GoalsSettingsIntent.RequestSave)
         assertNotNull(viewModel.state.value.caloriesError)
+        assertFalse(viewModel.state.value.showSaveConfirmation)
 
-        // Reset back to recommended TDEE
+        // Reset back to recommended TDEE and request save -> opens confirmation dialog
         viewModel.onIntent(GoalsSettingsIntent.ResetToRecommended)
         assertFalse(viewModel.state.value.isCustomOverride)
         assertEquals(gainKcal.toString(), viewModel.state.value.caloriesInput)
+
+        viewModel.onIntent(GoalsSettingsIntent.RequestSave)
+        assertTrue(viewModel.state.value.showSaveConfirmation)
+        assertEquals(gainKcal, viewModel.state.value.pendingValidatedGoals?.caloriesKcal)
+
+        viewModel.onIntent(GoalsSettingsIntent.ConfirmSave)
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.showSaveConfirmation)
+        assertEquals(gainKcal, profileRepo.observeDailyGoal(LocalDate(2026, 12, 23)).firstOrNull()?.caloriesKcal)
     }
 
     @Test
-    fun profileSettingsViewModelDefaultsRecalcOffForCustomGoals() = runTest {
+    fun profileSettingsViewModelConfirmsRecalcAndProfileOnlySaves() = runTest {
+        val initialGoals = DailyGoals(
+            effectiveFromDate = LocalDate(2026, 12, 20),
+            caloriesKcal = 1900,
+            proteinG = 130,
+            carbsG = 190,
+            fatG = 60,
+            waterGoalMl = 2200,
+            isCustomOverride = true,
+            updatedAtEpochMs = 1L,
+        )
         val profileRepo = InMemoryProfileRepository(
             initialProfile = UserProfile(
                 firstName = "Mia",
@@ -186,18 +213,7 @@ class SettingsViewModelsTest {
                 goalType = NutritionGoalType.MAINTAIN,
                 updatedAtEpochMs = 1L,
             ),
-            initialGoals = listOf(
-                DailyGoals(
-                    effectiveFromDate = LocalDate(2026, 12, 20),
-                    caloriesKcal = 1900,
-                    proteinG = 130,
-                    carbsG = 190,
-                    fatG = 60,
-                    waterGoalMl = 2200,
-                    isCustomOverride = true,
-                    updatedAtEpochMs = 1L,
-                ),
-            ),
+            initialGoals = listOf(initialGoals),
         )
         val tdee = TdeeCalculator()
         val viewModel = ProfileSettingsViewModel(
@@ -216,23 +232,62 @@ class SettingsViewModelsTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.state.value.recalculateGoals)
-        val initialPreview = viewModel.state.value.previewPlan?.caloriesKcal ?: 0
         viewModel.onIntent(ProfileSettingsIntent.UpdateWeight(70.0))
         assertTrue(viewModel.state.value.hasChanges)
-        assertTrue((viewModel.state.value.previewPlan?.caloriesKcal ?: 0) > initialPreview)
+
+        // RequestSave opens confirmation dialog
+        viewModel.onIntent(ProfileSettingsIntent.RequestSave)
+        assertTrue(viewModel.state.value.showSaveConfirmation)
+
+        // Profile only leaves daily goals untouched
+        viewModel.onIntent(ProfileSettingsIntent.ConfirmSave(recalculateGoals = false))
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.showSaveConfirmation)
+        assertEquals(70.0, profileRepo.observeProfile().firstOrNull()?.weightKg)
+        assertEquals(1900, profileRepo.observeDailyGoal(LocalDate(2026, 12, 23)).firstOrNull()?.caloriesKcal)
+
+        // Recalculate updates daily goals from today
+        viewModel.onIntent(ProfileSettingsIntent.UpdateWeight(75.0))
+        viewModel.onIntent(ProfileSettingsIntent.RequestSave)
+        assertTrue(viewModel.state.value.showSaveConfirmation)
+        viewModel.onIntent(ProfileSettingsIntent.ConfirmSave(recalculateGoals = true))
+        advanceUntilIdle()
+        assertEquals(75.0, profileRepo.observeProfile().firstOrNull()?.weightKg)
+        val recalculated = profileRepo.observeDailyGoal(LocalDate(2026, 12, 23)).firstOrNull()
+        assertNotNull(recalculated)
+        assertTrue(recalculated.caloriesKcal > 1900)
+        assertFalse(recalculated.isCustomOverride)
     }
 
     @Test
-    fun aiSettingsViewModelSavesTestsRemovesKeyAndSwitchesModelTier() = runTest {
+    fun aiSettingsViewModelSavesTestsRemovesKeyAndManagesModelOverrides() = runTest {
         val keyRepo = FakeGeminiKeyRepository()
         val prefsRepo = FakeAppPreferencesRepository()
+        var lastOverridePassed: String? = null
         val validator = object : GeminiKeyValidator {
             var nextResult: GeminiKeyTestResult = GeminiKeyTestResult.Valid
-            override suspend fun testApiKey(apiKey: String, modelTier: AiModelTier): GeminiKeyTestResult = nextResult
+            override suspend fun testApiKey(
+                apiKey: String,
+                modelTier: AiModelTier,
+                modelIdOverride: String?,
+            ): GeminiKeyTestResult {
+                lastOverridePassed = modelIdOverride
+                return nextResult
+            }
+        }
+        val catalogFetcher = object : GeminiModelCatalogFetcher {
+            override suspend fun fetchAvailableModels(apiKey: String): GeminiModelsFetchResult =
+                GeminiModelsFetchResult.Success(
+                    listOf(
+                        GeminiModelInfo("gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite"),
+                        GeminiModelInfo("gemini-2.5-pro", "Gemini 2.5 Pro"),
+                    ),
+                )
         }
         val viewModel = AiSettingsViewModel(
             geminiKeyRepository = keyRepo,
             geminiKeyValidator = validator,
+            geminiModelCatalogFetcher = catalogFetcher,
             appPreferencesRepository = prefsRepo,
         )
         advanceUntilIdle()
@@ -242,10 +297,35 @@ class SettingsViewModelsTest {
         advanceUntilIdle()
         assertTrue(viewModel.state.value.hasSavedKey)
 
+        // Fetch available models
+        viewModel.onIntent(AiSettingsIntent.ToggleAdvanced)
+        assertTrue(viewModel.state.value.isAdvancedExpanded)
+        viewModel.onIntent(AiSettingsIntent.FetchAvailableModels)
+        advanceUntilIdle()
+        val loaded = viewModel.state.value.modelsFetchState as? ModelsFetchUiState.Loaded
+        assertNotNull(loaded)
+        assertEquals(2, loaded.models.size)
+
+        // Override FAST model and verify TestKey passes override
+        viewModel.onIntent(AiSettingsIntent.OpenModelPicker(ModelPickerTarget.FAST))
+        assertEquals(ModelPickerTarget.FAST, viewModel.state.value.activeModelPickerTarget)
+        viewModel.onIntent(AiSettingsIntent.SelectModelOverride(ModelPickerTarget.FAST, "gemini-2.5-flash-lite"))
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.activeModelPickerTarget)
+        assertEquals("gemini-2.5-flash-lite", viewModel.state.value.effectiveFastModelId)
+
         viewModel.onIntent(AiSettingsIntent.TestKey)
         advanceUntilIdle()
+        assertEquals("gemini-2.5-flash-lite", lastOverridePassed)
         assertEquals(KeyTestUiState.Completed(GeminiKeyTestResult.Valid), viewModel.state.value.testState)
 
+        // Reset overrides back to defaults
+        viewModel.onIntent(AiSettingsIntent.ResetModelOverrides)
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.fastModelIdOverride)
+        assertNull(viewModel.state.value.complexModelIdOverride)
+
+        // Invalid key + tier switch + remove key
         validator.nextResult = GeminiKeyTestResult.InvalidKey
         viewModel.onIntent(AiSettingsIntent.TestKey)
         advanceUntilIdle()
@@ -318,6 +398,19 @@ private class FakeAppPreferencesRepository : AppPreferencesRepository {
 
     override suspend fun setHealthConnectSyncEnabled(enabled: Boolean): OperationResult<Unit, AppPreferencesError> {
         flow.update { it.copy(healthConnectSyncEnabled = enabled) }
+        return OperationResult.Success(Unit)
+    }
+
+    override suspend fun setModelOverrides(
+        fastModelId: String?,
+        complexModelId: String?,
+    ): OperationResult<Unit, AppPreferencesError> {
+        flow.update {
+            it.copy(
+                fastModelIdOverride = fastModelId?.trim()?.ifEmpty { null },
+                complexModelIdOverride = complexModelId?.trim()?.ifEmpty { null },
+            )
+        }
         return OperationResult.Success(Unit)
     }
 }

@@ -17,20 +17,27 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.TrendingDown
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -56,6 +63,8 @@ import com.mgdevlab.opennutrilens.features.profile.domain.NutritionGoalType
 import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsStatusPill
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.back_label
+import com.mgdevlab.opennutrilens.resources.date_picker_cancel
+import com.mgdevlab.opennutrilens.resources.dialog_ok
 import com.mgdevlab.opennutrilens.resources.macro_calories_title
 import com.mgdevlab.opennutrilens.resources.macro_carbs
 import com.mgdevlab.opennutrilens.resources.macro_carbs_title
@@ -80,14 +89,20 @@ import com.mgdevlab.opennutrilens.resources.onboarding_goal_recomp_title
 import com.mgdevlab.opennutrilens.resources.settings_error_invalid_number
 import com.mgdevlab.opennutrilens.resources.settings_error_must_be_positive
 import com.mgdevlab.opennutrilens.resources.settings_error_save_failed
+import com.mgdevlab.opennutrilens.resources.settings_goals_active_plan_title
+import com.mgdevlab.opennutrilens.resources.settings_goals_confirm_action
+import com.mgdevlab.opennutrilens.resources.settings_goals_confirm_title
 import com.mgdevlab.opennutrilens.resources.settings_goals_custom_badge
-import com.mgdevlab.opennutrilens.resources.settings_goals_effective_today
+import com.mgdevlab.opennutrilens.resources.settings_goals_energy_burn_line
+import com.mgdevlab.opennutrilens.resources.settings_goals_energy_info_body
+import com.mgdevlab.opennutrilens.resources.settings_goals_energy_info_title
 import com.mgdevlab.opennutrilens.resources.settings_goals_plan_section
 import com.mgdevlab.opennutrilens.resources.settings_goals_reset_recommended
 import com.mgdevlab.opennutrilens.resources.settings_goals_save
 import com.mgdevlab.opennutrilens.resources.settings_goals_saved
 import com.mgdevlab.opennutrilens.resources.settings_goals_targets_section
 import com.mgdevlab.opennutrilens.resources.settings_goals_title
+import com.mgdevlab.opennutrilens.resources.settings_profile_recalc_history_note
 import com.mgdevlab.opennutrilens.resources.unit_grams
 import com.mgdevlab.opennutrilens.resources.unit_kcal
 import com.mgdevlab.opennutrilens.resources.unit_ml
@@ -138,8 +153,9 @@ fun GoalsSettingsRouteScreen(
 }
 
 /**
- * Stateless Goals & Plan screen pairing a live summary card (Cal AI pattern), all 4 plan
- * selection cards, color-coded manual macro/water overrides, and 1-tap TDEE reset.
+ * Stateless Goals & Plan screen pairing a live summary card (Cal AI pattern) with human-readable
+ * energy burn labels + info dialog, all 4 plan selection cards, color-coded manual overrides,
+ * and a before -> after save confirmation dialog.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -151,6 +167,14 @@ fun GoalsSettingsScreen(
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val macroColors = OpenNutriLensTheme.macroColors
+    var showEnergyInfoDialog by remember { mutableStateOf(false) }
+
+    val planBadge = when (state.selectedGoalType) {
+        NutritionGoalType.LOSE_WEIGHT -> stringResource(Res.string.onboarding_goal_lose_badge)
+        NutritionGoalType.BODY_RECOMP -> stringResource(Res.string.onboarding_goal_recomp_badge)
+        NutritionGoalType.MAINTAIN -> stringResource(Res.string.onboarding_goal_maintain_badge)
+        NutritionGoalType.GAIN_MUSCLE -> stringResource(Res.string.onboarding_goal_gain_badge)
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -183,7 +207,7 @@ fun GoalsSettingsScreen(
             NutriBottomActionBar {
                 NutriPrimaryButton(
                     text = stringResource(Res.string.settings_goals_save),
-                    onClick = { onIntent(GoalsSettingsIntent.Save) },
+                    onClick = { onIntent(GoalsSettingsIntent.RequestSave) },
                     enabled = !state.isLoading && !state.isSaving,
                     isLoading = state.isSaving,
                     modifier = Modifier.fillMaxWidth(),
@@ -216,14 +240,19 @@ fun GoalsSettingsScreen(
             NutriHeroCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Text(
+                        text = stringResource(Res.string.settings_goals_active_plan_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                     SettingsStatusPill(
                         text = if (state.isCustomOverride) {
                             stringResource(Res.string.settings_goals_custom_badge)
                         } else {
-                            stringResource(Res.string.settings_goals_effective_today)
+                            planBadge
                         },
                         containerColor = if (state.isCustomOverride) {
                             MaterialTheme.colorScheme.primaryContainer
@@ -253,11 +282,33 @@ fun GoalsSettingsScreen(
 
                 val plan = state.recommendedPlan
                 if (plan != null) {
-                    Text(
-                        text = "BMR ${plan.bmrKcal} kcal · TDEE ${plan.tdeeKcal} kcal",
-                        style = MaterialTheme.typography.bodySmall.withTabularFigures(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                Res.string.settings_goals_energy_burn_line,
+                                plan.bmrKcal,
+                                plan.tdeeKcal,
+                            ),
+                            style = MaterialTheme.typography.bodySmall.withTabularFigures(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(
+                            onClick = { showEnergyInfoDialog = true },
+                            modifier = Modifier.size(spacing.touchTargetMin),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = stringResource(Res.string.settings_goals_energy_info_title),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -354,6 +405,100 @@ fun GoalsSettingsScreen(
                 }
             }
         }
+    }
+
+    if (showEnergyInfoDialog) {
+        AlertDialog(
+            onDismissRequest = { showEnergyInfoDialog = false },
+            title = {
+                Text(text = stringResource(Res.string.settings_goals_energy_info_title))
+            },
+            text = {
+                Text(
+                    text = stringResource(Res.string.settings_goals_energy_info_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showEnergyInfoDialog = false }) {
+                    Text(text = stringResource(Res.string.dialog_ok))
+                }
+            },
+        )
+    }
+
+    val pending = state.pendingValidatedGoals
+    if (state.showSaveConfirmation && pending != null) {
+        val initial = state.initialGoals
+        val kcalUnit = stringResource(Res.string.unit_kcal)
+        val gramsUnit = stringResource(Res.string.unit_grams)
+        val mlUnit = stringResource(Res.string.unit_ml)
+
+        AlertDialog(
+            onDismissRequest = { onIntent(GoalsSettingsIntent.DismissSaveConfirmation) },
+            title = {
+                Text(text = stringResource(Res.string.settings_goals_confirm_title))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    TargetDiffRow(
+                        label = stringResource(Res.string.macro_calories_title),
+                        oldValue = initial?.caloriesKcal,
+                        newValue = pending.caloriesKcal,
+                        unit = kcalUnit,
+                    )
+                    TargetDiffRow(
+                        label = stringResource(Res.string.macro_protein_title),
+                        oldValue = initial?.proteinG,
+                        newValue = pending.proteinG,
+                        unit = gramsUnit,
+                    )
+                    TargetDiffRow(
+                        label = stringResource(Res.string.macro_carbs_title),
+                        oldValue = initial?.carbsG,
+                        newValue = pending.carbsG,
+                        unit = gramsUnit,
+                    )
+                    TargetDiffRow(
+                        label = stringResource(Res.string.macro_fat_title),
+                        oldValue = initial?.fatG,
+                        newValue = pending.fatG,
+                        unit = gramsUnit,
+                    )
+                    TargetDiffRow(
+                        label = stringResource(Res.string.macro_water),
+                        oldValue = initial?.waterGoalMl,
+                        newValue = pending.waterGoalMl ?: state.displayWater,
+                        unit = mlUnit,
+                    )
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.padding(vertical = spacing.xs),
+                    )
+
+                    Text(
+                        text = stringResource(Res.string.settings_profile_recalc_history_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onIntent(GoalsSettingsIntent.ConfirmSave) },
+                ) {
+                    Text(text = stringResource(Res.string.settings_goals_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { onIntent(GoalsSettingsIntent.DismissSaveConfirmation) },
+                ) {
+                    Text(text = stringResource(Res.string.date_picker_cancel))
+                }
+            },
+        )
     }
 }
 

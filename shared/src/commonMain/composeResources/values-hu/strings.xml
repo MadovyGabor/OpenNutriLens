@@ -521,4 +521,39 @@
     <string name="settings_error_save_failed">Nem sikerült menteni a módosításokat. Próbáld újra.</string>
     <string name="settings_error_invalid_number">Adj meg egy érvényes egész számot.</string>
     <string name="settings_error_must_be_positive">Az értéknek nullánál nagyobbnak kell lennie.</string>
+
+    <!-- Settings Polish & Advanced AI Models -->
+    <string name="settings_profile_row_subtitle">Nem, kor, magasság, testsúly és aktivitás</string>
+    <string name="settings_goals_row_subtitle">Napi kalória-, makró- és vízcél</string>
+    <string name="settings_theme_dialog_title">Téma kiválasztása</string>
+    <string name="settings_language_dialog_title">Nyelv kiválasztása</string>
+
+    <string name="unit_years_short">év</string>
+    <string name="settings_profile_save_recalc">Mentés és újraszámolás</string>
+    <string name="settings_profile_confirm_title">Frissíted a profilt és a célokat?</string>
+    <string name="settings_profile_confirm_recalc_action">Mentés és újraszámolás</string>
+    <string name="settings_profile_confirm_profile_only_action">Csak a profil</string>
+    <string name="settings_profile_custom_override_note">Jelenleg egyéni makrócélokat használsz. Válaszd a „Csak a profil” lehetőséget, ha meg szeretnéd tartani őket.</string>
+
+    <string name="settings_goals_active_plan_title">Aktív terv</string>
+    <string name="settings_goals_energy_burn_line">Alapanyagcsere: %1$d kcal · Napi szükséglet: %2$d kcal</string>
+    <string name="settings_goals_energy_info_title">Az alapanyagcseréről és a napi szükségletről</string>
+    <string name="settings_goals_energy_info_body">Az alapanyagcsere (BMR) az a kalória, amit a tested teljes nyugalomban eléget. A napi szükséglet (TDEE) ehhez adja hozzá a napi mozgásodat és edzéseidet, ez alapján számítjuk a célodat.</string>
+    <string name="settings_goals_confirm_title">Frissíted a napi célokat?</string>
+    <string name="settings_goals_confirm_action">Megerősítés</string>
+
+    <string name="settings_ai_advanced_title">Haladó</string>
+    <string name="settings_ai_advanced_subtitle">Gemini modellazonosítók felülírása (Gyors / Összetett)</string>
+    <string name="settings_ai_fetch_models">Elérhető modellek lekérése</string>
+    <string name="settings_ai_fetching_models">Modellek lekérése…</string>
+    <string name="settings_ai_fast_model_label">Gyors modell ID</string>
+    <string name="settings_ai_complex_model_label">Összetett modell ID</string>
+    <string name="settings_ai_model_default_badge">Alapért.</string>
+    <string name="settings_ai_reset_models">Alapértelmezések visszaállítása</string>
+    <string name="settings_ai_models_reset_msg">Modell felülírások visszaállítva</string>
+    <string name="settings_ai_picker_fast_title">Gyors modell kiválasztása</string>
+    <string name="settings_ai_picker_complex_title">Összetett modell kiválasztása</string>
+    <string name="settings_ai_models_empty">Nem érkezett generateContent-képes Gemini modell ehhez a kulcshoz.</string>
+    <string name="settings_ai_free_tier_note">A Gemini modelllistája nem jelzi az ingyenes kvóta-elérhetőséget. Ha a Kulcs tesztelése 429 vagy 403 hibát ad, válts vissza egy Flash modellre vagy állítsd vissza az alapértelmezést.</string>
+    <string name="dialog_ok">Rendben</string>
 </resources>
