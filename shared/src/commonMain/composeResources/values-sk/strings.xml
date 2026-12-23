@@ -453,4 +453,72 @@
     <string name="stats_day_empty_subtitle">Otvorte tento deň na karte Dnes pre pridanie jedál alebo vody.</string>
     <string name="stats_day_ingredients_label">Ingrediencie</string>
     <string name="stats_day_hidden_fat_badge">Skrytý tuk</string>
+
+    <!-- Settings (Milestone 5) -->
+    <string name="settings_section_profile_goals">Profil a ciele</string>
+    <string name="settings_section_ai">AI a inteligencia</string>
+    <string name="settings_section_appearance">Vzhľad a jazyk</string>
+    <string name="settings_section_system">Systém</string>
+    <string name="settings_profile_row_title">Profil a telesné údaje</string>
+    <string name="settings_goals_row_title">Ciele a plán</string>
+    <string name="settings_ai_row_title">AI a API kľúč (BYOK)</string>
+    <string name="settings_theme_system">Systém</string>
+    <string name="settings_theme_light">Svetlý</string>
+    <string name="settings_theme_dark">Tmavý</string>
+    <string name="settings_version_label">Verzia aplikácie</string>
+    <string name="settings_ai_status_connected">Pripojené</string>
+    <string name="settings_ai_status_not_set">Nenastavené</string>
+    <string name="settings_goals_custom_badge">Vlastné</string>
+
+    <string name="settings_profile_title">Profil a telesné údaje</string>
+    <string name="settings_profile_sex_section">Biologické pohlavie</string>
+    <string name="settings_profile_metrics_section">Telesné údaje</string>
+    <string name="settings_profile_activity_section">Úroveň aktivity</string>
+    <string name="settings_profile_metric_age">Vek</string>
+    <string name="settings_profile_metric_height">Výška</string>
+    <string name="settings_profile_metric_weight">Hmotnosť</string>
+    <string name="settings_profile_sheet_done">Hotovo</string>
+    <string name="settings_profile_recalc_title">Prepočítať denné ciele od dneška</string>
+    <string name="settings_profile_recalc_subtitle">Aktualizuje kalórie, makrá a vodu podľa nových údajov.</string>
+    <string name="settings_profile_recalc_history_note">Predchádzajúce dni v Štatistikách zostanú nezmenené.</string>
+    <string name="settings_profile_save">Uložiť zmeny</string>
+    <string name="settings_profile_saved">Profil aktualizovaný</string>
+
+    <string name="settings_goals_title">Ciele a plán</string>
+    <string name="settings_goals_effective_today">Platné od dnes</string>
+    <string name="settings_goals_plan_section">Výživový plán</string>
+    <string name="settings_goals_targets_section">Denné ciele</string>
+    <string name="settings_goals_reset_recommended">Obnoviť odporúčané TDEE</string>
+    <string name="settings_goals_save">Uložiť ciele</string>
+    <string name="settings_goals_saved">Denné ciele aktualizované od dneška</string>
+
+    <string name="settings_ai_title">AI a API kľúč (BYOK)</string>
+    <string name="settings_ai_key_section">Gemini API kľúč</string>
+    <string name="settings_ai_test_key">Otestovať kľúč</string>
+    <string name="settings_ai_testing">Testujem…</string>
+    <string name="settings_ai_save_key">Uložiť kľúč</string>
+    <string name="settings_ai_remove_key">Odstrániť uložený kľúč</string>
+    <string name="settings_ai_remove_dialog_title">Odstrániť Gemini API kľúč?</string>
+    <string name="settings_ai_remove_dialog_body">Rozpoznávanie fotografií, hlasu a etikiet pomocou AI bude pozastavené, kým nepridáte nový kľúč. Manuálne zapisovanie a šablóny fungujú naďalej offline.</string>
+    <string name="settings_ai_remove_confirm">Odstrániť</string>
+    <string name="settings_ai_key_saved">API kľúč bezpečne uložený</string>
+    <string name="settings_ai_key_removed">API kľúč odstránený</string>
+    <string name="settings_ai_test_valid">Kľúč je overený a pripravený na použitie.</string>
+    <string name="settings_ai_test_invalid">Neplatný API kľúč alebo chýbajúce oprávnenie.</string>
+    <string name="settings_ai_test_rate_limited">Bol dosiahnutý limit požiadaviek. Skúste to neskôr.</string>
+    <string name="settings_ai_test_server_error">Gemini API vrátilo chybu (HTTP %1$d).</string>
+    <string name="settings_ai_test_network_error">Nepodarilo sa spojiť s Gemini API. Skontrolujte internetové pripojenie.</string>
+    <string name="settings_ai_test_blank">Najprv zadajte Gemini API kľúč.</string>
+    <string name="settings_ai_model_section">AI model</string>
+    <string name="settings_ai_model_fast_title">Rýchly</string>
+    <string name="settings_ai_model_fast_subtitle">Rýchle spracovanie a najnižšie náklady pre bežné zapisovanie.</string>
+    <string name="settings_ai_model_fast_badge">Flash</string>
+    <string name="settings_ai_model_complex_title">Komplexný</string>
+    <string name="settings_ai_model_complex_subtitle">Podrobnejšia analýza pre zložitejšie jedlá a etikety.</string>
+    <string name="settings_ai_model_complex_badge">Pro</string>
+    <string name="settings_ai_model_updated">Predvoľba AI modelu aktualizovaná</string>
+
+    <string name="settings_error_save_failed">Zmeny sa nepodarilo uložiť. Skúste to znova.</string>
+    <string name="settings_error_invalid_number">Zadajte platné celé číslo.</string>
+    <string name="settings_error_must_be_positive">Hodnota musí byť väčšia ako nula.</string>
 </resources>

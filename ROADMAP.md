@@ -75,10 +75,10 @@
   - [x] Weekly & monthly calorie, macro, and hydration trend charts (`tnum`) with date-range & calendar picker (`onboardingDate..today`)
   - [x] Day drill-down view showing full meal breakdown, ingredient rows, and daily goal adherence
 
-- [ ] **5. Settings** (Branch: `feat/settings`)
-  - [ ] Encrypted BYOK Gemini API key management (`SecureKeyStore`) + **"Test Key"** button
-  - [ ] 2-way model toggle (*Fast* vs. *Complex* with model IDs managed in code)
-  - [ ] Daily calorie & macro goal editor (plus profile/TDEE recalculation), language selector (EN / HU / SK), and light/dark theme toggle
+- [x] **5. Settings** (Branch: `feat/settings`)
+  - [x] Encrypted BYOK Gemini API key management (`SecureKeyStore`) + **"Test Key"** button
+  - [x] 2-way model toggle (*Fast* vs. *Complex* with model IDs managed in code)
+  - [x] Daily calorie & macro goal editor (plus profile/TDEE recalculation), language selector (EN / HU / SK), and light/dark theme toggle
 
 - [ ] **6. AI Logger — Photo & Speech** (Branch: `feat/ai-logger`)
   - [ ] Photo capture / gallery picker with 1024px max-width JPEG (80%) compression

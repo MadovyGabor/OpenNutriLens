@@ -13,6 +13,7 @@ import com.mgdevlab.opennutrilens.features.meallogger.di.mealLoggerModule
 import com.mgdevlab.opennutrilens.features.meals.di.mealsModule
 import com.mgdevlab.opennutrilens.features.onboarding.di.onboardingModule
 import com.mgdevlab.opennutrilens.features.profile.di.profileModule
+import com.mgdevlab.opennutrilens.features.settings.di.settingsModule
 import com.mgdevlab.opennutrilens.features.statistics.di.statisticsModule
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -67,4 +68,5 @@ fun appModules(): List<Module> = listOf(
     mealLoggerModule,
     dashboardModule,
     statisticsModule,
+    settingsModule,
 )

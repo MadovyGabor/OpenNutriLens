@@ -453,4 +453,72 @@
     <string name="stats_day_empty_subtitle">Open this date on the Today tab to add meals or water.</string>
     <string name="stats_day_ingredients_label">Ingredients</string>
     <string name="stats_day_hidden_fat_badge">Hidden fat</string>
+
+    <!-- Settings (Milestone 5) -->
+    <string name="settings_section_profile_goals">Profile &amp; Targets</string>
+    <string name="settings_section_ai">AI &amp; Intelligence</string>
+    <string name="settings_section_appearance">Appearance &amp; Language</string>
+    <string name="settings_section_system">System</string>
+    <string name="settings_profile_row_title">Profile &amp; Body Metrics</string>
+    <string name="settings_goals_row_title">Goals &amp; Plan</string>
+    <string name="settings_ai_row_title">AI &amp; API Key (BYOK)</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_version_label">App Version</string>
+    <string name="settings_ai_status_connected">Connected</string>
+    <string name="settings_ai_status_not_set">Not configured</string>
+    <string name="settings_goals_custom_badge">Custom</string>
+
+    <string name="settings_profile_title">Profile &amp; Body Metrics</string>
+    <string name="settings_profile_sex_section">Biological Sex</string>
+    <string name="settings_profile_metrics_section">Body Metrics</string>
+    <string name="settings_profile_activity_section">Activity Level</string>
+    <string name="settings_profile_metric_age">Age</string>
+    <string name="settings_profile_metric_height">Height</string>
+    <string name="settings_profile_metric_weight">Weight</string>
+    <string name="settings_profile_sheet_done">Done</string>
+    <string name="settings_profile_recalc_title">Recalculate daily targets from today</string>
+    <string name="settings_profile_recalc_subtitle">Updates calories, macros, and water using your new metrics.</string>
+    <string name="settings_profile_recalc_history_note">Past days in Statistics stay unchanged.</string>
+    <string name="settings_profile_save">Save changes</string>
+    <string name="settings_profile_saved">Profile updated</string>
+
+    <string name="settings_goals_title">Goals &amp; Plan</string>
+    <string name="settings_goals_effective_today">Effective today</string>
+    <string name="settings_goals_plan_section">Nutrition Plan</string>
+    <string name="settings_goals_targets_section">Daily Targets</string>
+    <string name="settings_goals_reset_recommended">Reset to recommended TDEE</string>
+    <string name="settings_goals_save">Save goals</string>
+    <string name="settings_goals_saved">Daily goals updated from today</string>
+
+    <string name="settings_ai_title">AI &amp; API Key (BYOK)</string>
+    <string name="settings_ai_key_section">Gemini API Key</string>
+    <string name="settings_ai_test_key">Test Key</string>
+    <string name="settings_ai_testing">Testing…</string>
+    <string name="settings_ai_save_key">Save Key</string>
+    <string name="settings_ai_remove_key">Remove saved key</string>
+    <string name="settings_ai_remove_dialog_title">Remove Gemini API key?</string>
+    <string name="settings_ai_remove_dialog_body">AI photo, voice, and label scanning will be paused until you add a key again. Manual logging and templates keep working offline.</string>
+    <string name="settings_ai_remove_confirm">Remove</string>
+    <string name="settings_ai_key_saved">API key saved securely</string>
+    <string name="settings_ai_key_removed">API key removed</string>
+    <string name="settings_ai_test_valid">Key verified and ready to use.</string>
+    <string name="settings_ai_test_invalid">Invalid API key or missing permission.</string>
+    <string name="settings_ai_test_rate_limited">Rate limit reached. Please try again shortly.</string>
+    <string name="settings_ai_test_server_error">Gemini API returned an error (HTTP %1$d).</string>
+    <string name="settings_ai_test_network_error">Could not reach Gemini API. Check your internet connection.</string>
+    <string name="settings_ai_test_blank">Enter a Gemini API key first.</string>
+    <string name="settings_ai_model_section">AI Model</string>
+    <string name="settings_ai_model_fast_title">Fast</string>
+    <string name="settings_ai_model_fast_subtitle">Everyday speed and lowest token cost for quick meal logging.</string>
+    <string name="settings_ai_model_fast_badge">Flash</string>
+    <string name="settings_ai_model_complex_title">Complex</string>
+    <string name="settings_ai_model_complex_subtitle">Deeper reasoning for multi-ingredient plates and tricky labels.</string>
+    <string name="settings_ai_model_complex_badge">Pro</string>
+    <string name="settings_ai_model_updated">AI model preference updated</string>
+
+    <string name="settings_error_save_failed">Could not save changes. Please try again.</string>
+    <string name="settings_error_invalid_number">Enter a valid whole number.</string>
+    <string name="settings_error_must_be_positive">Value must be greater than zero.</string>
 </resources>

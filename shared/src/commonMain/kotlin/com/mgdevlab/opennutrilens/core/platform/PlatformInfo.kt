@@ -4,6 +4,7 @@ package com.mgdevlab.opennutrilens.core.platform
 data class PlatformInfo(
     val name: String,
     val isAndroid: Boolean,
+    val appVersion: String = "1.0",
 )
 
 expect fun getPlatformInfo(): PlatformInfo

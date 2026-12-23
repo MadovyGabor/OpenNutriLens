@@ -1,0 +1,203 @@
+package com.mgdevlab.opennutrilens.features.settings.presentation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.features.onboarding.domain.NutritionPlan
+import com.mgdevlab.opennutrilens.features.onboarding.domain.OnboardingValidator
+import com.mgdevlab.opennutrilens.features.onboarding.domain.TdeeCalculator
+import com.mgdevlab.opennutrilens.features.profile.domain.ActivityLevel
+import com.mgdevlab.opennutrilens.features.profile.domain.BiologicalSex
+import com.mgdevlab.opennutrilens.features.profile.domain.NutritionGoalType
+import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
+import com.mgdevlab.opennutrilens.features.profile.domain.UserProfile
+import com.mgdevlab.opennutrilens.features.settings.domain.UpdateDailyGoalsInput
+import com.mgdevlab.opennutrilens.features.settings.domain.UpdateDailyGoalsUseCase
+import kotlin.time.Clock
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+
+/**
+ * MVI ViewModel managing the 4 plan cards and optional manual daily macro/hydration overrides,
+ * saving new targets effective from `today` without altering past Statistics history.
+ */
+class GoalsSettingsViewModel(
+    private val profileRepository: ProfileRepository,
+    private val tdeeCalculator: TdeeCalculator,
+    private val onboardingValidator: OnboardingValidator,
+    private val updateDailyGoalsUseCase: UpdateDailyGoalsUseCase,
+    clock: Clock = Clock.System,
+    timeZoneProvider: () -> TimeZone = { TimeZone.currentSystemDefault() },
+) : ViewModel() {
+
+    private val today = clock.now().toLocalDateTime(timeZoneProvider()).date
+
+    private val _state = MutableStateFlow(GoalsSettingsState())
+    val state: StateFlow<GoalsSettingsState> = _state.asStateFlow()
+
+    private val _effects = Channel<GoalsSettingsEffect>(Channel.BUFFERED)
+    val effects: Flow<GoalsSettingsEffect> = _effects.receiveAsFlow()
+
+    init {
+        loadCurrentGoals()
+    }
+
+    fun onIntent(intent: GoalsSettingsIntent) {
+        when (intent) {
+            is GoalsSettingsIntent.SelectPlan -> selectPlan(intent.goalType)
+            is GoalsSettingsIntent.UpdateCalories -> _state.update {
+                it.copy(
+                    caloriesInput = filterDigits(intent.value),
+                    caloriesError = null,
+                    isCustomOverride = true,
+                )
+            }
+            is GoalsSettingsIntent.UpdateProtein -> _state.update {
+                it.copy(
+                    proteinInput = filterDigits(intent.value),
+                    proteinError = null,
+                    isCustomOverride = true,
+                )
+            }
+            is GoalsSettingsIntent.UpdateCarbs -> _state.update {
+                it.copy(
+                    carbsInput = filterDigits(intent.value),
+                    carbsError = null,
+                    isCustomOverride = true,
+                )
+            }
+            is GoalsSettingsIntent.UpdateFat -> _state.update {
+                it.copy(
+                    fatInput = filterDigits(intent.value),
+                    fatError = null,
+                    isCustomOverride = true,
+                )
+            }
+            is GoalsSettingsIntent.UpdateWater -> _state.update {
+                it.copy(
+                    waterInput = filterDigits(intent.value),
+                    waterError = null,
+                    isCustomOverride = true,
+                )
+            }
+            GoalsSettingsIntent.ResetToRecommended -> selectPlan(_state.value.selectedGoalType)
+            GoalsSettingsIntent.Save -> saveGoals()
+        }
+    }
+
+    private fun loadCurrentGoals() {
+        viewModelScope.launch {
+            val profile = profileRepository.observeProfile().firstOrNull()
+            val goals = profileRepository.observeDailyGoal(today).firstOrNull()
+            val goalType = profile?.goalType ?: NutritionGoalType.MAINTAIN
+            val recommended = calculatePlan(profile, goalType)
+
+            _state.value = GoalsSettingsState(
+                isLoading = false,
+                profile = profile,
+                selectedGoalType = goalType,
+                recommendedPlan = recommended,
+                caloriesInput = (goals?.caloriesKcal ?: recommended.caloriesKcal).toString(),
+                proteinInput = (goals?.proteinG ?: recommended.proteinG).toString(),
+                carbsInput = (goals?.carbsG ?: recommended.carbsG).toString(),
+                fatInput = (goals?.fatG ?: recommended.fatG).toString(),
+                waterInput = (goals?.waterGoalMl ?: recommended.waterGoalMl).toString(),
+                isCustomOverride = goals?.isCustomOverride ?: false,
+            )
+        }
+    }
+
+    private fun selectPlan(goalType: NutritionGoalType) {
+        _state.update { current ->
+            val plan = calculatePlan(current.profile, goalType)
+            current.copy(
+                selectedGoalType = goalType,
+                recommendedPlan = plan,
+                caloriesInput = plan.caloriesKcal.toString(),
+                proteinInput = plan.proteinG.toString(),
+                carbsInput = plan.carbsG.toString(),
+                fatInput = plan.fatG.toString(),
+                waterInput = plan.waterGoalMl.toString(),
+                caloriesError = null,
+                proteinError = null,
+                carbsError = null,
+                fatError = null,
+                waterError = null,
+                isCustomOverride = false,
+            )
+        }
+    }
+
+    private fun saveGoals() {
+        val current = _state.value
+        if (current.isSaving) return
+
+        val validation = onboardingValidator.validateCustomPlan(
+            caloriesInput = current.caloriesInput,
+            proteinInput = current.proteinInput,
+            carbsInput = current.carbsInput,
+            fatInput = current.fatInput,
+            waterInput = current.waterInput,
+        )
+        if (!validation.isValid) {
+            _state.update {
+                it.copy(
+                    caloriesError = validation.caloriesError,
+                    proteinError = validation.proteinError,
+                    carbsError = validation.carbsError,
+                    fatError = validation.fatError,
+                    waterError = validation.waterError,
+                )
+            }
+            return
+        }
+
+        _state.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val result = updateDailyGoalsUseCase(
+                UpdateDailyGoalsInput(
+                    caloriesKcal = validation.caloriesKcal!!,
+                    proteinG = validation.proteinG!!,
+                    carbsG = validation.carbsG!!,
+                    fatG = validation.fatG!!,
+                    waterGoalMl = validation.waterGoalMl!!,
+                    isCustomOverride = current.isCustomOverride,
+                    updatedGoalType = current.selectedGoalType,
+                ),
+            )
+            when (result) {
+                is OperationResult.Success -> {
+                    _state.update { it.copy(isSaving = false) }
+                    _effects.send(GoalsSettingsEffect.Saved)
+                }
+                is OperationResult.Error -> {
+                    _state.update { it.copy(isSaving = false) }
+                    _effects.send(GoalsSettingsEffect.SaveFailed)
+                }
+            }
+        }
+    }
+
+    private fun calculatePlan(
+        profile: UserProfile?,
+        goalType: NutritionGoalType,
+    ): NutritionPlan = tdeeCalculator.calculate(
+        sex = profile?.sex ?: BiologicalSex.MALE,
+        ageYears = profile?.ageYears ?: 30,
+        heightCm = profile?.heightCm ?: 175.0,
+        weightKg = profile?.weightKg ?: 70.0,
+        activityLevel = profile?.activityLevel ?: ActivityLevel.MODERATELY_ACTIVE,
+        goalType = goalType,
+    )
+
+    private fun filterDigits(raw: String): String = raw.filter { it.isDigit() }.take(5)
+}
