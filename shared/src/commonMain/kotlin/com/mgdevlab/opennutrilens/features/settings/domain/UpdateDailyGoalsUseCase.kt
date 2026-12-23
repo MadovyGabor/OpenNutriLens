@@ -21,6 +21,7 @@ data class UpdateDailyGoalsInput(
     val waterGoalMl: Int,
     val isCustomOverride: Boolean,
     val updatedGoalType: NutritionGoalType? = null,
+    val isTakingCreatine: Boolean? = null,
 )
 
 /**
@@ -53,17 +54,23 @@ class UpdateDailyGoalsUseCase(
         val today = now.toLocalDateTime(timeZoneProvider()).date
 
         val updatedGoalType = input.updatedGoalType
-        if (updatedGoalType != null) {
+        val updatedCreatine = input.isTakingCreatine
+        if (updatedGoalType != null || updatedCreatine != null) {
             val existingProfile = profileRepository.observeProfile().firstOrNull()
-            if (existingProfile != null && existingProfile.goalType != updatedGoalType) {
-                val saveProfileResult = profileRepository.saveProfile(
-                    existingProfile.copy(
-                        goalType = updatedGoalType,
-                        updatedAtEpochMs = nowMs,
-                    ),
-                )
-                if (saveProfileResult is OperationResult.Error) {
-                    return OperationResult.Error(SettingsError.SAVE_FAILED)
+            if (existingProfile != null) {
+                val nextGoalType = updatedGoalType ?: existingProfile.goalType
+                val nextCreatine = updatedCreatine ?: existingProfile.isTakingCreatine
+                if (existingProfile.goalType != nextGoalType || existingProfile.isTakingCreatine != nextCreatine) {
+                    val saveProfileResult = profileRepository.saveProfile(
+                        existingProfile.copy(
+                            goalType = nextGoalType,
+                            isTakingCreatine = nextCreatine,
+                            updatedAtEpochMs = nowMs,
+                        ),
+                    )
+                    if (saveProfileResult is OperationResult.Error) {
+                        return OperationResult.Error(SettingsError.SAVE_FAILED)
+                    }
                 }
             }
         }

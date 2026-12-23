@@ -1,6 +1,7 @@
 package com.mgdevlab.opennutrilens.features.settings.presentation
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -90,6 +92,7 @@ import com.mgdevlab.opennutrilens.resources.onboarding_goal_maintain_title
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_recomp_badge
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_recomp_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_goal_recomp_title
+import com.mgdevlab.opennutrilens.resources.onboarding_plan_creatine_toggle
 import com.mgdevlab.opennutrilens.resources.settings_error_invalid_number
 import com.mgdevlab.opennutrilens.resources.settings_error_must_be_positive
 import com.mgdevlab.opennutrilens.resources.settings_error_save_failed
@@ -356,6 +359,26 @@ fun GoalsSettingsScreen(
                     selected = state.selectedGoalType == NutritionGoalType.GAIN_MUSCLE,
                     onClick = { onIntent(GoalsSettingsIntent.SelectPlan(NutritionGoalType.GAIN_MUSCLE)) },
                 )
+                AnimatedVisibility(visible = state.supportsCreatineToggle) {
+                    NutriSectionCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.onboarding_plan_creatine_toggle),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Switch(
+                                checked = state.isTakingCreatine,
+                                onCheckedChange = { onIntent(GoalsSettingsIntent.ToggleCreatine) },
+                            )
+                        }
+                    }
+                }
             }
 
             // Manual macro & water overrides (Cal AI pattern)

@@ -28,9 +28,14 @@ data class GoalsSettingsState(
     val fatError: MacroValueValidationError? = null,
     val waterError: MacroValueValidationError? = null,
     val isCustomOverride: Boolean = false,
+    val isTakingCreatine: Boolean = false,
+    val initialIsTakingCreatine: Boolean = false,
     val showSaveConfirmation: Boolean = false,
     val pendingValidatedGoals: DailyGoals? = null,
 ) {
+    val supportsCreatineToggle: Boolean
+        get() = selectedGoalType == NutritionGoalType.GAIN_MUSCLE ||
+            selectedGoalType == NutritionGoalType.BODY_RECOMP
     val displayCalories: Int
         get() = caloriesInput.trim().toIntOrNull()?.takeIf { it > 0 } ?: recommendedPlan?.caloriesKcal ?: 0
 
@@ -52,6 +57,7 @@ data class GoalsSettingsState(
  */
 sealed interface GoalsSettingsIntent {
     data class SelectPlan(val goalType: NutritionGoalType) : GoalsSettingsIntent
+    data object ToggleCreatine : GoalsSettingsIntent
     data class UpdateCalories(val value: String) : GoalsSettingsIntent
     data class UpdateProtein(val value: String) : GoalsSettingsIntent
     data class UpdateCarbs(val value: String) : GoalsSettingsIntent

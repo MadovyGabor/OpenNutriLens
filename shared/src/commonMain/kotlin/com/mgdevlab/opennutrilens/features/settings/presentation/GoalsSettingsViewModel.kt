@@ -55,6 +55,7 @@ class GoalsSettingsViewModel(
     fun onIntent(intent: GoalsSettingsIntent) {
         when (intent) {
             is GoalsSettingsIntent.SelectPlan -> selectPlan(intent.goalType)
+            GoalsSettingsIntent.ToggleCreatine -> toggleCreatine()
             is GoalsSettingsIntent.UpdateCalories -> _state.update {
                 it.copy(
                     caloriesInput = filterDigits(intent.value),
@@ -104,7 +105,8 @@ class GoalsSettingsViewModel(
             val profile = profileRepository.observeProfile().firstOrNull()
             val goals = profileRepository.observeDailyGoal(today).firstOrNull()
             val goalType = profile?.goalType ?: NutritionGoalType.MAINTAIN
-            val recommended = calculatePlan(profile, goalType)
+            val isTakingCreatine = (profile?.isTakingCreatine ?: false) && supportsCreatine(goalType)
+            val recommended = calculatePlan(profile, goalType, isTakingCreatine)
 
             _state.value = GoalsSettingsState(
                 isLoading = false,
@@ -119,15 +121,19 @@ class GoalsSettingsViewModel(
                 fatInput = (goals?.fatG ?: recommended.fatG).toString(),
                 waterInput = (goals?.waterGoalMl ?: recommended.waterGoalMl).toString(),
                 isCustomOverride = goals?.isCustomOverride ?: false,
+                isTakingCreatine = isTakingCreatine,
+                initialIsTakingCreatine = isTakingCreatine,
             )
         }
     }
 
     private fun selectPlan(goalType: NutritionGoalType) {
         _state.update { current ->
-            val plan = calculatePlan(current.profile, goalType)
+            val nextCreatine = if (supportsCreatine(goalType)) current.isTakingCreatine else false
+            val plan = calculatePlan(current.profile, goalType, nextCreatine)
             current.copy(
                 selectedGoalType = goalType,
+                isTakingCreatine = nextCreatine,
                 recommendedPlan = plan,
                 caloriesInput = plan.caloriesKcal.toString(),
                 proteinInput = plan.proteinG.toString(),
@@ -140,6 +146,27 @@ class GoalsSettingsViewModel(
                 fatError = null,
                 waterError = null,
                 isCustomOverride = false,
+            )
+        }
+    }
+
+    private fun toggleCreatine() {
+        _state.update { current ->
+            if (!supportsCreatine(current.selectedGoalType)) return@update current
+            val nextCreatine = !current.isTakingCreatine
+            val nextPlan = calculatePlan(current.profile, current.selectedGoalType, nextCreatine)
+            val currentWater = current.waterInput.trim().toIntOrNull()
+            val updatedWater = if (currentWater != null) {
+                val delta = if (nextCreatine) CREATINE_WATER_BONUS_ML else -CREATINE_WATER_BONUS_ML
+                maxOf(currentWater + delta, MIN_WATER_GOAL_ML)
+            } else {
+                nextPlan.waterGoalMl
+            }
+            current.copy(
+                isTakingCreatine = nextCreatine,
+                recommendedPlan = nextPlan,
+                waterInput = updatedWater.toString(),
+                waterError = null,
             )
         }
     }
@@ -182,6 +209,7 @@ class GoalsSettingsViewModel(
         val initial = current.initialGoals
         val hasChanged = initial == null ||
             current.selectedGoalType != current.initialGoalType ||
+            current.isTakingCreatine != current.initialIsTakingCreatine ||
             initial.caloriesKcal != candidate.caloriesKcal ||
             initial.proteinG != candidate.proteinG ||
             initial.carbsG != candidate.carbsG ||
@@ -197,7 +225,7 @@ class GoalsSettingsViewModel(
                 )
             }
         } else {
-            persistGoals(candidate, current.selectedGoalType)
+            persistGoals(candidate, current.selectedGoalType, current.isTakingCreatine)
         }
     }
 
@@ -205,10 +233,14 @@ class GoalsSettingsViewModel(
         val current = _state.value
         val candidate = current.pendingValidatedGoals ?: return
         _state.update { it.copy(showSaveConfirmation = false, pendingValidatedGoals = null) }
-        persistGoals(candidate, current.selectedGoalType)
+        persistGoals(candidate, current.selectedGoalType, current.isTakingCreatine)
     }
 
-    private fun persistGoals(goals: DailyGoals, goalType: NutritionGoalType) {
+    private fun persistGoals(
+        goals: DailyGoals,
+        goalType: NutritionGoalType,
+        isTakingCreatine: Boolean,
+    ) {
         if (_state.value.isSaving) return
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
@@ -221,6 +253,7 @@ class GoalsSettingsViewModel(
                     waterGoalMl = goals.waterGoalMl ?: _state.value.displayWater,
                     isCustomOverride = goals.isCustomOverride,
                     updatedGoalType = goalType,
+                    isTakingCreatine = isTakingCreatine,
                 ),
             )
             when (result) {
@@ -230,6 +263,7 @@ class GoalsSettingsViewModel(
                             isSaving = false,
                             initialGoals = goals,
                             initialGoalType = goalType,
+                            initialIsTakingCreatine = isTakingCreatine,
                         )
                     }
                     _effects.send(GoalsSettingsEffect.Saved)
@@ -245,14 +279,31 @@ class GoalsSettingsViewModel(
     private fun calculatePlan(
         profile: UserProfile?,
         goalType: NutritionGoalType,
-    ): NutritionPlan = tdeeCalculator.calculate(
-        sex = profile?.sex ?: BiologicalSex.MALE,
-        ageYears = profile?.ageYears ?: 30,
-        heightCm = profile?.heightCm ?: 175.0,
-        weightKg = profile?.weightKg ?: 70.0,
-        activityLevel = profile?.activityLevel ?: ActivityLevel.MODERATELY_ACTIVE,
-        goalType = goalType,
-    )
+        isTakingCreatine: Boolean,
+    ): NutritionPlan {
+        val basePlan = tdeeCalculator.calculate(
+            sex = profile?.sex ?: BiologicalSex.MALE,
+            ageYears = profile?.ageYears ?: 30,
+            heightCm = profile?.heightCm ?: 175.0,
+            weightKg = profile?.weightKg ?: 70.0,
+            activityLevel = profile?.activityLevel ?: ActivityLevel.MODERATELY_ACTIVE,
+            goalType = goalType,
+        )
+        val bonusWaterMl = if (isTakingCreatine && supportsCreatine(goalType)) {
+            CREATINE_WATER_BONUS_ML
+        } else {
+            0
+        }
+        return basePlan.copy(waterGoalMl = basePlan.waterGoalMl + bonusWaterMl)
+    }
+
+    private fun supportsCreatine(goalType: NutritionGoalType): Boolean =
+        goalType == NutritionGoalType.GAIN_MUSCLE || goalType == NutritionGoalType.BODY_RECOMP
 
     private fun filterDigits(raw: String): String = raw.filter { it.isDigit() }.take(5)
+
+    private companion object {
+        const val CREATINE_WATER_BONUS_ML = 500
+        const val MIN_WATER_GOAL_ML = 500
+    }
 }

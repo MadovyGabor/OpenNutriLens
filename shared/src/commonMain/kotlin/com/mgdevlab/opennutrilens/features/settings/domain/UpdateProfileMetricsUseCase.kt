@@ -59,6 +59,7 @@ class UpdateProfileMetricsUseCase(
             activityLevel = input.activityLevel,
             goalType = existingProfile?.goalType ?: NutritionGoalType.MAINTAIN,
             updatedAtEpochMs = nowMs,
+            isTakingCreatine = existingProfile?.isTakingCreatine ?: false,
         )
 
         if (profileRepository.saveProfile(updatedProfile) is OperationResult.Error) {
@@ -69,7 +70,7 @@ class UpdateProfileMetricsUseCase(
             return OperationResult.Success(null)
         }
 
-        val newPlan = tdeeCalculator.calculate(
+        val basePlan = tdeeCalculator.calculate(
             sex = updatedProfile.sex,
             ageYears = updatedProfile.ageYears,
             heightCm = updatedProfile.heightCm,
@@ -77,6 +78,16 @@ class UpdateProfileMetricsUseCase(
             activityLevel = updatedProfile.activityLevel,
             goalType = updatedProfile.goalType,
         )
+        val bonusWaterMl = if (
+            updatedProfile.isTakingCreatine &&
+            (updatedProfile.goalType == NutritionGoalType.GAIN_MUSCLE ||
+                updatedProfile.goalType == NutritionGoalType.BODY_RECOMP)
+        ) {
+            CREATINE_WATER_BONUS_ML
+        } else {
+            0
+        }
+        val newPlan = basePlan.copy(waterGoalMl = basePlan.waterGoalMl + bonusWaterMl)
         val newGoals = DailyGoals(
             effectiveFromDate = today,
             caloriesKcal = newPlan.caloriesKcal,
@@ -92,5 +103,9 @@ class UpdateProfileMetricsUseCase(
             is OperationResult.Success -> OperationResult.Success(newPlan)
             is OperationResult.Error -> OperationResult.Error(SettingsError.SAVE_FAILED)
         }
+    }
+
+    private companion object {
+        const val CREATINE_WATER_BONUS_ML = 500
     }
 }

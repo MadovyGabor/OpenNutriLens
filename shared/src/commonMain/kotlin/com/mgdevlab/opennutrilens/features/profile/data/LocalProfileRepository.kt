@@ -56,6 +56,7 @@ class LocalProfileRepository(
                 goal_type = profile.goalType.name,
                 updated_at_epoch_ms = profile.updatedAtEpochMs,
                 first_name = profile.firstName?.trim()?.ifEmpty { null },
+                is_taking_creatine = if (profile.isTakingCreatine) 1L else 0L,
             )
         }
     }
@@ -148,6 +149,7 @@ class LocalProfileRepository(
         goalType = enumValueOrDefault(goal_type, NutritionGoalType.MAINTAIN),
         updatedAtEpochMs = updated_at_epoch_ms,
         firstName = first_name,
+        isTakingCreatine = is_taking_creatine != 0L,
     )
 
     private fun Daily_goals.toDomain(): DailyGoals = DailyGoals(
