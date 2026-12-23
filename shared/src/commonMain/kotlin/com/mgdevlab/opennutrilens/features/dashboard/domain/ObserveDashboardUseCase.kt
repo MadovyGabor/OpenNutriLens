@@ -91,8 +91,8 @@ class ObserveDashboardUseCase(
         const val DEFAULT_FAT_G = 65
         const val DEFAULT_WATER_GOAL_ML = 2500
 
-        const val ACHIEVED_MIN_RATIO = 0.95
-        const val ACHIEVED_MAX_RATIO = 1.05
+        const val ACHIEVED_MIN_RATIO = 0.90
+        const val ACHIEVED_MAX_RATIO = 1.10
 
         val FIXED_SLOT_ORDER: List<MealSlot> = listOf(
             MealSlot.BREAKFAST,
@@ -102,8 +102,8 @@ class ObserveDashboardUseCase(
         )
 
         /**
-         * Classifies [consumed] against [target] into [GoalStatus.IN_PROGRESS] (<95%),
-         * [GoalStatus.ACHIEVED] (95%..105%), or [GoalStatus.EXCEEDED] (>105%).
+         * Classifies [consumed] against [target] into [GoalStatus.IN_PROGRESS] (<90%),
+         * [GoalStatus.ACHIEVED] (90%..110%), or [GoalStatus.EXCEEDED] (>110%).
          */
         fun computeGoalStatus(consumed: Double, target: Double): GoalStatus {
             if (target <= 0.0 || consumed <= 0.0) return GoalStatus.IN_PROGRESS

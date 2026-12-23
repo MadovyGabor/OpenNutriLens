@@ -235,6 +235,14 @@ class DashboardViewModelTest {
         assertEquals(MealSlot.DINNER, DashboardViewModel.defaultMealSlotForTime(17, 30))
         assertEquals(MealSlot.DINNER, DashboardViewModel.defaultMealSlotForTime(2, 0))
 
+        vm.onIntent(DashboardIntent.SelectTab(DashboardTab.STATS))
+        assertEquals(DashboardTab.STATS, vm.state.value.selectedTab)
+
+        vm.onIntent(DashboardIntent.JumpToDateOnToday(registrationDate))
+        advanceUntilIdle()
+        assertEquals(DashboardTab.TODAY, vm.state.value.selectedTab)
+        assertEquals(registrationDate, vm.state.value.selectedDate)
+
         vm.onIntent(DashboardIntent.SelectTab(DashboardTab.SETTINGS))
         assertEquals(DashboardTab.SETTINGS, vm.state.value.selectedTab)
     }
@@ -390,6 +398,7 @@ class DashboardViewModelTest {
         override fun observeProfile(): Flow<UserProfile?> = MutableStateFlow(null)
         override suspend fun saveProfile(profile: UserProfile): OperationResult<Unit, ProfileError> = OperationResult.Success(Unit)
         override fun observeDailyGoal(date: LocalDate): Flow<DailyGoals?> = goalsFlow
+        override fun observeAllDailyGoals(): Flow<List<DailyGoals>> = goalsFlow.map { listOfNotNull(it) }
         override suspend fun getDailyGoal(date: LocalDate): OperationResult<DailyGoals?, ProfileError> = OperationResult.Success(goalsFlow.value)
         override suspend fun getAllDailyGoals(): OperationResult<List<DailyGoals>, ProfileError> = OperationResult.Success(listOfNotNull(goalsFlow.value))
         override suspend fun saveDailyGoals(goals: DailyGoals): OperationResult<Unit, ProfileError> = OperationResult.Success(Unit)

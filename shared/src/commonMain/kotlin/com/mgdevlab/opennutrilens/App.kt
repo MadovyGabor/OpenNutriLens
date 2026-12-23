@@ -25,7 +25,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,6 +67,8 @@ import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.Templ
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.TemplatesScreen
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.onboarding.presentation.OnboardingRouteScreen
+import com.mgdevlab.opennutrilens.features.statistics.presentation.DayDrillDownRouteScreen
+import kotlinx.datetime.LocalDate
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.back_label
 import com.mgdevlab.opennutrilens.resources.diag_barcode
@@ -104,6 +108,7 @@ private val AppNavSavedStateConfig = SavedStateConfiguration {
             subclass(AppRoute.Templates::class, AppRoute.Templates.serializer())
             subclass(AppRoute.TemplateComposer::class, AppRoute.TemplateComposer.serializer())
             subclass(AppRoute.ComingSoonLogger::class, AppRoute.ComingSoonLogger.serializer())
+            subclass(AppRoute.StatsDayDetail::class, AppRoute.StatsDayDetail.serializer())
         }
     }
 }
@@ -150,6 +155,7 @@ fun App(
                 }
             }
             val backStack = rememberNavBackStack(AppNavSavedStateConfig, initialRoute)
+            var pendingTodayJumpDate by remember { mutableStateOf<LocalDate?>(null) }
             val mealLoggerViewModel: MealLoggerViewModel = koinViewModel()
             val loggerState by mealLoggerViewModel.state.collectAsState()
             val snackbarController: SnackbarController = koinInject()
@@ -218,6 +224,11 @@ fun App(
                                     onOpenDiagnostics = {
                                         backStack.add(AppRoute.Diagnostics)
                                     },
+                                    onOpenDayDrillDown = { date ->
+                                        backStack.add(AppRoute.StatsDayDetail(dateIso = date.toString()))
+                                    },
+                                    pendingTodayJumpDate = pendingTodayJumpDate,
+                                    onConsumePendingTodayJump = { pendingTodayJumpDate = null },
                                     onOpenLogger = { mode, slot, date ->
                                         val resolvedSlot = slot ?: MealSlot.BREAKFAST
                                         mealLoggerViewModel.onIntent(
@@ -377,6 +388,22 @@ fun App(
                                     isAiMode = route.modeName == LoggerEntryMode.AI_PHOTO_VOICE.name,
                                     onBack = {
                                         if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.StatsDayDetail> { route ->
+                                DayDrillDownRouteScreen(
+                                    dateIso = route.dateIso,
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                    onOpenOnTodayTab = { date ->
+                                        pendingTodayJumpDate = date
+                                        while (backStack.size > 1 && backStack.lastOrNull() != AppRoute.Dashboard) {
                                             backStack.removeAt(backStack.lastIndex)
                                         }
                                     },

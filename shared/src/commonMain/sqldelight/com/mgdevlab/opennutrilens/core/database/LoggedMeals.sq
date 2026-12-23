@@ -33,6 +33,19 @@ FROM logged_meals
 WHERE local_date = ?
 ORDER BY logged_at_epoch_ms ASC;
 
+selectDailyTotalsByDateRange:
+SELECT
+    local_date,
+    SUM(total_calories_kcal) AS total_calories_kcal,
+    SUM(total_protein_g) AS total_protein_g,
+    SUM(total_carbs_g) AS total_carbs_g,
+    SUM(total_fat_g) AS total_fat_g,
+    COUNT(*) AS meal_count
+FROM logged_meals
+WHERE local_date >= :startDate AND local_date <= :endDate
+GROUP BY local_date
+ORDER BY local_date ASC;
+
 selectByUuid:
 SELECT *
 FROM logged_meals

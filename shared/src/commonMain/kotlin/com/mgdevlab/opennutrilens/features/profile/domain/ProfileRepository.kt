@@ -17,6 +17,9 @@ interface ProfileRepository {
     /** Emits the active [DailyGoals] for [date] (latest goal with `effectiveFromDate <= date`, or earliest fallback). */
     fun observeDailyGoal(date: LocalDate): Flow<DailyGoals?>
 
+    /** Emits all persisted [DailyGoals] ordered newest-first by `effectiveFromDate`. */
+    fun observeAllDailyGoals(): Flow<List<DailyGoals>>
+
     /** Returns the active [DailyGoals] for [date], or `null` if no goals exist. */
     suspend fun getDailyGoal(date: LocalDate): OperationResult<DailyGoals?, ProfileError>
 

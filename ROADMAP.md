@@ -70,10 +70,10 @@
   - [x] Clean `Manual` sheet (no search bar): fast single-item form with auto-kcal calculation + optional expandable multi-ingredient composite meal builder + "Save as Template" toggle
   - [x] Dedicated `Templates` sheet (100% offline, 0 API calls): searches **only user-created templates**, clearly badged as user-created templates, with 1-tap logging + save from `Manual` entry & `EditMealSheet`
 
-- [ ] **4b. Statistics & History** (Branch: `feat/statistics`)
-  - [ ] 3rd Bottom `NavigationBar` tab (*Stats* / *Statisztika*) between *Today* and *Settings*
-  - [ ] Weekly & monthly calorie, macro, and hydration trend charts (`tnum`) with date-range & calendar picker (`onboardingDate..today`)
-  - [ ] Day drill-down view showing full meal breakdown, ingredient rows, and daily goal adherence
+- [x] **4b. Statistics & History** (Branch: `feat/statistics`)
+  - [x] 3rd Bottom `NavigationBar` tab (*Stats* / *Statisztika*) between *Today* and *Settings*
+  - [x] Weekly & monthly calorie, macro, and hydration trend charts (`tnum`) with date-range & calendar picker (`onboardingDate..today`)
+  - [x] Day drill-down view showing full meal breakdown, ingredient rows, and daily goal adherence
 
 - [ ] **5. Settings** (Branch: `feat/settings`)
   - [ ] Encrypted BYOK Gemini API key management (`SecureKeyStore`) + **"Test Key"** button

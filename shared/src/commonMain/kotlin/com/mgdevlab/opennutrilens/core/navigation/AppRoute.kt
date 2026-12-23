@@ -50,4 +50,9 @@ sealed interface AppRoute : NavKey {
     data class ComingSoonLogger(
         val modeName: String,
     ) : AppRoute
+
+    @Serializable
+    data class StatsDayDetail(
+        val dateIso: String,
+    ) : AppRoute
 }

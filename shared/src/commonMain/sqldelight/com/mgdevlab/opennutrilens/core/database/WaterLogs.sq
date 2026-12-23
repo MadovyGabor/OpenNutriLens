@@ -21,6 +21,15 @@ FROM water_logs
 WHERE local_date = ?
 ORDER BY logged_at_epoch_ms ASC;
 
+selectDailyTotalsByDateRange:
+SELECT
+    local_date,
+    SUM(amount_ml) AS total_water_ml
+FROM water_logs
+WHERE local_date >= :startDate AND local_date <= :endDate
+GROUP BY local_date
+ORDER BY local_date ASC;
+
 selectByUuid:
 SELECT *
 FROM water_logs

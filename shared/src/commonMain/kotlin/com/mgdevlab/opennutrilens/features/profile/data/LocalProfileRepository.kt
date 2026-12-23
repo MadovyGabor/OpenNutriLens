@@ -1,6 +1,7 @@
 package com.mgdevlab.opennutrilens.features.profile.data
 
 import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.mgdevlab.opennutrilens.core.database.Daily_goals
 import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
@@ -64,6 +65,13 @@ class LocalProfileRepository(
             .asFlow()
             .mapToOneOrNull(ioDispatcher)
             .map { it?.toDomain() }
+            .distinctUntilChanged()
+
+    override fun observeAllDailyGoals(): Flow<List<DailyGoals>> =
+        goalQueries.selectAllGoals()
+            .asFlow()
+            .mapToList(ioDispatcher)
+            .map { rows -> rows.map { it.toDomain() } }
             .distinctUntilChanged()
 
     override suspend fun getDailyGoal(date: LocalDate): OperationResult<DailyGoals?, ProfileError> =
