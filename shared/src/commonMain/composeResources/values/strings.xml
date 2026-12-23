@@ -461,7 +461,7 @@
     <string name="settings_section_system">System</string>
     <string name="settings_profile_row_title">Profile &amp; Body Metrics</string>
     <string name="settings_goals_row_title">Goals &amp; Plan</string>
-    <string name="settings_ai_row_title">AI &amp; API Key (BYOK)</string>
+    <string name="settings_ai_row_title">AI &amp; API Key</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>

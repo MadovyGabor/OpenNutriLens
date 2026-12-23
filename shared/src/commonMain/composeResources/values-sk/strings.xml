@@ -461,7 +461,7 @@
     <string name="settings_section_system">Systém</string>
     <string name="settings_profile_row_title">Profil a telesné údaje</string>
     <string name="settings_goals_row_title">Ciele a plán</string>
-    <string name="settings_ai_row_title">AI a API kľúč (BYOK)</string>
+    <string name="settings_ai_row_title">AI a API kľúč</string>
     <string name="settings_theme_system">Systém</string>
     <string name="settings_theme_light">Svetlý</string>
     <string name="settings_theme_dark">Tmavý</string>

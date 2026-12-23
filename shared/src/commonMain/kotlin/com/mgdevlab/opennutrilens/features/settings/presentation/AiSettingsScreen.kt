@@ -303,6 +303,7 @@ fun AiSettingsScreen(
                         text = stringResource(Res.string.onboarding_open_ai_studio),
                         leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
                         onClick = { runCatching { uriHandler.openUri(AI_STUDIO_URL) } },
+                        modifier = Modifier.fillMaxWidth(),
                     )
 
                     Row(

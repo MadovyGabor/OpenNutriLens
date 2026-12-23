@@ -38,6 +38,9 @@ import com.mgdevlab.opennutrilens.resources.language_hu
 import com.mgdevlab.opennutrilens.resources.language_section_title
 import com.mgdevlab.opennutrilens.resources.language_sk
 import com.mgdevlab.opennutrilens.resources.language_system
+import com.mgdevlab.opennutrilens.resources.macro_carbs_short
+import com.mgdevlab.opennutrilens.resources.macro_fat_short
+import com.mgdevlab.opennutrilens.resources.macro_protein_short
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_title
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_light_title
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_moderate_title
@@ -126,8 +129,11 @@ fun SettingsScreen(
         "${formatOneDecimal(profile.weightKg)} kg · ${profile.heightCm.roundToInt()} cm · $activityLabel"
     }
 
+    val pShort = stringResource(Res.string.macro_protein_short)
+    val cShort = stringResource(Res.string.macro_carbs_short)
+    val fShort = stringResource(Res.string.macro_fat_short)
     val goalsSubtitle = state.todayGoals?.let { goals ->
-        "${goals.caloriesKcal} kcal · P ${goals.proteinG}g · C ${goals.carbsG}g · F ${goals.fatG}g"
+        "${goals.caloriesKcal} kcal · $pShort ${goals.proteinG}g · $cShort ${goals.carbsG}g · $fShort ${goals.fatG}g"
     }
 
     val aiTierLabel = when (state.aiModelTier) {

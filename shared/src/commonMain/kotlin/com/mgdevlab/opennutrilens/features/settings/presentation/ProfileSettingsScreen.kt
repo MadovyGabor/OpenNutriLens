@@ -55,6 +55,9 @@ import com.mgdevlab.opennutrilens.features.profile.domain.ActivityLevel
 import com.mgdevlab.opennutrilens.features.profile.domain.BiologicalSex
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.back_label
+import com.mgdevlab.opennutrilens.resources.macro_carbs_short
+import com.mgdevlab.opennutrilens.resources.macro_fat_short
+import com.mgdevlab.opennutrilens.resources.macro_protein_short
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_steps
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_subtitle
 import com.mgdevlab.opennutrilens.resources.onboarding_activity_extra_title
@@ -185,6 +188,7 @@ fun ProfileSettingsScreen(
                     onClick = { onIntent(ProfileSettingsIntent.Save) },
                     enabled = !state.isLoading && !state.isSaving,
                     isLoading = state.isSaving,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
@@ -319,8 +323,11 @@ fun ProfileSettingsScreen(
                                 style = MaterialTheme.typography.titleMedium.withTabularFigures(),
                                 color = MaterialTheme.colorScheme.primary,
                             )
+                            val pShort = stringResource(Res.string.macro_protein_short)
+                            val cShort = stringResource(Res.string.macro_carbs_short)
+                            val fShort = stringResource(Res.string.macro_fat_short)
                             Text(
-                                text = "P ${preview.proteinG}g · C ${preview.carbsG}g · F ${preview.fatG}g · ${preview.waterGoalMl} ml",
+                                text = "$pShort ${preview.proteinG}g · $cShort ${preview.carbsG}g · $fShort ${preview.fatG}g · ${preview.waterGoalMl} ml",
                                 style = MaterialTheme.typography.bodyMedium.withTabularFigures(),
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -446,6 +453,7 @@ fun ProfileSettingsScreen(
                 NutriPrimaryButton(
                     text = stringResource(Res.string.settings_profile_sheet_done),
                     onClick = { onIntent(ProfileSettingsIntent.DismissMetricSheet) },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

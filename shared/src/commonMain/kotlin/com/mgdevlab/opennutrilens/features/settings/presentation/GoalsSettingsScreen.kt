@@ -186,6 +186,7 @@ fun GoalsSettingsScreen(
                     onClick = { onIntent(GoalsSettingsIntent.Save) },
                     enabled = !state.isLoading && !state.isSaving,
                     isLoading = state.isSaving,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         },

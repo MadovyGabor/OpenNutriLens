@@ -461,7 +461,7 @@
     <string name="settings_section_system">Rendszer</string>
     <string name="settings_profile_row_title">Profil és testadatok</string>
     <string name="settings_goals_row_title">Célok és terv</string>
-    <string name="settings_ai_row_title">AI és API-kulcs (BYOK)</string>
+    <string name="settings_ai_row_title">AI és API-kulcs</string>
     <string name="settings_theme_system">Rendszer</string>
     <string name="settings_theme_light">Világos</string>
     <string name="settings_theme_dark">Sötét</string>

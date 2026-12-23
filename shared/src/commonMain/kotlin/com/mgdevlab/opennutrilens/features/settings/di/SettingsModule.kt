@@ -11,7 +11,6 @@ import com.mgdevlab.opennutrilens.features.settings.presentation.GoalsSettingsVi
 import com.mgdevlab.opennutrilens.features.settings.presentation.ProfileSettingsViewModel
 import com.mgdevlab.opennutrilens.features.settings.presentation.SettingsViewModel
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -19,8 +18,19 @@ val settingsModule: Module = module {
     single<GeminiKeyRepository> { LocalGeminiKeyRepository(get()) }
     single<GeminiKeyValidator> { KtorGeminiKeyValidator(get()) }
 
-    factoryOf(::UpdateProfileMetricsUseCase)
-    factoryOf(::UpdateDailyGoalsUseCase)
+    factory {
+        UpdateProfileMetricsUseCase(
+            profileRepository = get(),
+            tdeeCalculator = get(),
+            onboardingValidator = get(),
+        )
+    }
+    factory {
+        UpdateDailyGoalsUseCase(
+            profileRepository = get(),
+            onboardingValidator = get(),
+        )
+    }
 
     viewModel {
         SettingsViewModel(
