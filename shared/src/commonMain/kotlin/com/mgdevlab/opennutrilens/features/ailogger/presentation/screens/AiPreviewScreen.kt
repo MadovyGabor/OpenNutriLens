@@ -216,7 +216,7 @@ fun AiPreviewScreen(
                             onValueChange = { onIntent(AiLoggerIntent.UpdateRefinementInput(it)) },
                             onMicClick = { speechLauncher.launch(state.effectiveDictationLanguageTag) },
                             onSubmit = { onIntent(AiLoggerIntent.SubmitRefinement) },
-                            showHeader = true,
+                            showHeader = false,
                         )
                         NutriPrimaryButton(
                             text = stringResource(Res.string.ai_logger_save_meal),
