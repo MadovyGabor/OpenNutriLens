@@ -338,11 +338,12 @@ data class DailyMacroTargets(
     val fatG: Int = ObserveDashboardUseCase.DEFAULT_FAT_G,
 )
 
-/** Origin of a unified local search result. */
+/** Origin of a unified search result. */
 enum class FoodSearchSource {
     HISTORY,
     BASE_FOOD,
     CACHED_BARCODE,
+    ONLINE_OPEN_FOOD_FACTS,
     TEMPLATE,
 }
 
@@ -380,6 +381,7 @@ data class FoodSearchResult(
     val portionOptions: List<PortionOption>,
     val category: BaseFoodCategory? = null,
     val imageUrl: String? = null,
+    val localImagePath: String? = null,
     val isLiquid: Boolean = false,
     val densityGPerMl: Double = 1.0,
     val typicalPieceGrams: Double? = null,
@@ -462,3 +464,104 @@ data class CreateTemplateInput(
     val defaultMealSlot: MealSlot,
     val ingredients: List<CreateTemplateIngredientInput>,
 )
+
+/**
+ * Shared pure Kotlin mapper converting a [CachedProduct] into a [FoodSearchResult] so cached
+ * barcode searches, online Open Food Facts results, and barcode scans produce identical shapes.
+ */
+fun CachedProduct.toFoodSearchResult(
+    source: FoodSearchSource = FoodSearchSource.CACHED_BARCODE,
+): FoodSearchResult {
+    val serving = servingWeightG?.takeIf { it > 0.0 }
+    val pack = packageWeightG?.takeIf { it > 0.0 }
+    val defaultG = serving ?: 100.0
+    val displayUnit = if (isLiquid) MeasurementUnit.MILLILITERS else MeasurementUnit.GRAMS
+    val hundredKind = if (isLiquid) SizePresetKind.HUNDRED_ML else SizePresetKind.HUNDRED_G
+
+    val options = buildList {
+        if (serving != null) {
+            add(
+                PortionOption(
+                    id = "barcode_serving",
+                    unit = PortionUnit.SERVING,
+                    grams = MacroCalculator.roundOneDecimal(serving),
+                    isDefault = true,
+                ),
+            )
+        }
+        add(
+            PortionOption(
+                id = "barcode_100g",
+                unit = null,
+                grams = 100.0,
+                isDefault = serving == null,
+            ),
+        )
+        if (pack != null && pack != serving && pack != 100.0) {
+            add(
+                PortionOption(
+                    id = "barcode_package",
+                    unit = PortionUnit.PACKAGE,
+                    grams = MacroCalculator.roundOneDecimal(pack),
+                    isDefault = false,
+                ),
+            )
+        }
+    }
+
+    val presets = buildList {
+        if (serving != null) {
+            val roundedServing = MacroCalculator.roundOneDecimal(serving)
+            add(
+                SizePreset(
+                    id = "barcode_serving",
+                    kind = SizePresetKind.SERVING,
+                    grams = roundedServing,
+                    displayUnit = displayUnit,
+                    displayAmount = roundedServing,
+                ),
+            )
+        }
+        add(
+            SizePreset(
+                id = "barcode_100g",
+                kind = hundredKind,
+                grams = 100.0,
+                displayUnit = displayUnit,
+                displayAmount = 100.0,
+            ),
+        )
+        if (pack != null && pack != serving && pack != 100.0) {
+            val roundedPack = MacroCalculator.roundOneDecimal(pack)
+            add(
+                SizePreset(
+                    id = "barcode_package",
+                    kind = SizePresetKind.PACKAGE,
+                    grams = roundedPack,
+                    displayUnit = displayUnit,
+                    displayAmount = roundedPack,
+                ),
+            )
+        }
+    }
+
+    return FoodSearchResult(
+        id = "barcode_$barcode",
+        source = source,
+        title = productName,
+        subtitle = brand?.takeIf { it.isNotBlank() },
+        defaultGrams = MacroCalculator.roundOneDecimal(defaultG),
+        caloriesPer100g = caloriesPer100g,
+        proteinPer100g = proteinPer100g,
+        carbsPer100g = carbsPer100g,
+        fatPer100g = fatPer100g,
+        portionOptions = options,
+        imageUrl = imageUrl,
+        localImagePath = localImagePath,
+        isLiquid = isLiquid,
+        sizePresets = presets,
+        usageCount = 1,
+        lastUsedEpochMs = updatedAtEpochMs,
+        cachedProduct = this,
+    )
+}

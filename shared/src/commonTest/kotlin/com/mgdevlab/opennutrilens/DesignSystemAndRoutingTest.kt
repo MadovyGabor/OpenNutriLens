@@ -60,6 +60,8 @@ class DesignSystemAndRoutingTest {
         val profileSettingsEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.ProfileSettings)
         val goalsSettingsEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.GoalsSettings)
         val aiSettingsEncoded = json.encodeToString(AppRoute.serializer(), AppRoute.AiSettings)
+        val barcodeFlow = AppRoute.BarcodeFlow(dateIso = "2026-06-17", slotName = "LUNCH", editBarcode = "5991234567890")
+        val barcodeEncoded = json.encodeToString(AppRoute.serializer(), barcodeFlow)
 
         assertEquals(AppRoute.Onboarding, json.decodeFromString(AppRoute.serializer(), onboardingEncoded))
         assertEquals(AppRoute.Dashboard, json.decodeFromString(AppRoute.serializer(), dashboardEncoded))
@@ -67,5 +69,6 @@ class DesignSystemAndRoutingTest {
         assertEquals(AppRoute.ProfileSettings, json.decodeFromString(AppRoute.serializer(), profileSettingsEncoded))
         assertEquals(AppRoute.GoalsSettings, json.decodeFromString(AppRoute.serializer(), goalsSettingsEncoded))
         assertEquals(AppRoute.AiSettings, json.decodeFromString(AppRoute.serializer(), aiSettingsEncoded))
+        assertEquals(barcodeFlow, json.decodeFromString(AppRoute.serializer(), barcodeEncoded))
     }
 }

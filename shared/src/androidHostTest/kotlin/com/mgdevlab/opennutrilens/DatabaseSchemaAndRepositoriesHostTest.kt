@@ -10,6 +10,7 @@ import com.mgdevlab.opennutrilens.core.platform.MealPhotoStorage
 import com.mgdevlab.opennutrilens.features.barcode.data.LocalBarcodeCacheRepository
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeSource
 import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
+import com.mgdevlab.opennutrilens.features.barcode.domain.ProductUnit
 import com.mgdevlab.opennutrilens.features.hydration.data.LocalWaterRepository
 import com.mgdevlab.opennutrilens.features.hydration.domain.WaterLog
 import com.mgdevlab.opennutrilens.features.meals.data.LocalMealRepository
@@ -88,6 +89,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 4, 5)
         OpenNutriLensDatabase.Schema.migrate(driver, 5, 6)
         OpenNutriLensDatabase.Schema.migrate(driver, 6, 7)
+        OpenNutriLensDatabase.Schema.migrate(driver, 7, 8)
         val database = OpenNutriLensDatabase(driver)
         val prefsRepo = LocalAppPreferencesRepository(database)
 
@@ -138,6 +140,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 4, 5)
         OpenNutriLensDatabase.Schema.migrate(driver, 5, 6)
         OpenNutriLensDatabase.Schema.migrate(driver, 6, 7)
+        OpenNutriLensDatabase.Schema.migrate(driver, 7, 8)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalProfileRepository(database)
 
@@ -191,6 +194,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 4, 5)
         OpenNutriLensDatabase.Schema.migrate(driver, 5, 6)
         OpenNutriLensDatabase.Schema.migrate(driver, 6, 7)
+        OpenNutriLensDatabase.Schema.migrate(driver, 7, 8)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalTemplateRepository(database)
 
@@ -461,6 +465,80 @@ class DatabaseSchemaAndRepositoriesHostTest {
 
         assertTrue((repo.save(offEntry, forceOverwrite = true) as OperationResult.Success).data)
         assertEquals("OFF Generic Name", (repo.getByBarcode(userEntry.barcode) as OperationResult.Success).data?.productName)
+
+        driver.close()
+    }
+
+    @Test
+    fun migrationFromV7ToV8AddsImageAndUnitColumnsToCachedBarcodes() = runTest {
+        val driver = JdbcSqliteDriver(
+            url = JdbcSqliteDriver.IN_MEMORY,
+            properties = Properties().apply { put("foreign_keys", "true") },
+        )
+        driver.execute(
+            identifier = null,
+            sql = """
+                CREATE TABLE app_metadata (
+                    meta_key TEXT NOT NULL PRIMARY KEY,
+                    meta_value TEXT NOT NULL
+                );
+            """.trimIndent(),
+            parameters = 0,
+        )
+        for (v in 1..6) {
+            OpenNutriLensDatabase.Schema.migrate(driver, v.toLong(), (v + 1).toLong())
+        }
+        driver.execute(
+            identifier = null,
+            sql = """
+                INSERT INTO cached_barcodes (
+                    barcode, product_name, brand, calories_per_100g, protein_per_100g,
+                    carbs_per_100g, fat_per_100g, serving_weight_g, package_weight_g,
+                    source, is_user_override, cached_at_epoch_ms, updated_at_epoch_ms
+                ) VALUES (
+                    '5991234567890', 'Legacy Kefir', 'Mizo', 55.0, 3.2, 4.5, 2.8,
+                    200.0, 450.0, 'OPEN_FOOD_FACTS', 0, 1000, 1000
+                );
+            """.trimIndent(),
+            parameters = 0,
+        )
+        OpenNutriLensDatabase.Schema.migrate(driver, 7, 8)
+        val database = OpenNutriLensDatabase(driver)
+        val deletedPaths = mutableListOf<String>()
+        val photoStorage = object : MealPhotoStorage {
+            override suspend fun deleteIfExists(relativePath: String) {
+                deletedPaths.add(relativePath)
+            }
+            override suspend fun readBytes(relativePath: String): ByteArray? = null
+            override fun resolveDisplayModel(relativePath: String): Any? = null
+        }
+        val repo = LocalBarcodeCacheRepository(database, mealPhotoStorage = photoStorage)
+
+        val migrated = (repo.getByBarcode("5991234567890") as OperationResult.Success).data
+        assertNotNull(migrated)
+        assertNull(migrated.imageUrl)
+        assertNull(migrated.localImagePath)
+        assertEquals(ProductUnit.G, migrated.unit)
+
+        val updated = migrated.copy(
+            imageUrl = "https://images.openfoodfacts.org/kefir.jpg",
+            localImagePath = "meal_photos/kefir_1.jpg",
+            unit = ProductUnit.ML,
+            isUserOverride = true,
+            updatedAtEpochMs = 2000L,
+        )
+        assertTrue((repo.save(updated, forceOverwrite = true) as OperationResult.Success).data)
+        val reloaded = (repo.getByBarcode("5991234567890") as OperationResult.Success).data
+        assertEquals(ProductUnit.ML, reloaded?.unit)
+        assertEquals("https://images.openfoodfacts.org/kefir.jpg", reloaded?.imageUrl)
+        assertEquals("meal_photos/kefir_1.jpg", reloaded?.localImagePath)
+
+        val replaced = updated.copy(localImagePath = "meal_photos/kefir_2.jpg", updatedAtEpochMs = 3000L)
+        assertTrue((repo.save(replaced, forceOverwrite = true) as OperationResult.Success).data)
+        assertEquals(listOf("meal_photos/kefir_1.jpg"), deletedPaths)
+
+        repo.deleteByBarcode("5991234567890")
+        assertEquals(listOf("meal_photos/kefir_1.jpg", "meal_photos/kefir_2.jpg"), deletedPaths)
 
         driver.close()
     }

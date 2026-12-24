@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -41,16 +42,25 @@ import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSearchField
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSecondaryButton
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionHeader
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriTextAction
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
+import com.mgdevlab.opennutrilens.core.presentation.components.ProductThumbnail
 import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchResult
 import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchSource
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchFilter
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerIntent
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.OnlineSearchState
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.SearchScreenState
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.foodCategoryBadgeColors
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.foodCategoryOrSourceIcon
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.back_label
+import com.mgdevlab.opennutrilens.resources.barcode_search_online_empty
+import com.mgdevlab.opennutrilens.resources.barcode_search_online_error
+import com.mgdevlab.opennutrilens.resources.barcode_search_online_loading
+import com.mgdevlab.opennutrilens.resources.barcode_search_online_offline
+import com.mgdevlab.opennutrilens.resources.barcode_search_online_section
+import com.mgdevlab.opennutrilens.resources.barcode_try_again
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_grams
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_kcal
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_macros_compact
@@ -150,7 +160,7 @@ fun FoodSearchScreen(
                 ) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
-            } else if (searchState.localResults.isEmpty()) {
+            } else if (searchState.localResults.isEmpty() && searchState.onlineSearch is OnlineSearchState.Idle) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -234,31 +244,160 @@ fun FoodSearchScreen(
                             }
                         }
                     } else {
-                        if (searchState.query.isNotBlank()) {
-                            item(key = "header_local") {
-                                NutriSectionHeader(
-                                    title = stringResource(Res.string.logger_search_section_local),
-                                    modifier = Modifier.padding(
-                                        horizontal = spacing.lg,
-                                        vertical = spacing.sm,
-                                    ),
+                        if (searchState.localResults.isNotEmpty()) {
+                            if (searchState.query.isNotBlank()) {
+                                item(key = "header_local") {
+                                    NutriSectionHeader(
+                                        title = stringResource(Res.string.logger_search_section_local),
+                                        modifier = Modifier.padding(
+                                            horizontal = spacing.lg,
+                                            vertical = spacing.sm,
+                                        ),
+                                    )
+                                }
+                            }
+                            itemsIndexed(
+                                items = searchState.localResults,
+                                key = { _, item -> item.id },
+                            ) { index, result ->
+                                SearchResultRow(
+                                    result = result,
+                                    onClick = { onSelectFood(result) },
                                 )
+                                if (index < searchState.localResults.lastIndex) {
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                                        modifier = Modifier.padding(start = 72.dp, end = spacing.lg),
+                                    )
+                                }
                             }
                         }
-                        itemsIndexed(
-                            items = searchState.localResults,
-                            key = { _, item -> item.id },
-                        ) { index, result ->
-                            SearchResultRow(
-                                result = result,
-                                onClick = { onSelectFood(result) },
+                    }
+
+                    // Online Open Food Facts results appended below local results
+                    val online = searchState.onlineSearch
+                    if (online !is OnlineSearchState.Idle) {
+                        item(key = "header_online") {
+                            NutriSectionHeader(
+                                title = stringResource(Res.string.barcode_search_online_section),
+                                modifier = Modifier.padding(
+                                    start = spacing.lg,
+                                    end = spacing.lg,
+                                    top = if (searchState.localResults.isNotEmpty()) spacing.lg else spacing.sm,
+                                    bottom = spacing.sm,
+                                ),
                             )
-                            if (index < searchState.localResults.lastIndex) {
-                                HorizontalDivider(
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    modifier = Modifier.padding(start = 72.dp, end = spacing.lg),
-                                )
+                        }
+                        when (online) {
+                            OnlineSearchState.Loading -> {
+                                item(key = "online_loading") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 56.dp)
+                                            .padding(horizontal = spacing.lg, vertical = spacing.sm),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                                    ) {
+                                        CircularProgressIndicator(
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Text(
+                                            text = stringResource(Res.string.barcode_search_online_loading),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
                             }
+                            is OnlineSearchState.Success -> {
+                                itemsIndexed(
+                                    items = online.results,
+                                    key = { _, item -> "online_${item.id}" },
+                                ) { index, result ->
+                                    SearchResultRow(
+                                        result = result,
+                                        onClick = { onSelectFood(result) },
+                                    )
+                                    if (index < online.results.lastIndex) {
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                                            modifier = Modifier.padding(start = 72.dp, end = spacing.lg),
+                                        )
+                                    }
+                                }
+                            }
+                            OnlineSearchState.Empty -> {
+                                item(key = "online_empty") {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = spacing.lg, vertical = spacing.md),
+                                        horizontalAlignment = if (searchState.localResults.isEmpty()) {
+                                            Alignment.CenterHorizontally
+                                        } else {
+                                            Alignment.Start
+                                        },
+                                        verticalArrangement = Arrangement.spacedBy(spacing.md),
+                                    ) {
+                                        Text(
+                                            text = stringResource(
+                                                if (searchState.localResults.isEmpty()) {
+                                                    Res.string.logger_search_empty_message
+                                                } else {
+                                                    Res.string.barcode_search_online_empty
+                                                },
+                                            ),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        if (searchState.localResults.isEmpty() && !searchState.isPickerMode) {
+                                            NutriSecondaryButton(
+                                                text = stringResource(Res.string.logger_search_empty_cta),
+                                                onClick = onSwitchToManual,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            is OnlineSearchState.Error -> {
+                                item(key = "online_error") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 56.dp)
+                                            .padding(horizontal = spacing.lg, vertical = spacing.sm),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CloudOff,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                if (online.isOffline) {
+                                                    Res.string.barcode_search_online_offline
+                                                } else {
+                                                    Res.string.barcode_search_online_error
+                                                },
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        NutriTextAction(
+                                            text = stringResource(Res.string.barcode_try_again),
+                                            onClick = { onIntent(MealLoggerIntent.RetryOnlineSearch) },
+                                        )
+                                    }
+                                }
+                            }
+                            OnlineSearchState.Idle -> Unit
                         }
                     }
                 }
@@ -405,20 +544,16 @@ private fun SearchResultRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        Surface(
+        ProductThumbnail(
+            localImagePath = result.localImagePath,
+            remoteImageUrl = result.imageUrl,
+            fallbackIcon = foodCategoryOrSourceIcon(result),
+            fallbackContainerColor = badgeContainer,
+            fallbackIconTint = badgeTint,
             shape = MaterialTheme.shapes.small,
-            color = badgeContainer,
+            fallbackIconSize = 22.dp,
             modifier = Modifier.size(44.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = foodCategoryOrSourceIcon(result),
-                    contentDescription = null,
-                    tint = badgeTint,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
+        )
 
         Column(
             modifier = Modifier.weight(1f),
