@@ -51,6 +51,7 @@ class KtorGeminiMealAnalyzer(
         val userPrompt = GeminiPromptBuilder.buildInitialUserPrompt(
             promptText = request.promptText,
             hasPhoto = !request.photoJpegBase64.isNullOrBlank(),
+            languageTag = request.languageTag,
         )
         return executeGenerateContent(
             apiKey = cleanedKey,
@@ -74,6 +75,7 @@ class KtorGeminiMealAnalyzer(
             currentDraft = request.currentDraft,
             refinementInstruction = request.refinementInstruction,
             hasPhoto = !request.photoJpegBase64.isNullOrBlank(),
+            languageTag = request.languageTag,
         )
         return executeGenerateContent(
             apiKey = cleanedKey,

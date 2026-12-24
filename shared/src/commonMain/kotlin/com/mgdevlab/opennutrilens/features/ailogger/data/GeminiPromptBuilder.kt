@@ -8,16 +8,17 @@ object GeminiPromptBuilder {
 
     fun buildSystemInstruction(languageTag: String): String {
         val outputLanguage = resolveOutputLanguage(languageTag)
+        val examples = resolveNamingExamples(languageTag)
         return """
             You are an expert registered nutritionist and portion estimator for OpenNutriLens.
             Respond ONLY with valid JSON matching the provided schema.
             LANGUAGE REQUIREMENT: Write ALL text fields (`mealName`, `items[].name`, `hiddenFats[].name`, and `assumptions`) strictly in $outputLanguage.
 
             NAMING RULES (STRICT):
-            - Every `mealName`, `items[].name`, and `hiddenFats[].name` MUST be written strictly in $outputLanguage (Hungarian / Slovak / English).
+            - Every `mealName`, `items[].name`, and `hiddenFats[].name` MUST be written strictly in $outputLanguage.
             - Maximum 2–4 words per ingredient name.
             - NO parentheses `(...)`, NO English translations, NO cooking/brand essays, and NO portion notes inside ingredient names.
-            - Example: `"Tojás"` (NOT `"Scrambled eggs (approx. 3 large, cooked in oil)"`), `"Csirkemell"` (NOT `"Grilled chicken breast fillet (without skin)"`).
+            - Example: $examples.
             - Put brief assumptions ONLY in `assumptions` (max 1 short sentence in $outputLanguage).
             
             CENTRAL EUROPEAN CUISINE AWARENESS:
@@ -44,9 +45,11 @@ object GeminiPromptBuilder {
     fun buildInitialUserPrompt(
         promptText: String?,
         hasPhoto: Boolean,
+        languageTag: String = "en",
     ): String {
         val cleanedText = promptText?.trim().orEmpty()
-        return when {
+        val outputLanguage = resolveOutputLanguage(languageTag)
+        val base = when {
             hasPhoto && cleanedText.isNotEmpty() ->
                 "Analyze this meal photo together with the user's note: \"$cleanedText\". Estimate all visible ingredients and any hidden cooking fats."
             hasPhoto ->
@@ -54,15 +57,18 @@ object GeminiPromptBuilder {
             else ->
                 "Analyze this meal description: \"$cleanedText\". Estimate realistic portion sizes in grams, macros, and any likely hidden cooking fats."
         }
+        return "$base Write all returned names and notes strictly in $outputLanguage (short 2–4 word names, no parentheses)."
     }
 
     fun buildRefinementUserPrompt(
         currentDraft: AiMealDraft,
         refinementInstruction: String,
         hasPhoto: Boolean,
+        languageTag: String = "en",
     ): String {
         val visibleItemsText = formatItems(currentDraft.items)
         val hiddenFatsText = formatItems(currentDraft.hiddenFats)
+        val outputLanguage = resolveOutputLanguage(languageTag)
         val photoClause = if (hasPhoto) " Keep the attached meal photo in mind." else ""
         return """
             Current meal breakdown:
@@ -72,7 +78,7 @@ object GeminiPromptBuilder {
             
             User correction: "$refinementInstruction".$photoClause
             Apply the user's correction while keeping unchanged ingredients intact, and return the complete updated JSON breakdown.
-            Keep all names short (2–4 words), strictly in the active app language, with no parentheses or extra notes inside names.
+            Keep all names short (2–4 words), strictly in $outputLanguage, with no parentheses or extra notes inside names.
         """.trimIndent()
     }
 
@@ -89,6 +95,18 @@ object GeminiPromptBuilder {
             normalized.startsWith("hu") -> "Hungarian"
             normalized.startsWith("sk") -> "Slovak"
             else -> "English"
+        }
+    }
+
+    private fun resolveNamingExamples(languageTag: String): String {
+        val normalized = languageTag.trim().lowercase()
+        return when {
+            normalized.startsWith("hu") ->
+                "\"Tojás\" (NOT \"Scrambled eggs (approx. 3 large, cooked in oil)\"), \"Csirkemell\" (NOT \"Grilled chicken breast fillet (without skin)\")"
+            normalized.startsWith("sk") ->
+                "\"Vajcia\" (NOT \"Scrambled eggs (approx. 3 large, cooked in oil)\"), \"Kuracie prsia\" (NOT \"Grilled chicken breast fillet (without skin)\")"
+            else ->
+                "\"Eggs\" (NOT \"Scrambled eggs (approx. 3 large, cooked in oil)\"), \"Chicken breast\" (NOT \"Grilled chicken breast fillet (without skin)\")"
         }
     }
 }

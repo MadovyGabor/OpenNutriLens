@@ -299,8 +299,20 @@ class KtorGeminiMealAnalyzerTest {
     fun systemInstructionEnforcesShortLocalizedNamesWithoutParentheses() {
         val huPrompt = GeminiPromptBuilder.buildSystemInstruction("hu")
         assertTrue(huPrompt.contains("Hungarian"))
+        assertTrue(huPrompt.contains("Tojás"))
         assertTrue(huPrompt.contains("2–4 words"))
         assertTrue(huPrompt.contains("NO parentheses"))
         assertTrue(huPrompt.contains("NO English translations"))
+
+        val skPrompt = GeminiPromptBuilder.buildSystemInstruction("sk")
+        assertTrue(skPrompt.contains("Slovak"))
+        assertTrue(skPrompt.contains("Vajcia"))
+
+        val enPrompt = GeminiPromptBuilder.buildSystemInstruction("en")
+        assertTrue(enPrompt.contains("English"))
+        assertTrue(enPrompt.contains("Chicken breast"))
+
+        val huUserPrompt = GeminiPromptBuilder.buildInitialUserPrompt(null, hasPhoto = true, languageTag = "hu")
+        assertTrue(huUserPrompt.contains("strictly in Hungarian"))
     }
 }
