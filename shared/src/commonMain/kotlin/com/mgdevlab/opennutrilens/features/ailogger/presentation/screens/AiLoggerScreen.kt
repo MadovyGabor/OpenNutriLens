@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -239,26 +240,34 @@ fun AiLoggerScreen(
             val hasFlash = cameraController?.hasFlash == true
             val isFlashOn = cameraController?.isFlashOn == true
 
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.lg, vertical = spacing.sm),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(spacing.md),
+                    .imePadding(),
             ) {
-                // Exact 1:1 square live camera viewfinder or attached photo preview
-                Box(
+                val cameraSize = minOf(
+                    maxWidth - (spacing.lg * 2),
+                    maxHeight - 248.dp,
+                    360.dp,
+                ).coerceAtLeast(220.dp)
+
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 420.dp)
-                        .aspectRatio(1f)
-                        .clip(MaterialTheme.shapes.large)
-                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = spacing.lg, vertical = spacing.xs),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
+                    // Responsive 1:1 square live camera viewfinder or attached photo preview
+                    Box(
+                        modifier = Modifier
+                            .size(cameraSize)
+                            .clip(MaterialTheme.shapes.large)
+                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                    ) {
                     if (photoPath == null) {
                         SquareCameraViewfinder(
                             onPhotoCaptured = { relativePath ->
@@ -333,7 +342,7 @@ fun AiLoggerScreen(
                     label = "camera_controls_transition",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(72.dp),
+                        .height(64.dp),
                 ) { showingLiveCamera ->
                     if (showingLiveCamera) {
                         Row(
@@ -523,10 +532,9 @@ fun AiLoggerScreen(
                     )
                 }
 
-                // Subtle rotating tip filling the breathing room above Analyze with AI
-                AiRotatingTipRow(
-                    modifier = Modifier.padding(top = spacing.xs),
-                )
+                // Subtle rotating tip card filling the breathing room above Analyze with AI
+                AiRotatingTipRow()
+                }
             }
         }
     }
