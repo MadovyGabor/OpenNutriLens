@@ -39,7 +39,9 @@ class LogSearchResultUseCase(
 
         val source = when (result.source) {
             FoodSearchSource.TEMPLATE -> MealSource.TEMPLATE
-            FoodSearchSource.CACHED_BARCODE -> MealSource.BARCODE
+            FoodSearchSource.CACHED_BARCODE,
+            FoodSearchSource.ONLINE_OPEN_FOOD_FACTS,
+            -> MealSource.BARCODE
             FoodSearchSource.HISTORY -> MealSource.MANUAL
             FoodSearchSource.BASE_FOOD -> MealSource.MANUAL
         }
@@ -93,6 +95,7 @@ class LogSearchResultUseCase(
 
             FoodSearchSource.BASE_FOOD,
             FoodSearchSource.CACHED_BARCODE,
+            FoodSearchSource.ONLINE_OPEN_FOOD_FACTS,
             -> emptyList()
         }
 

@@ -185,3 +185,21 @@ val DarkStatusColors = StatusColors(
 )
 
 val LocalStatusColors = staticCompositionLocalOf { LightStatusColors }
+
+@Immutable
+data class OverlayColors(
+    val scrim: Color,
+    val onScrim: Color,
+)
+
+val LightOverlayColors = OverlayColors(
+    scrim = Color(0xFF000000),
+    onScrim = Color(0xFFFFFFFF),
+)
+
+val DarkOverlayColors = OverlayColors(
+    scrim = Color(0xFF000000),
+    onScrim = Color(0xFFFFFFFF),
+)
+
+val LocalOverlayColors = staticCompositionLocalOf { LightOverlayColors }

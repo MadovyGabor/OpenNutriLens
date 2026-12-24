@@ -86,11 +86,11 @@
   - [x] Gemini API Structured Output (`kotlinx.serialization` JSON schema)
   - [x] Live editable AI Preview Card (editable ingredient rows + separate hidden fat/oil row + confidence badge + proportional gram scaling with manual macro override)
 
-- [ ] **7. Barcode Scanner & Self-Learning Label Reader** (Branch: `feat/barcode-scanner`)
-  - [ ] `GmsBarcodeScanner` integration via `BarcodeScannerBridge`
-  - [ ] Lookup order: local `cached_barcodes` SQLDelight table → Open Food Facts v2 API (plus online Open Food Facts text search with product images displayed below local results)
-  - [ ] Portion quick-chips on log: `100g` / `1 serving` / `Whole package` / custom grams
-  - [ ] Self-learning AI nutrition-label photo fallback that parses 100g values (plus serving/package weight when present) and caches the barcode locally
+- [x] **7. Barcode Scanner & Self-Learning Label Reader** (Branch: `feat/barcode-scanner`)
+  - [x] `GmsBarcodeScanner` integration via `BarcodeScannerBridge`
+  - [x] Lookup order: local `cached_barcodes` SQLDelight table → Open Food Facts v2 API (plus online Open Food Facts text search with product images displayed below local results)
+  - [x] Portion quick-chips on log: `100g` / `1 serving` / `Whole package` / custom grams
+  - [x] Self-learning AI nutrition-label photo fallback that parses 100g values (plus serving/package weight when present) and caches the barcode locally
 
 - [ ] **8. Backup Export & Import** (Branch: `feat/backup-export`)
   - [ ] 1-tap JSON Export & Import via `BackupFileBridge` (meals, templates, goals, cached barcodes) with **Merge (by UUID) vs. Full Overwrite** option

@@ -1,8 +1,6 @@
 package com.mgdevlab.opennutrilens.features.onboarding.presentation.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,7 +40,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mgdevlab.opennutrilens.core.designsystem.MacroValueStyle
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriHeroCard
@@ -86,14 +83,19 @@ fun AnimatedPlanSummaryCard(
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val macroColors = OpenNutriLensTheme.macroColors
+    val motion = OpenNutriLensTheme.motion
     val progress = remember { Animatable(0f) }
 
     LaunchedEffect(plan.caloriesKcal, plan.proteinG, plan.carbsG, plan.fatG, goalType) {
-        progress.snapTo(0f)
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing),
-        )
+        if (motion.reducedMotion) {
+            progress.snapTo(1f)
+        } else {
+            progress.snapTo(0f)
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = motion.emphasisTween(),
+            )
+        }
     }
 
     val kcalUnit = stringResource(Res.string.unit_kcal)
@@ -170,9 +172,7 @@ fun AnimatedPlanSummaryCard(
                     )
                     Text(
                         text = animatedCalories.toString(),
-                        style = MaterialTheme.typography.headlineMedium
-                            .copy(fontSize = 36.sp, lineHeight = 42.sp)
-                            .withTabularFigures(),
+                        style = MaterialTheme.typography.displayMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(

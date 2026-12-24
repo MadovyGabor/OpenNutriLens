@@ -256,14 +256,10 @@ fun TactileRulerPicker(
                         verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
                     ) {
-                        val numberStyle = MaterialTheme.typography.headlineMedium
-                            .copy(
-                                fontSize = 40.sp,
-                                lineHeight = 46.sp,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            .withTabularFigures()
+                        val numberStyle = MaterialTheme.typography.displayLarge.copy(
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
 
                         if (isEditing) {
                             BasicTextField(

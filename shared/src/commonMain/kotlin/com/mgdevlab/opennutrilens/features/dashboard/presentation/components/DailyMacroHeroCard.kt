@@ -1,12 +1,10 @@
 package com.mgdevlab.opennutrilens.features.dashboard.presentation.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,8 +35,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
+import com.mgdevlab.opennutrilens.core.designsystem.RingReadoutStyle
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriHeroCard
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
 import com.mgdevlab.opennutrilens.features.dashboard.domain.DailySummary
@@ -68,27 +66,33 @@ fun DailyMacroHeroCard(
     val spacing = OpenNutriLensTheme.spacing
     val macroColors = OpenNutriLensTheme.macroColors
     val statusColors = OpenNutriLensTheme.statusColors
+    val motion = OpenNutriLensTheme.motion
 
     val calories = summary.calories
     val animatedRingFraction by animateFloatAsState(
         targetValue = calories.clampedFraction,
-        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        animationSpec = motion.emphasisTween(),
         label = "calorieRingFraction",
     )
 
     val isGoalAchieved = calories.status == GoalStatus.ACHIEVED
     val isExceeded = calories.status == GoalStatus.EXCEEDED
 
-    val pulseTransition = rememberInfiniteTransition(label = "goalPulse")
-    val pulseScale by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (isGoalAchieved) 1.035f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "goalPulseScale",
-    )
+    val pulseScale = if (motion.reducedMotion || !isGoalAchieved) {
+        1f
+    } else {
+        val pulseTransition = rememberInfiniteTransition(label = "goalPulse")
+        val animated by pulseTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.035f,
+            animationSpec = infiniteRepeatable(
+                animation = motion.ambientTween(),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "goalPulseScale",
+        )
+        animated
+    }
 
     val ringColor = when (calories.status) {
         GoalStatus.IN_PROGRESS -> macroColors.calories
@@ -171,9 +175,7 @@ fun DailyMacroHeroCard(
 
                     Text(
                         text = primaryReadout,
-                        style = MaterialTheme.typography.titleLarge
-                            .copy(fontSize = 21.sp, lineHeight = 26.sp)
-                            .withTabularFigures(),
+                        style = RingReadoutStyle,
                         color = if (isExceeded) {
                             statusColors.errorAccent
                         } else {
@@ -228,10 +230,11 @@ private fun MacroProgressBarRow(
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val statusColors = OpenNutriLensTheme.statusColors
+    val motion = OpenNutriLensTheme.motion
 
     val animatedFraction by animateFloatAsState(
         targetValue = progress.clampedFraction,
-        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        animationSpec = motion.emphasisTween(),
         label = "macroBar_$label",
     )
     val barColor = if (progress.status == GoalStatus.EXCEEDED) {

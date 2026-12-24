@@ -3,7 +3,12 @@ package com.mgdevlab.opennutrilens
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheError
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeSource
 import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
+import com.mgdevlab.opennutrilens.features.barcode.domain.OpenFoodFactsClient
+import com.mgdevlab.opennutrilens.features.barcode.domain.OpenFoodFactsError
+import com.mgdevlab.opennutrilens.features.barcode.domain.ProductUnit
+import com.mgdevlab.opennutrilens.features.barcode.domain.SearchOpenFoodFactsUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealError
@@ -23,13 +28,16 @@ import com.mgdevlab.opennutrilens.features.meallogger.domain.LogTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualAmountUnit
 import com.mgdevlab.opennutrilens.features.meallogger.domain.PortionOptionKind
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SaveMealAsTemplateUseCase
+import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchFilter
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchLocalFoodsUseCase
+import com.mgdevlab.opennutrilens.features.meallogger.domain.toFoodSearchResult
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.CustomPortionPresetKind
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.ManualValidationError
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerEffect
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerIntent
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerMessage
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerViewModel
+import com.mgdevlab.opennutrilens.features.meallogger.presentation.OnlineSearchState
 import com.mgdevlab.opennutrilens.features.profile.domain.DailyGoals
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileError
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
@@ -439,10 +447,200 @@ class MealLoggerViewModelTest {
         assertEquals(228.0, vm.state.value.detail.liveMacros()?.caloriesKcal)
     }
 
+    @Test
+    fun onlineOffSearchDebouncesCachesOnSelectAndHandlesQuickPortions() = runTest(testDispatcher) {
+        val offProduct = CachedProduct(
+            barcode = "5991111222233",
+            productName = "Mizo Laktózmentes Tej",
+            brand = "Mizo",
+            caloriesPer100g = 47.0,
+            proteinPer100g = 3.2,
+            carbsPer100g = 4.7,
+            fatPer100g = 1.5,
+            servingWeightG = 250.0,
+            packageWeightG = 1000.0,
+            source = BarcodeSource.OPEN_FOOD_FACTS,
+            unit = ProductUnit.ML,
+            cachedAtEpochMs = 1000L,
+            updatedAtEpochMs = 1000L,
+        )
+        val barcodeRepo = FakeBarcodeRepo()
+        val offClient = FakeOffClient(searchResult = OperationResult.Success(listOf(offProduct)))
+        val vm = createViewModel(barcodeRepo = barcodeRepo, offClient = offClient)
+        advanceUntilIdle()
+
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.SEARCH, MealSlot.BREAKFAST, today, "hu"))
+        advanceUntilIdle()
+
+        // Short query (< 3 chars) stays Idle
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("te"))
+        advanceUntilIdle()
+        assertEquals(OnlineSearchState.Idle, vm.state.value.search.onlineSearch)
+        assertEquals(0, offClient.searchCalls)
+
+        // Switching to non-ALL filter keeps online search Idle
+        vm.onIntent(MealLoggerIntent.SelectSearchFilter(SearchFilter.BASE_FOODS))
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("mizo"))
+        advanceUntilIdle()
+        assertEquals(OnlineSearchState.Idle, vm.state.value.search.onlineSearch)
+
+        // Switching back to ALL with >= 3 chars triggers search after debounce
+        vm.onIntent(MealLoggerIntent.SelectSearchFilter(SearchFilter.ALL))
+        testScheduler.advanceTimeBy(MealLoggerViewModel.ONLINE_SEARCH_DEBOUNCE_MS + 50L)
+        advanceUntilIdle()
+        assertEquals(1, offClient.searchCalls)
+        val success = vm.state.value.search.onlineSearch as OnlineSearchState.Success
+        assertEquals("5991111222233", success.results.single().cachedProduct?.barcode)
+
+        // Selecting opens detail WITHOUT caching into local barcode history until actually logged
+        vm.onIntent(MealLoggerIntent.SelectFoodForDetail(success.results.single(), pickerMode = false))
+        advanceUntilIdle()
+        assertNull(barcodeRepo.stored["5991111222233"])
+
+        // Confirming/logging caches the product locally
+        vm.onIntent(MealLoggerIntent.ConfirmFoodDetail)
+        advanceUntilIdle()
+        assertNotNull(barcodeRepo.stored["5991111222233"])
+
+        // Quick-portion selection sets exact option + quantity
+        val mlOption = vm.state.value.detail.portionOptions.first { it.kind == PortionOptionKind.MILLILITER }
+        vm.onIntent(MealLoggerIntent.SelectDetailQuickPortion(mlOption.id, "100"))
+        assertEquals(mlOption.id, vm.state.value.detail.selectedOptionId)
+        assertEquals("100", vm.state.value.detail.quantityInput)
+
+        // Refresh after editing product updates active detail state
+        val edited = offProduct.copy(productName = "Mizo Tej (Edited)", isUserOverride = true)
+        vm.onIntent(MealLoggerIntent.RefreshFoodDetailProduct(edited))
+        advanceUntilIdle()
+        assertEquals("Mizo Tej (Edited)", vm.state.value.detail.result?.title)
+    }
+
+    @Test
+    fun onlineOffSearchErrorDoesNotClearLocalResults() = runTest(testDispatcher) {
+        val offClient = FakeOffClient(searchResult = OperationResult.Error(OpenFoodFactsError.OfflineOrNetwork))
+        val vm = createViewModel(offClient = offClient)
+        advanceUntilIdle()
+
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.SEARCH, MealSlot.BREAKFAST, today, "en"))
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("kifli"))
+        testScheduler.advanceTimeBy(MealLoggerViewModel.ONLINE_SEARCH_DEBOUNCE_MS + 50L)
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.search.localResults.isNotEmpty())
+        assertEquals(OnlineSearchState.Error(isOffline = true), vm.state.value.search.onlineSearch)
+    }
+
+    @Test
+    fun onlineOffTimeoutMapsToNonOfflineError() = runTest(testDispatcher) {
+        val offClient = FakeOffClient(searchResult = OperationResult.Error(OpenFoodFactsError.Timeout))
+        val vm = createViewModel(offClient = offClient)
+        advanceUntilIdle()
+
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.SEARCH, MealSlot.BREAKFAST, today, "hu"))
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("kefir"))
+        testScheduler.advanceTimeBy(MealLoggerViewModel.ONLINE_SEARCH_DEBOUNCE_MS + 50L)
+        advanceUntilIdle()
+
+        assertEquals(OnlineSearchState.Error(isOffline = false), vm.state.value.search.onlineSearch)
+    }
+
+    @Test
+    fun rapidSearchQueryUpdateIgnoresStaleInFlightFailure() = runTest(testDispatcher) {
+        val firstCallGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var callCount = 0
+        val offClient = object : OpenFoodFactsClient {
+            override suspend fun fetchByBarcode(
+                barcode: String,
+                languageTag: String,
+            ): OperationResult<CachedProduct, OpenFoodFactsError> = OperationResult.Error(OpenFoodFactsError.NotFound)
+
+            override suspend fun searchProducts(
+                query: String,
+                languageTag: String,
+                pageSize: Int,
+            ): OperationResult<List<CachedProduct>, OpenFoodFactsError> {
+                callCount++
+                return if (callCount == 1) {
+                    firstCallGate.await()
+                    OperationResult.Error(OpenFoodFactsError.OfflineOrNetwork)
+                } else {
+                    OperationResult.Success(
+                        listOf(
+                            CachedProduct(
+                                barcode = "777",
+                                productName = "Fresh Kefir",
+                                caloriesPer100g = 52.0,
+                                proteinPer100g = 3.2,
+                                carbsPer100g = 4.0,
+                                fatPer100g = 2.5,
+                                source = BarcodeSource.OPEN_FOOD_FACTS,
+                                cachedAtEpochMs = 1L,
+                                updatedAtEpochMs = 1L,
+                            ),
+                        ),
+                    )
+                }
+            }
+        }
+        val vm = MealLoggerViewModel(
+            searchLocalFoodsUseCase = SearchLocalFoodsUseCase(
+                baseFoodCatalog = StaticBaseFoodCatalog(),
+                mealRepository = FakeMealRepo(),
+                templateRepository = FakeTemplateRepo(),
+                barcodeCacheRepository = FakeBarcodeRepo(),
+            ),
+            searchOpenFoodFactsUseCase = SearchOpenFoodFactsUseCase(offClient),
+            barcodeCacheRepository = FakeBarcodeRepo(),
+            logManualMealUseCase = LogManualMealUseCase(FakeMealRepo(), SaveMealAsTemplateUseCase(FakeTemplateRepo(), fixedClock) { "t1" }, fixedClock) { "m1" },
+            logSearchResultUseCase = LogSearchResultUseCase(FakeMealRepo(), FakeTemplateRepo(), fixedClock) { "s1" },
+            logTemplateUseCase = LogTemplateUseCase(FakeMealRepo(), FakeTemplateRepo(), fixedClock) { "l1" },
+            createTemplateUseCase = CreateTemplateUseCase(FakeTemplateRepo(), fixedClock) { "c1" },
+            mealRepository = FakeMealRepo(),
+            templateRepository = FakeTemplateRepo(),
+            profileRepository = FakeProfileRepo(),
+        )
+        advanceUntilIdle()
+
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.SEARCH, MealSlot.BREAKFAST, today, "hu"))
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("kef"))
+        testScheduler.advanceTimeBy(MealLoggerViewModel.ONLINE_SEARCH_DEBOUNCE_MS + 10L)
+        testScheduler.runCurrent()
+
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("kefir"))
+        firstCallGate.complete(Unit)
+        testScheduler.advanceTimeBy(MealLoggerViewModel.ONLINE_SEARCH_DEBOUNCE_MS + 50L)
+        advanceUntilIdle()
+
+        val onlineState = vm.state.value.search.onlineSearch
+        assertTrue(onlineState is OnlineSearchState.Success)
+        assertEquals(listOf("Fresh Kefir"), onlineState.results.map { it.title })
+    }
+
+    @Test
+    fun barcodeProductWith100gPackageStillExposesPackageOption() = runTest(testDispatcher) {
+        val product = CachedProduct(
+            barcode = "599100",
+            productName = "Cottage Cheese",
+            caloriesPer100g = 98.0,
+            proteinPer100g = 12.0,
+            carbsPer100g = 3.0,
+            fatPer100g = 4.0,
+            packageWeightG = 100.0,
+            source = BarcodeSource.OPEN_FOOD_FACTS,
+            cachedAtEpochMs = 1L,
+            updatedAtEpochMs = 1L,
+        )
+        val vm = createViewModel()
+        vm.onIntent(MealLoggerIntent.SelectFoodForDetail(product.toFoodSearchResult(), pickerMode = false))
+        assertTrue(vm.state.value.detail.portionOptions.any { it.kind == PortionOptionKind.PACKAGE })
+    }
+
     private fun createViewModel(
         mealRepo: FakeMealRepo = FakeMealRepo(),
         templateRepo: FakeTemplateRepo = FakeTemplateRepo(),
         profileRepo: FakeProfileRepo = FakeProfileRepo(),
+        barcodeRepo: FakeBarcodeRepo = FakeBarcodeRepo(),
+        offClient: FakeOffClient = FakeOffClient(),
     ): MealLoggerViewModel {
         var idSeq = 1
         val saveAsTemplate = SaveMealAsTemplateUseCase(templateRepo, fixedClock) { "tpl-${idSeq++}" }
@@ -451,8 +649,10 @@ class MealLoggerViewModelTest {
                 baseFoodCatalog = StaticBaseFoodCatalog(),
                 mealRepository = mealRepo,
                 templateRepository = templateRepo,
-                barcodeCacheRepository = FakeBarcodeRepo(),
+                barcodeCacheRepository = barcodeRepo,
             ),
+            searchOpenFoodFactsUseCase = SearchOpenFoodFactsUseCase(offClient),
+            barcodeCacheRepository = barcodeRepo,
             logManualMealUseCase = LogManualMealUseCase(mealRepo, saveAsTemplate, fixedClock) { "man-${idSeq++}" },
             logSearchResultUseCase = LogSearchResultUseCase(mealRepo, templateRepo, fixedClock) { "sr-${idSeq++}" },
             logTemplateUseCase = LogTemplateUseCase(mealRepo, templateRepo, fixedClock) { "tl-${idSeq++}" },
@@ -498,11 +698,46 @@ class MealLoggerViewModelTest {
     }
 
     private class FakeBarcodeRepo : BarcodeCacheRepository {
-        override suspend fun getByBarcode(barcode: String): OperationResult<CachedProduct?, BarcodeCacheError> = OperationResult.Success(null)
-        override suspend fun getAll(): OperationResult<List<CachedProduct>, BarcodeCacheError> = OperationResult.Success(emptyList())
-        override suspend fun save(product: CachedProduct, forceOverwrite: Boolean): OperationResult<Boolean, BarcodeCacheError> = OperationResult.Success(true)
-        override suspend fun deleteByBarcode(barcode: String): OperationResult<Unit, BarcodeCacheError> = OperationResult.Success(Unit)
-        override suspend fun clearAll(): OperationResult<Unit, BarcodeCacheError> = OperationResult.Success(Unit)
+        val stored = mutableMapOf<String, CachedProduct>()
+        override suspend fun getByBarcode(barcode: String): OperationResult<CachedProduct?, BarcodeCacheError> =
+            OperationResult.Success(stored[barcode])
+        override suspend fun getAll(): OperationResult<List<CachedProduct>, BarcodeCacheError> =
+            OperationResult.Success(stored.values.toList())
+        override suspend fun save(product: CachedProduct, forceOverwrite: Boolean): OperationResult<Boolean, BarcodeCacheError> {
+            val existing = stored[product.barcode]
+            if (existing != null && existing.isUserOverride && !product.isUserOverride && !forceOverwrite) {
+                return OperationResult.Success(false)
+            }
+            stored[product.barcode] = product
+            return OperationResult.Success(true)
+        }
+        override suspend fun deleteByBarcode(barcode: String): OperationResult<Unit, BarcodeCacheError> {
+            stored.remove(barcode)
+            return OperationResult.Success(Unit)
+        }
+        override suspend fun clearAll(): OperationResult<Unit, BarcodeCacheError> {
+            stored.clear()
+            return OperationResult.Success(Unit)
+        }
+    }
+
+    private class FakeOffClient(
+        private val searchResult: OperationResult<List<CachedProduct>, OpenFoodFactsError> = OperationResult.Success(emptyList()),
+    ) : OpenFoodFactsClient {
+        var searchCalls: Int = 0
+        override suspend fun fetchByBarcode(
+            barcode: String,
+            languageTag: String,
+        ): OperationResult<CachedProduct, OpenFoodFactsError> = OperationResult.Error(OpenFoodFactsError.NotFound)
+
+        override suspend fun searchProducts(
+            query: String,
+            languageTag: String,
+            pageSize: Int,
+        ): OperationResult<List<CachedProduct>, OpenFoodFactsError> {
+            searchCalls++
+            return searchResult
+        }
     }
 
     private class FakeProfileRepo(initial: DailyGoals? = null) : ProfileRepository {

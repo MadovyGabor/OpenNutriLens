@@ -53,8 +53,8 @@ import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerInt
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.TemplateComposerIngredient
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.TemplateComposerState
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.TemplateComposerValidationError
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriMacrosEditorCard
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.MealSlotDropdown
-import com.mgdevlab.opennutrilens.features.meallogger.presentation.components.NutritionLabelMacroCard
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.back_label
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_grams
@@ -453,7 +453,7 @@ private fun ManualIngredientDialog(
                     }
                 }
 
-                NutritionLabelMacroCard(
+                NutriMacrosEditorCard(
                     proteinInput = draft.proteinInput,
                     carbsInput = draft.carbsInput,
                     fatInput = draft.fatInput,

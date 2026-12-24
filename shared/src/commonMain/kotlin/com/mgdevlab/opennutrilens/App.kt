@@ -59,13 +59,18 @@ import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerMessage
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerViewModel
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.screens.AiLoggerScreen
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.screens.AiPreviewScreen
+import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeEffect
+import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeIntent
+import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeMessage
+import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeViewModel
+import com.mgdevlab.opennutrilens.features.barcode.presentation.screens.BarcodeFlowScreen
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardRouteScreen
+import com.mgdevlab.opennutrilens.features.meallogger.domain.toFoodSearchResult
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerEffect
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerIntent
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerMessage
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerViewModel
-import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.ComingSoonLoggerScreen
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.FoodDetailScreen
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.FoodSearchScreen
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.ManualEntryScreen
@@ -87,6 +92,10 @@ import com.mgdevlab.opennutrilens.resources.ai_logger_error_speech_unavailable
 import com.mgdevlab.opennutrilens.resources.ai_logger_msg_saved
 import com.mgdevlab.opennutrilens.resources.ai_logger_msg_saved_with_template
 import com.mgdevlab.opennutrilens.resources.back_label
+import com.mgdevlab.opennutrilens.resources.barcode_msg_product_deleted
+import com.mgdevlab.opennutrilens.resources.barcode_msg_product_saved
+import com.mgdevlab.opennutrilens.resources.barcode_msg_product_updated
+import com.mgdevlab.opennutrilens.resources.barcode_scanner_error_title
 import com.mgdevlab.opennutrilens.resources.diag_barcode
 import com.mgdevlab.opennutrilens.resources.diag_database
 import com.mgdevlab.opennutrilens.resources.diag_health_connect
@@ -123,7 +132,7 @@ private val AppNavSavedStateConfig = SavedStateConfiguration {
             subclass(AppRoute.ManualEntry::class, AppRoute.ManualEntry.serializer())
             subclass(AppRoute.Templates::class, AppRoute.Templates.serializer())
             subclass(AppRoute.TemplateComposer::class, AppRoute.TemplateComposer.serializer())
-            subclass(AppRoute.ComingSoonLogger::class, AppRoute.ComingSoonLogger.serializer())
+            subclass(AppRoute.BarcodeFlow::class, AppRoute.BarcodeFlow.serializer())
             subclass(AppRoute.AiLogger::class, AppRoute.AiLogger.serializer())
             subclass(AppRoute.AiPreview::class, AppRoute.AiPreview.serializer())
             subclass(AppRoute.StatsDayDetail::class, AppRoute.StatsDayDetail.serializer())
@@ -181,7 +190,65 @@ fun App(
             val loggerState by mealLoggerViewModel.state.collectAsState()
             val aiLoggerViewModel: AiLoggerViewModel = koinViewModel()
             val aiLoggerState by aiLoggerViewModel.state.collectAsState()
+            val barcodeViewModel: BarcodeViewModel = koinViewModel()
+            val barcodeState by barcodeViewModel.state.collectAsState()
             val snackbarController: SnackbarController = koinInject()
+
+            LaunchedEffect(barcodeViewModel) {
+                barcodeViewModel.effects.collect { effect ->
+                    when (effect) {
+                        is BarcodeEffect.OpenFoodDetail -> {
+                            if (effect.isEditingExisting) {
+                                mealLoggerViewModel.onIntent(
+                                    MealLoggerIntent.RefreshFoodDetailProduct(effect.product),
+                                )
+                                if (backStack.lastOrNull() is AppRoute.BarcodeFlow && backStack.size > 1) {
+                                    backStack.removeAt(backStack.lastIndex)
+                                }
+                            } else {
+                                val targetDate = loggerState.targetDate ?: barcodeState.targetDate
+                                val slot = loggerState.selectedSlot
+                                mealLoggerViewModel.onIntent(
+                                    MealLoggerIntent.SelectFoodForDetail(
+                                        result = effect.product.toFoodSearchResult(),
+                                        pickerMode = false,
+                                    ),
+                                )
+                                if (backStack.lastOrNull() is AppRoute.BarcodeFlow) {
+                                    backStack.removeAt(backStack.lastIndex)
+                                }
+                                backStack.add(
+                                    AppRoute.FoodDetail(
+                                        dateIso = targetDate?.toString().orEmpty(),
+                                        slotName = slot.name,
+                                        pickerMode = false,
+                                    ),
+                                )
+                            }
+                        }
+                        BarcodeEffect.ProductDeleted -> {
+                            // Pop BarcodeFlow and the edited FoodDetail route so the user lands back safely.
+                            if (backStack.size > 1 && backStack.lastOrNull() is AppRoute.BarcodeFlow) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                            if (backStack.size > 1 && backStack.lastOrNull() is AppRoute.FoodDetail) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                        }
+                        BarcodeEffect.NavigateToAiSettings -> {
+                            backStack.add(AppRoute.AiSettings)
+                        }
+                        BarcodeEffect.PopBack -> {
+                            if (backStack.size > 1) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                        }
+                        is BarcodeEffect.ShowMessage -> {
+                            snackbarController.showSnackbar(effect.toSnackbarEvent())
+                        }
+                    }
+                }
+            }
 
             LaunchedEffect(aiLoggerViewModel) {
                 aiLoggerViewModel.effects.collect { effect ->
@@ -239,12 +306,15 @@ fun App(
                 LaunchedEffect(effectiveLocale) {
                     mealLoggerViewModel.onIntent(MealLoggerIntent.UpdateLanguageTag(effectiveLocale))
                     aiLoggerViewModel.onIntent(AiLoggerIntent.UpdateLanguageTag(effectiveLocale))
+                    barcodeViewModel.onIntent(BarcodeIntent.UpdateLanguageTag(effectiveLocale))
                 }
                 key(if (LocalAppLocale.rebuildsTreeOnChange) loadedState.languageTag else null) {
                     NavDisplay(
                         backStack = backStack,
                         onBack = {
-                            if (backStack.lastOrNull() == AppRoute.AiPreview && aiLoggerState.draft != null) {
+                            if (backStack.lastOrNull() is AppRoute.BarcodeFlow) {
+                                barcodeViewModel.onIntent(BarcodeIntent.NavigateBack)
+                            } else if (backStack.lastOrNull() == AppRoute.AiPreview && aiLoggerState.draft != null) {
                                 aiLoggerViewModel.onIntent(AiLoggerIntent.RequestLeavePreview)
                             } else if (backStack.size > 1) {
                                 backStack.removeAt(backStack.lastIndex)
@@ -323,8 +393,19 @@ fun App(
                                                     slotName = resolvedSlot.name,
                                                 )
                                             }
-                                            LoggerEntryMode.BARCODE,
-                                            -> AppRoute.ComingSoonLogger(modeName = mode.name)
+                                            LoggerEntryMode.BARCODE -> {
+                                                barcodeViewModel.onIntent(
+                                                    BarcodeIntent.StartScanSession(
+                                                        date = date,
+                                                        slot = resolvedSlot,
+                                                        languageTag = effectiveLocale,
+                                                    ),
+                                                )
+                                                AppRoute.BarcodeFlow(
+                                                    dateIso = date.toString(),
+                                                    slotName = resolvedSlot.name,
+                                                )
+                                            }
                                         }
                                         backStack.add(targetRoute)
                                     },
@@ -384,6 +465,24 @@ fun App(
                                         if (backStack.size > 1) {
                                             backStack.removeAt(backStack.lastIndex)
                                         }
+                                    },
+                                    onEditBarcodeProduct = { cachedProduct ->
+                                        val targetDate = loggerState.targetDate ?: return@FoodDetailScreen
+                                        barcodeViewModel.onIntent(
+                                            BarcodeIntent.StartEditExistingProduct(
+                                                product = cachedProduct,
+                                                date = targetDate,
+                                                slot = loggerState.selectedSlot,
+                                                languageTag = effectiveLocale,
+                                            ),
+                                        )
+                                        backStack.add(
+                                            AppRoute.BarcodeFlow(
+                                                dateIso = targetDate.toString(),
+                                                slotName = loggerState.selectedSlot.name,
+                                                editBarcode = cachedProduct.barcode,
+                                            ),
+                                        )
                                     },
                                 )
                             }
@@ -452,14 +551,10 @@ fun App(
                                     },
                                 )
                             }
-                            entry<AppRoute.ComingSoonLogger> { route ->
-                                ComingSoonLoggerScreen(
-                                    isAiMode = route.modeName == LoggerEntryMode.AI_PHOTO_VOICE.name,
-                                    onBack = {
-                                        if (backStack.size > 1) {
-                                            backStack.removeAt(backStack.lastIndex)
-                                        }
-                                    },
+                            entry<AppRoute.BarcodeFlow> {
+                                BarcodeFlowScreen(
+                                    state = barcodeState,
+                                    onIntent = barcodeViewModel::onIntent,
                                 )
                             }
                             entry<AppRoute.AiLogger> {
@@ -743,6 +838,41 @@ private fun AiLoggerEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when (
     )
     AiLoggerMessage.INVALID_ITEM_INPUT -> SnackbarEvent(
         message = UiText.StringRes(Res.string.ai_logger_error_invalid_item),
+        kind = SnackbarKind.ERROR,
+    )
+}
+
+private fun BarcodeEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when (message) {
+    BarcodeMessage.PRODUCT_SAVED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.barcode_msg_product_saved, arrayOf(productName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    BarcodeMessage.PRODUCT_UPDATED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.barcode_msg_product_updated, arrayOf(productName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    BarcodeMessage.PRODUCT_DELETED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.barcode_msg_product_deleted, arrayOf(productName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    BarcodeMessage.DELETE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_save_failed),
+        kind = SnackbarKind.ERROR,
+    )
+    BarcodeMessage.SAVE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_save_failed),
+        kind = SnackbarKind.ERROR,
+    )
+    BarcodeMessage.CAMERA_UNAVAILABLE -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.ai_logger_error_camera_unavailable),
+        kind = SnackbarKind.ERROR,
+    )
+    BarcodeMessage.PHOTO_PROCESSING_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.ai_logger_error_photo_processing),
+        kind = SnackbarKind.ERROR,
+    )
+    BarcodeMessage.SCANNER_UNAVAILABLE -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.barcode_scanner_error_title),
         kind = SnackbarKind.ERROR,
     )
 }

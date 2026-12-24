@@ -29,7 +29,8 @@ import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchSource
 internal fun foodCategoryOrSourceIcon(result: FoodSearchResult): ImageVector {
     return when {
         result.source == FoodSearchSource.TEMPLATE -> Icons.Rounded.Bookmark
-        result.source == FoodSearchSource.CACHED_BARCODE -> Icons.Rounded.QrCode2
+        result.source == FoodSearchSource.CACHED_BARCODE ||
+            result.source == FoodSearchSource.ONLINE_OPEN_FOOD_FACTS -> Icons.Rounded.QrCode2
         result.source == FoodSearchSource.HISTORY && result.category == null -> Icons.Rounded.History
         else -> when {
             result.isLiquid && result.category == BaseFoodCategory.DAIRY_EGGS -> Icons.Rounded.LocalDrink
@@ -60,7 +61,8 @@ internal fun foodCategoryBadgeColors(result: FoodSearchResult): Pair<Color, Colo
         result.source == FoodSearchSource.TEMPLATE -> scheme.secondaryContainer to scheme.secondary
         result.source == FoodSearchSource.HISTORY && result.category == null ->
             scheme.primaryContainer.copy(alpha = 0.55f) to scheme.primary
-        result.source == FoodSearchSource.CACHED_BARCODE -> scheme.surfaceContainerHigh to scheme.secondary
+        result.source == FoodSearchSource.CACHED_BARCODE ||
+            result.source == FoodSearchSource.ONLINE_OPEN_FOOD_FACTS -> scheme.surfaceContainerHigh to scheme.secondary
         else -> when (result.category) {
             BaseFoodCategory.BAKERY_GRAINS -> scheme.tertiaryContainer.copy(alpha = 0.55f) to scheme.onTertiaryContainer
             BaseFoodCategory.MEAT_POULTRY_FISH -> scheme.primaryContainer.copy(alpha = 0.45f) to scheme.primary

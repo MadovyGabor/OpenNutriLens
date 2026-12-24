@@ -42,12 +42,16 @@ fun NutriStepHeader(
     backContentDescription: String? = null,
 ) {
     val spacing = OpenNutriLensTheme.spacing
+    val motion = OpenNutriLensTheme.motion
     val targetProgress = if (totalSteps > 0) {
         (currentStep.toFloat() / totalSteps.toFloat()).coerceIn(0f, 1f)
     } else {
         0f
     }
-    val animatedProgress by animateFloatAsState(targetValue = targetProgress)
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = motion.mediumTween(),
+    )
 
     Column(
         modifier = modifier.fillMaxWidth(),

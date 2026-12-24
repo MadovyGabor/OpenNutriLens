@@ -44,6 +44,8 @@ val mealLoggerModule: Module = module {
     viewModel {
         MealLoggerViewModel(
             searchLocalFoodsUseCase = get(),
+            searchOpenFoodFactsUseCase = get(),
+            barcodeCacheRepository = get(),
             logManualMealUseCase = get(),
             logSearchResultUseCase = get(),
             logTemplateUseCase = get(),

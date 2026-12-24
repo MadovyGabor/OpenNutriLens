@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
 
 /**
@@ -40,7 +41,13 @@ fun NutriNumberField(
         singleLine = true,
         shape = MaterialTheme.shapes.medium,
         textStyle = MaterialTheme.typography.bodyLarge.withTabularFigures(),
-        label = { Text(text = label) },
+        label = {
+            Text(
+                text = label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         placeholder = placeholder?.let { hint ->
             {
                 Text(

@@ -1,5 +1,6 @@
 package com.mgdevlab.opennutrilens.features.meallogger.presentation
 
+import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meals.domain.SavedTemplate
@@ -13,6 +14,15 @@ import com.mgdevlab.opennutrilens.features.meallogger.domain.ManualAmountUnit
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SearchFilter
 import kotlinx.datetime.LocalDate
 
+/** State of the debounced Open Food Facts online text search section below local results. */
+sealed interface OnlineSearchState {
+    data object Idle : OnlineSearchState
+    data object Loading : OnlineSearchState
+    data class Success(val results: List<FoodSearchResult>) : OnlineSearchState
+    data object Empty : OnlineSearchState
+    data class Error(val isOffline: Boolean) : OnlineSearchState
+}
+
 /** State for `FoodSearchScreen` (both normal meal logging and `pickerMode` for templates). */
 data class SearchScreenState(
     val query: String = "",
@@ -23,6 +33,7 @@ data class SearchScreenState(
     val recentHistoryResults: List<FoodSearchResult> = emptyList(),
     val popularBaseResults: List<FoodSearchResult> = emptyList(),
     val localResults: List<FoodSearchResult> = emptyList(),
+    val onlineSearch: OnlineSearchState = OnlineSearchState.Idle,
     val isPickerMode: Boolean = false,
 )
 
@@ -191,10 +202,16 @@ sealed interface MealLoggerIntent {
         val result: FoodSearchResult,
         val pickerMode: Boolean = false,
     ) : MealLoggerIntent
+    data object RetryOnlineSearch : MealLoggerIntent
 
     // Food Detail intents
     data class UpdateDetailQuantity(val input: String) : MealLoggerIntent
     data class SelectDetailPortionOption(val optionId: String) : MealLoggerIntent
+    data class SelectDetailQuickPortion(
+        val optionId: String,
+        val quantityInput: String,
+    ) : MealLoggerIntent
+    data class RefreshFoodDetailProduct(val product: CachedProduct) : MealLoggerIntent
     data object ConfirmFoodDetail : MealLoggerIntent
 
     // Manual Entry intents (single-item)

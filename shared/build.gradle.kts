@@ -57,6 +57,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.androidx.health.connect)
             implementation(libs.play.services.code.scanner)
+            implementation(libs.play.services.mlkit.barcode.scanning)
             implementation(libs.androidx.security.crypto)
         }
         commonMain.dependencies {

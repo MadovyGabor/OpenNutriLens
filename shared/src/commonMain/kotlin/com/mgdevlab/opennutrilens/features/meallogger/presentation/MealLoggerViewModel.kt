@@ -3,6 +3,10 @@ package com.mgdevlab.opennutrilens.features.meallogger.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
+import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
+import com.mgdevlab.opennutrilens.features.barcode.domain.OpenFoodFactsError
+import com.mgdevlab.opennutrilens.features.barcode.domain.SearchOpenFoodFactsUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
@@ -15,6 +19,8 @@ import com.mgdevlab.opennutrilens.features.meallogger.domain.CreateTemplateUseCa
 import com.mgdevlab.opennutrilens.features.meallogger.domain.DailyConsumedMacros
 import com.mgdevlab.opennutrilens.features.meallogger.domain.DailyMacroTargets
 import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchResult
+import com.mgdevlab.opennutrilens.features.meallogger.domain.FoodSearchSource
+import com.mgdevlab.opennutrilens.features.meallogger.domain.toFoodSearchResult
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LocalSearchCorpus
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LocalSearchOutput
 import com.mgdevlab.opennutrilens.features.meallogger.domain.LogManualMealUseCase
@@ -33,6 +39,7 @@ import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +48,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -50,6 +58,8 @@ import kotlinx.coroutines.launch
  */
 class MealLoggerViewModel(
     private val searchLocalFoodsUseCase: SearchLocalFoodsUseCase,
+    private val searchOpenFoodFactsUseCase: SearchOpenFoodFactsUseCase,
+    private val barcodeCacheRepository: BarcodeCacheRepository,
     private val logManualMealUseCase: LogManualMealUseCase,
     private val logSearchResultUseCase: LogSearchResultUseCase,
     private val logTemplateUseCase: LogTemplateUseCase,
@@ -71,6 +81,7 @@ class MealLoggerViewModel(
     private var nextCustomPortionId: Int = 1
     private var dailyGoalJob: Job? = null
     private var dailyMealsJob: Job? = null
+    private var onlineSearchJob: Job? = null
 
     init {
         observeTemplates()
@@ -87,10 +98,29 @@ class MealLoggerViewModel(
             is MealLoggerIntent.UpdateSearchQuery -> updateSearchQuery(intent.query)
             is MealLoggerIntent.SelectSearchFilter -> selectSearchFilter(intent.filter)
             is MealLoggerIntent.SelectFoodForDetail -> selectFoodForDetail(intent.result, intent.pickerMode)
+            MealLoggerIntent.RetryOnlineSearch -> {
+                val current = _state.value
+                scheduleOnlineSearch(
+                    query = current.search.query,
+                    filter = current.search.activeFilter,
+                    languageTag = current.languageTag,
+                    debounceMillis = 0L,
+                )
+            }
 
             // Food Detail
             is MealLoggerIntent.UpdateDetailQuantity -> updateDetailQuantity(intent.input)
             is MealLoggerIntent.SelectDetailPortionOption -> selectDetailPortionOption(intent.optionId)
+            is MealLoggerIntent.SelectDetailQuickPortion -> _state.update { current ->
+                current.copy(
+                    detail = current.detail.copy(
+                        selectedOptionId = intent.optionId,
+                        quantityInput = sanitizeDecimalInput(intent.quantityInput),
+                        isInvalidAmount = false,
+                    ),
+                )
+            }
+            is MealLoggerIntent.RefreshFoodDetailProduct -> refreshFoodDetailProduct(intent.product)
             MealLoggerIntent.ConfirmFoodDetail -> confirmFoodDetail()
 
             // Manual Entry
@@ -299,6 +329,7 @@ class MealLoggerViewModel(
             )
         }
         if (intent.mode == LoggerEntryMode.SEARCH) {
+            onlineSearchJob?.cancel()
             loadSearchCorpus()
         }
     }
@@ -322,6 +353,8 @@ class MealLoggerViewModel(
             val updated = current.copy(languageTag = languageTag)
             applySearchOutput(updated, updated.search.query, updated.search.activeFilter)
         }
+        val current = _state.value
+        scheduleOnlineSearch(current.search.query, current.search.activeFilter, current.languageTag)
     }
 
     private fun loadSearchCorpus() {
@@ -342,11 +375,78 @@ class MealLoggerViewModel(
         _state.update { current ->
             applySearchOutput(current, query, current.search.activeFilter)
         }
+        val current = _state.value
+        scheduleOnlineSearch(current.search.query, current.search.activeFilter, current.languageTag)
     }
 
     private fun selectSearchFilter(filter: SearchFilter) {
         _state.update { current ->
             applySearchOutput(current, current.search.query, filter)
+        }
+        val current = _state.value
+        scheduleOnlineSearch(current.search.query, current.search.activeFilter, current.languageTag)
+    }
+
+    private fun scheduleOnlineSearch(
+        query: String,
+        filter: SearchFilter,
+        languageTag: String,
+        debounceMillis: Long = ONLINE_SEARCH_DEBOUNCE_MS,
+    ) {
+        onlineSearchJob?.cancel()
+        val trimmed = query.trim()
+        if (filter != SearchFilter.ALL || trimmed.length < SearchOpenFoodFactsUseCase.MIN_QUERY_LENGTH) {
+            _state.update { it.copy(search = it.search.copy(onlineSearch = OnlineSearchState.Idle)) }
+            return
+        }
+        onlineSearchJob = viewModelScope.launch {
+            if (debounceMillis > 0L) {
+                delay(debounceMillis)
+            }
+            _state.update { it.copy(search = it.search.copy(onlineSearch = OnlineSearchState.Loading)) }
+            when (val result = searchOpenFoodFactsUseCase(trimmed, languageTag)) {
+                is OperationResult.Success -> {
+                    if (!isActive ||
+                        _state.value.search.query.trim() != trimmed ||
+                        _state.value.search.activeFilter != filter
+                    ) {
+                        return@launch
+                    }
+                    val localBarcodes = _state.value.search.localResults
+                        .mapNotNull { it.cachedProduct?.barcode }
+                        .toSet()
+                    val mapped = result.data
+                        .filterNot { it.barcode in localBarcodes }
+                        .map { it.toFoodSearchResult(FoodSearchSource.ONLINE_OPEN_FOOD_FACTS) }
+                    _state.update { current ->
+                        current.copy(
+                            search = current.search.copy(
+                                onlineSearch = if (mapped.isEmpty()) {
+                                    OnlineSearchState.Empty
+                                } else {
+                                    OnlineSearchState.Success(mapped)
+                                },
+                            ),
+                        )
+                    }
+                }
+                is OperationResult.Error -> {
+                    if (!isActive ||
+                        _state.value.search.query.trim() != trimmed ||
+                        _state.value.search.activeFilter != filter
+                    ) {
+                        return@launch
+                    }
+                    val isOffline = result.error is OpenFoodFactsError.OfflineOrNetwork
+                    _state.update { current ->
+                        current.copy(
+                            search = current.search.copy(
+                                onlineSearch = OnlineSearchState.Error(isOffline = isOffline),
+                            ),
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -380,8 +480,10 @@ class MealLoggerViewModel(
     }
 
     private fun selectFoodForDetail(result: FoodSearchResult, pickerMode: Boolean) {
-        val options = buildDetailPortionOptions(result)
-        val roundedDefault = MacroCalculator.roundOneDecimal(result.defaultGrams)
+        val isOnlineProduct = result.source == FoodSearchSource.ONLINE_OPEN_FOOD_FACTS && result.cachedProduct != null
+        val effectiveResult = result
+        val options = buildDetailPortionOptions(effectiveResult)
+        val roundedDefault = MacroCalculator.roundOneDecimal(effectiveResult.defaultGrams)
         val exactUnitOption = options.firstOrNull {
             it.kind == PortionOptionKind.MILLILITER || it.kind == PortionOptionKind.GRAM
         }
@@ -391,7 +493,7 @@ class MealLoggerViewModel(
                 MacroCalculator.roundOneDecimal(it.gramsPerUnit) == roundedDefault
         }
         val defaultOption = when {
-            result.directTotalCaloriesKcal != null -> options.firstOrNull()
+            effectiveResult.directTotalCaloriesKcal != null -> options.firstOrNull()
             matchingNamedOption != null -> matchingNamedOption
             options.firstOrNull()?.kind == PortionOptionKind.GRAM ||
                 options.firstOrNull()?.kind == PortionOptionKind.MILLILITER -> options.firstOrNull()
@@ -402,16 +504,16 @@ class MealLoggerViewModel(
             defaultOption == null -> "1"
             defaultOption.kind == PortionOptionKind.MILLILITER -> {
                 val density = defaultOption.gramsPerUnit.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
-                formatNumberInput(result.defaultGrams / density)
+                formatNumberInput(effectiveResult.defaultGrams / density)
             }
-            defaultOption.kind == PortionOptionKind.GRAM -> formatNumberInput(result.defaultGrams)
+            defaultOption.kind == PortionOptionKind.GRAM -> formatNumberInput(effectiveResult.defaultGrams)
             else -> "1"
         }
 
         _state.update {
             it.copy(
                 detail = FoodDetailState(
-                    result = result,
+                    result = effectiveResult,
                     portionOptions = options,
                     selectedOptionId = defaultOption?.id.orEmpty(),
                     quantityInput = initialQuantity,
@@ -421,6 +523,32 @@ class MealLoggerViewModel(
                 ),
             )
         }
+
+        if (isOnlineProduct) {
+            val remoteProduct = result.cachedProduct!!
+            viewModelScope.launch {
+                val existing = when (val lookup = barcodeCacheRepository.getByBarcode(remoteProduct.barcode)) {
+                    is OperationResult.Success -> lookup.data
+                    is OperationResult.Error -> null
+                }
+                if (existing != null && existing.isUserOverride) {
+                    if (_state.value.detail.result?.cachedProduct?.barcode == existing.barcode) {
+                        refreshFoodDetailProduct(existing)
+                    }
+                }
+                // Do NOT persist unconfirmed online peeks into cached_barcodes;
+                // caching happens only when the user actually adds/logs the food.
+            }
+        }
+    }
+
+    private fun refreshFoodDetailProduct(product: CachedProduct) {
+        val currentPickerMode = _state.value.detail.isPickerMode
+        selectFoodForDetail(
+            result = product.toFoodSearchResult(FoodSearchSource.CACHED_BARCODE),
+            pickerMode = currentPickerMode,
+        )
+        refreshSearchCorpusSilently()
     }
 
     private fun updateDetailQuantity(input: String) {
@@ -507,6 +635,12 @@ class MealLoggerViewModel(
                     ),
                 )
             }
+            if (result.source == FoodSearchSource.ONLINE_OPEN_FOOD_FACTS && result.cachedProduct != null) {
+                viewModelScope.launch {
+                    barcodeCacheRepository.save(result.cachedProduct, forceOverwrite = false)
+                    refreshSearchCorpusSilently()
+                }
+            }
             _effects.trySend(MealLoggerEffect.PopToTemplateComposer)
             return
         }
@@ -523,6 +657,9 @@ class MealLoggerViewModel(
                 )
             ) {
                 is OperationResult.Success -> {
+                    if (result.source == FoodSearchSource.ONLINE_OPEN_FOOD_FACTS && result.cachedProduct != null) {
+                        barcodeCacheRepository.save(result.cachedProduct, forceOverwrite = false)
+                    }
                     val loggedKcal = result.macrosForGrams(grams).caloriesKcal.roundToInt()
                     _state.update { current ->
                         current.copy(detail = current.detail.copy(isSaving = false))
@@ -1095,5 +1232,9 @@ class MealLoggerViewModel(
         } else {
             rounded.toString()
         }
+    }
+
+    companion object {
+        const val ONLINE_SEARCH_DEBOUNCE_MS = 500L
     }
 }

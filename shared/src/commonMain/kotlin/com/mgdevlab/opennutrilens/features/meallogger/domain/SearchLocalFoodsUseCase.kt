@@ -76,7 +76,12 @@ class SearchLocalFoodsUseCase(
                     val sortComparator = compareByDescending<FoodSearchResult> { it.usageCount }
                         .thenByDescending { it.lastUsedEpochMs }
                         .thenBy { it.title.lowercase() }
-                    val recentHistory = buildDeduplicatedHistory(corpus.recentMeals, corpus.baseFoods, corpus.templates)
+                    val recentHistory = buildDeduplicatedHistory(
+                        meals = corpus.recentMeals,
+                        baseFoods = corpus.baseFoods,
+                        templates = corpus.templates,
+                        cachedProducts = corpus.cachedProducts,
+                    )
                         .sortedWith(sortComparator)
                         .take(EMPTY_HISTORY_TOP_LIMIT)
                     val popularBase = baseFoodCatalog.getPopularDefaults(POPULAR_DEFAULTS_LIMIT)
@@ -91,8 +96,13 @@ class SearchLocalFoodsUseCase(
                 }
 
                 SearchFilter.HISTORY -> {
-                    val historyResults = buildDeduplicatedHistory(corpus.recentMeals, corpus.baseFoods, corpus.templates)
-                    val barcodeResults = corpus.cachedProducts.map { it.toSearchResult() }
+                    val historyResults = buildDeduplicatedHistory(
+                        meals = corpus.recentMeals,
+                        baseFoods = corpus.baseFoods,
+                        templates = corpus.templates,
+                        cachedProducts = corpus.cachedProducts,
+                    )
+                    val barcodeResults = corpus.cachedProducts.map { it.toFoodSearchResult() }
                     val combined = (historyResults + barcodeResults)
                         .sortedWith(
                             compareByDescending<FoodSearchResult> { it.usageCount }
@@ -155,7 +165,12 @@ class SearchLocalFoodsUseCase(
         languageTag: String,
     ): List<SearchableEntry> = buildList {
         if (filter == SearchFilter.ALL || filter == SearchFilter.HISTORY) {
-            buildDeduplicatedHistory(corpus.recentMeals, corpus.baseFoods, corpus.templates).forEach { result ->
+            buildDeduplicatedHistory(
+                meals = corpus.recentMeals,
+                baseFoods = corpus.baseFoods,
+                templates = corpus.templates,
+                cachedProducts = corpus.cachedProducts,
+            ).forEach { result ->
                 add(
                     SearchableEntry(
                         result = result,
@@ -164,7 +179,7 @@ class SearchLocalFoodsUseCase(
                 )
             }
             corpus.cachedProducts.forEach { product ->
-                val result = product.toSearchResult()
+                val result = product.toFoodSearchResult()
                 val names = listOfNotNull(
                     product.productName,
                     product.brand?.takeIf { it.isNotBlank() }?.let { "$it ${product.productName}" },
@@ -199,6 +214,7 @@ class SearchLocalFoodsUseCase(
         meals: List<LoggedMeal>,
         baseFoods: List<BaseFoodItem>,
         templates: List<SavedTemplate>,
+        cachedProducts: List<CachedProduct>,
     ): List<FoodSearchResult> {
         if (meals.isEmpty()) return emptyList()
         val baseFoodByNormalizedName = mutableMapOf<String, BaseFoodItem>()
@@ -208,6 +224,13 @@ class SearchLocalFoodsUseCase(
                 if (normalized.isNotEmpty() && !baseFoodByNormalizedName.containsKey(normalized)) {
                     baseFoodByNormalizedName[normalized] = food
                 }
+            }
+        }
+        val cachedProductByNormalizedName = mutableMapOf<String, CachedProduct>()
+        cachedProducts.forEach { product ->
+            val normalized = SearchTextNormalizer.normalize(product.productName)
+            if (normalized.isNotEmpty() && !cachedProductByNormalizedName.containsKey(normalized)) {
+                cachedProductByNormalizedName[normalized] = product
             }
         }
         val templateByNormalizedName = templates
@@ -228,6 +251,7 @@ class SearchLocalFoodsUseCase(
                     usageCount = group.size,
                     matchedBaseFood = baseFoodByNormalizedName[normalizedKey],
                     matchedTemplate = templateByNormalizedName[normalizedKey],
+                    matchedCachedProduct = cachedProductByNormalizedName[normalizedKey],
                 )
             }
     }
@@ -236,6 +260,7 @@ class SearchLocalFoodsUseCase(
         usageCount: Int,
         matchedBaseFood: BaseFoodItem?,
         matchedTemplate: SavedTemplate?,
+        matchedCachedProduct: CachedProduct?,
     ): FoodSearchResult {
         val hasGrams = totalGrams > 0.0
         val factor = if (hasGrams) 100.0 / totalGrams else 0.0
@@ -403,9 +428,13 @@ class SearchLocalFoodsUseCase(
             fatPer100g = if (hasGrams) MacroCalculator.roundOneDecimal(totalFatG * factor) else 0.0,
             portionOptions = options,
             sizePresets = presets,
+            imageUrl = matchedCachedProduct?.imageUrl,
+            localImagePath = matchedCachedProduct?.localImagePath,
+            isLiquid = matchedCachedProduct?.isLiquid ?: false,
             usageCount = usageCount,
             lastUsedEpochMs = loggedAtEpochMs,
             historyMeal = this,
+            cachedProduct = matchedCachedProduct,
             directTotalCaloriesKcal = if (!hasGrams) totalCaloriesKcal else null,
             directTotalProteinG = if (!hasGrams) totalProteinG else null,
             directTotalCarbsG = if (!hasGrams) totalCarbsG else null,
@@ -519,93 +548,6 @@ class SearchLocalFoodsUseCase(
             directTotalProteinG = if (!hasGrams) totalProteinG else null,
             directTotalCarbsG = if (!hasGrams) totalCarbsG else null,
             directTotalFatG = if (!hasGrams) totalFatG else null,
-        )
-    }
-
-    private fun CachedProduct.toSearchResult(): FoodSearchResult {
-        val serving = servingWeightG?.takeIf { it > 0.0 }
-        val pack = packageWeightG?.takeIf { it > 0.0 }
-        val defaultG = serving ?: 100.0
-        val options = buildList {
-            if (serving != null) {
-                add(
-                    PortionOption(
-                        id = "barcode_serving",
-                        unit = PortionUnit.SERVING,
-                        grams = MacroCalculator.roundOneDecimal(serving),
-                        isDefault = true,
-                    ),
-                )
-            }
-            add(
-                PortionOption(
-                    id = "barcode_100g",
-                    unit = null,
-                    grams = 100.0,
-                    isDefault = serving == null,
-                ),
-            )
-            if (pack != null && pack != serving && pack != 100.0) {
-                add(
-                    PortionOption(
-                        id = "barcode_package",
-                        unit = PortionUnit.PACKAGE,
-                        grams = MacroCalculator.roundOneDecimal(pack),
-                        isDefault = false,
-                    ),
-                )
-            }
-        }
-        val presets = buildList {
-            if (serving != null) {
-                val roundedServing = MacroCalculator.roundOneDecimal(serving)
-                add(
-                    SizePreset(
-                        id = "barcode_serving",
-                        kind = SizePresetKind.SERVING,
-                        grams = roundedServing,
-                        displayUnit = MeasurementUnit.GRAMS,
-                        displayAmount = roundedServing,
-                    ),
-                )
-            }
-            add(
-                SizePreset(
-                    id = "barcode_100g",
-                    kind = SizePresetKind.HUNDRED_G,
-                    grams = 100.0,
-                    displayUnit = MeasurementUnit.GRAMS,
-                    displayAmount = 100.0,
-                ),
-            )
-            if (pack != null && pack != serving && pack != 100.0) {
-                val roundedPack = MacroCalculator.roundOneDecimal(pack)
-                add(
-                    SizePreset(
-                        id = "barcode_package",
-                        kind = SizePresetKind.PACKAGE,
-                        grams = roundedPack,
-                        displayUnit = MeasurementUnit.GRAMS,
-                        displayAmount = roundedPack,
-                    ),
-                )
-            }
-        }
-        return FoodSearchResult(
-            id = "barcode_$barcode",
-            source = FoodSearchSource.CACHED_BARCODE,
-            title = productName,
-            subtitle = brand?.takeIf { it.isNotBlank() },
-            defaultGrams = MacroCalculator.roundOneDecimal(defaultG),
-            caloriesPer100g = caloriesPer100g,
-            proteinPer100g = proteinPer100g,
-            carbsPer100g = carbsPer100g,
-            fatPer100g = fatPer100g,
-            portionOptions = options,
-            sizePresets = presets,
-            usageCount = 1,
-            lastUsedEpochMs = updatedAtEpochMs,
-            cachedProduct = this,
         )
     }
 

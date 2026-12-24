@@ -47,8 +47,10 @@ sealed interface AppRoute : NavKey {
     ) : AppRoute
 
     @Serializable
-    data class ComingSoonLogger(
-        val modeName: String,
+    data class BarcodeFlow(
+        val dateIso: String,
+        val slotName: String,
+        val editBarcode: String? = null,
     ) : AppRoute
 
     @Serializable

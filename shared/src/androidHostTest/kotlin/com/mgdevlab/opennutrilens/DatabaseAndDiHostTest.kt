@@ -6,6 +6,7 @@ import com.mgdevlab.opennutrilens.core.database.DatabaseDriverFactory
 import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
 import com.mgdevlab.opennutrilens.core.di.coreModule
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
+import com.mgdevlab.opennutrilens.core.platform.BarcodeScannerBridge
 import com.mgdevlab.opennutrilens.core.platform.MealPhotoStorage
 import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
@@ -16,6 +17,11 @@ import com.mgdevlab.opennutrilens.features.ailogger.domain.GeminiMealAnalyzer
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerViewModel
 import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
+import com.mgdevlab.opennutrilens.features.barcode.domain.GeminiLabelAnalyzer
+import com.mgdevlab.opennutrilens.features.barcode.domain.LookupBarcodeUseCase
+import com.mgdevlab.opennutrilens.features.barcode.domain.OpenFoodFactsClient
+import com.mgdevlab.opennutrilens.features.barcode.domain.SearchOpenFoodFactsUseCase
+import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeViewModel
 import com.mgdevlab.opennutrilens.features.dashboard.di.dashboardModule
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardViewModel
 import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
@@ -88,6 +94,12 @@ class DatabaseAndDiHostTest {
                     override fun resolveDisplayModel(relativePath: String): Any? = null
                 }
             }
+            single<BarcodeScannerBridge> {
+                object : BarcodeScannerBridge {
+                    override fun isAvailable(): Boolean = true
+                    override suspend fun scanBarcode(): Result<String?> = Result.success(null)
+                }
+            }
             single<SecureKeyStore> {
                 object : SecureKeyStore {
                     private val store = mutableMapOf<String, String>()
@@ -136,6 +148,11 @@ class DatabaseAndDiHostTest {
         val dashboardViewModel = koinApp.koin.get<DashboardViewModel>()
         val geminiMealAnalyzer = koinApp.koin.get<GeminiMealAnalyzer>()
         val aiLoggerViewModel = koinApp.koin.get<AiLoggerViewModel>()
+        val openFoodFactsClient = koinApp.koin.get<OpenFoodFactsClient>()
+        val geminiLabelAnalyzer = koinApp.koin.get<GeminiLabelAnalyzer>()
+        val lookupBarcodeUseCase = koinApp.koin.get<LookupBarcodeUseCase>()
+        val searchOpenFoodFactsUseCase = koinApp.koin.get<SearchOpenFoodFactsUseCase>()
+        val barcodeViewModel = koinApp.koin.get<BarcodeViewModel>()
         assertNotNull(database)
         assertNotNull(httpClient)
         assertNotNull(snackbarController)
@@ -154,6 +171,11 @@ class DatabaseAndDiHostTest {
         assertNotNull(dashboardViewModel)
         assertNotNull(geminiMealAnalyzer)
         assertNotNull(aiLoggerViewModel)
+        assertNotNull(openFoodFactsClient)
+        assertNotNull(geminiLabelAnalyzer)
+        assertNotNull(lookupBarcodeUseCase)
+        assertNotNull(searchOpenFoodFactsUseCase)
+        assertNotNull(barcodeViewModel)
         httpClient.close()
     }
 }
