@@ -1,5 +1,6 @@
 package com.mgdevlab.opennutrilens.features.dashboard.di
 
+import com.mgdevlab.opennutrilens.features.backup.domain.ObserveBackupBannerStateUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.AdjustWaterIntakeUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveWeekStripUseCase
@@ -36,6 +37,7 @@ val dashboardModule: Module = module {
             appPreferencesRepository = get(),
             wearSyncStatus = get<PhoneWearSyncCoordinator>().status,
             healthConnectSyncGateway = get(),
+            observeBackupBannerStateUseCase = get<ObserveBackupBannerStateUseCase>(),
         )
     }
 }

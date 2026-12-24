@@ -1,15 +1,28 @@
 package com.mgdevlab.opennutrilens.core.platform
 
 class IosBackupFileBridge : BackupFileBridge {
-    override suspend fun exportContent(
+    override fun isSupported(): Boolean = false
+
+    override suspend fun writeBytesToUri(uriString: String, bytes: ByteArray): BackupIoResult<Unit> =
+        BackupIoResult.Failure(BackupIoError.UNSUPPORTED_PLATFORM)
+
+    override suspend fun readBytesFromUri(
+        uriString: String,
+        maxBytes: Long,
+    ): BackupIoResult<ByteArray> =
+        BackupIoResult.Failure(BackupIoError.UNSUPPORTED_PLATFORM)
+
+    override suspend fun writeAutoBackupToFolder(
+        treeUriString: String,
         fileName: String,
         mimeType: String,
-        content: String,
-    ): Result<Unit> = Result.failure(
-        UnsupportedOperationException("iOS backup export is planned for v2.0."),
-    )
+        bytes: ByteArray,
+        rotationPrefix: String,
+        maxRetainedFiles: Int,
+    ): BackupIoResult<Unit> =
+        BackupIoResult.Failure(BackupIoError.UNSUPPORTED_PLATFORM)
 
-    override suspend fun importContent(mimeTypes: List<String>): Result<String?> = Result.failure(
-        UnsupportedOperationException("iOS backup import is planned for v2.0."),
-    )
+    override fun hasPersistedFolderAccess(treeUriString: String): Boolean = false
+
+    override fun releaseFolderPermission(treeUriString: String) = Unit
 }

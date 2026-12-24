@@ -84,4 +84,7 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object HealthConnectSettings : AppRoute
+
+    @Serializable
+    data object BackupSettings : AppRoute
 }

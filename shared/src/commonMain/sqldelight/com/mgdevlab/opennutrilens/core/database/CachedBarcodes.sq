@@ -54,3 +54,7 @@ WHERE barcode = ?;
 
 deleteAll:
 DELETE FROM cached_barcodes;
+
+countAll:
+SELECT COUNT(*)
+FROM cached_barcodes;

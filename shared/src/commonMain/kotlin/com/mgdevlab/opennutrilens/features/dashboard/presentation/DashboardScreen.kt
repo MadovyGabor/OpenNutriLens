@@ -72,6 +72,8 @@ import com.mgdevlab.opennutrilens.resources.dashboard_msg_template_saved
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_added
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_failed
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_water_removed
+import com.mgdevlab.opennutrilens.features.backup.presentation.components.DashboardBackupErrorBanner
+import com.mgdevlab.opennutrilens.features.backup.presentation.components.DashboardBackupReminderCard
 import com.mgdevlab.opennutrilens.resources.dashboard_section_hydration
 import com.mgdevlab.opennutrilens.resources.dashboard_section_meals
 import com.mgdevlab.opennutrilens.resources.dashboard_section_overview
@@ -103,6 +105,7 @@ fun DashboardRouteScreen(
     onOpenDrinkContainersSettings: () -> Unit = {},
     onOpenWearSettings: () -> Unit = {},
     onOpenHealthConnectSettings: () -> Unit = {},
+    onOpenBackupSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     onOpenLogger: (LoggerEntryMode, MealSlot?, LocalDate) -> Unit = { _, _, _ -> },
     onOpenDayDrillDown: (LocalDate) -> Unit = {},
@@ -146,6 +149,7 @@ fun DashboardRouteScreen(
         onOpenDrinkContainersSettings = onOpenDrinkContainersSettings,
         onOpenWearSettings = onOpenWearSettings,
         onOpenHealthConnectSettings = onOpenHealthConnectSettings,
+        onOpenBackupSettings = onOpenBackupSettings,
         onOpenDiagnostics = onOpenDiagnostics,
         onOpenDayDrillDown = onOpenDayDrillDown,
     )
@@ -170,6 +174,7 @@ fun DashboardScreen(
     onOpenDrinkContainersSettings: () -> Unit = {},
     onOpenWearSettings: () -> Unit = {},
     onOpenHealthConnectSettings: () -> Unit = {},
+    onOpenBackupSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     onOpenDayDrillDown: (LocalDate) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -198,6 +203,7 @@ fun DashboardScreen(
                         state = state,
                         onIntent = onIntent,
                         onOpenWearSettings = onOpenWearSettings,
+                        onOpenBackupSettings = onOpenBackupSettings,
                     )
 
                     // Dimmed scrim when speed-dial is open
@@ -250,6 +256,7 @@ fun DashboardScreen(
                         onOpenDrinkContainersSettings = onOpenDrinkContainersSettings,
                         onOpenWearSettings = onOpenWearSettings,
                         onOpenHealthConnectSettings = onOpenHealthConnectSettings,
+                        onOpenBackupSettings = onOpenBackupSettings,
                         onOpenDiagnostics = onOpenDiagnostics,
                     )
                 }
@@ -293,6 +300,7 @@ private fun TodayDashboardContent(
     state: DashboardState,
     onIntent: (DashboardIntent) -> Unit,
     onOpenWearSettings: () -> Unit,
+    onOpenBackupSettings: () -> Unit,
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val totalDays = (state.minDate.daysUntil(state.today)).coerceAtLeast(0) + 1
@@ -373,6 +381,17 @@ private fun TodayDashboardContent(
                                 onJumpToToday = { onIntent(DashboardIntent.JumpToToday) },
                                 onSelectDate = { onIntent(DashboardIntent.SelectDate(it)) },
                             )
+                        }
+                        val autoBackupError = state.backupBanner.autoBackupError
+                        if (autoBackupError != null) {
+                            item(key = "backup_error_banner") {
+                                DashboardBackupErrorBanner(
+                                    error = autoBackupError,
+                                    onFixClick = onOpenBackupSettings,
+                                    onDismissClick = { onIntent(DashboardIntent.DismissBackupErrorBanner) },
+                                    modifier = Modifier.padding(horizontal = spacing.lg),
+                                )
+                            }
                         }
                         item(key = "section_overview_${snapshot.date}") {
                             Row(
@@ -463,6 +482,17 @@ private fun TodayDashboardContent(
                                 },
                                 modifier = Modifier.padding(horizontal = spacing.lg),
                             )
+                        }
+
+                        if (state.backupBanner.showBackupReminder) {
+                            item(key = "backup_reminder_card") {
+                                DashboardBackupReminderCard(
+                                    onSetupClick = onOpenBackupSettings,
+                                    onLaterClick = { onIntent(DashboardIntent.SnoozeBackupReminder) },
+                                    onDisableClick = { onIntent(DashboardIntent.DisableBackupReminder) },
+                                    modifier = Modifier.padding(horizontal = spacing.lg),
+                                )
+                            }
                         }
                     }
                 }

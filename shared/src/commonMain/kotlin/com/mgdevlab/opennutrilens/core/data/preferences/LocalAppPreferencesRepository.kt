@@ -9,6 +9,9 @@ import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferences
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesError
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
+import com.mgdevlab.opennutrilens.core.domain.preferences.AutoBackupFrequency
+import com.mgdevlab.opennutrilens.core.domain.preferences.BackupAutoError
+import com.mgdevlab.opennutrilens.core.domain.preferences.BackupKeyMode
 import com.mgdevlab.opennutrilens.core.domain.preferences.DEFAULT_DRINK_CONTAINER_ID
 import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
 import com.mgdevlab.opennutrilens.core.domain.preferences.WearThemeMode
@@ -159,6 +162,68 @@ class LocalAppPreferencesRepository(
         queries.updateHealthConnectLastSynced(epochMs)
     }
 
+    override suspend fun setBackupEncryptionEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateBackupEncryptionEnabled(if (enabled) 1L else 0L)
+    }
+
+    override suspend fun setBackupKeyMode(
+        mode: BackupKeyMode,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateBackupKeyMode(mode.name)
+    }
+
+    override suspend fun setBackupAutoFrequency(
+        frequency: AutoBackupFrequency,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateBackupAutoFrequency(frequency.name)
+    }
+
+    override suspend fun setBackupAutoFolder(
+        uri: String?,
+        displayName: String?,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateBackupAutoFolder(uri, displayName)
+    }
+
+    override suspend fun setBackupLastManualEpochMs(
+        epochMs: Long?,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateBackupLastManualEpochMs(epochMs)
+    }
+
+    override suspend fun recordAutoBackupSuccess(
+        epochMs: Long,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateBackupAutoSuccess(epochMs)
+    }
+
+    override suspend fun recordAutoBackupError(
+        error: BackupAutoError,
+        epochMs: Long,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateBackupAutoError(error.name, epochMs)
+    }
+
+    override suspend fun setBackupErrorDismissedEpochMs(
+        epochMs: Long?,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateBackupErrorDismissedEpochMs(epochMs)
+    }
+
+    override suspend fun setBackupReminderIntervalDays(
+        days: Int,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateBackupReminderIntervalDays(days.coerceAtLeast(0).toLong())
+    }
+
+    override suspend fun setBackupReminderSnoozedUntilEpochMs(
+        epochMs: Long?,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateBackupReminderSnoozedUntil(epochMs)
+    }
+
     private suspend fun writePreference(
         block: () -> Unit,
     ): OperationResult<Unit, AppPreferencesError> = withContext(ioDispatcher) {
@@ -198,6 +263,20 @@ class LocalAppPreferencesRepository(
         hcWeightWriteEnabled = hc_weight_write_enabled != 0L,
         hcAutoRecalcGoalsOnWeight = hc_auto_recalc_goals_on_weight != 0L,
         hcLastSyncedEpochMs = hc_last_synced_epoch_ms,
+        backupEncryptionEnabled = backup_encryption_enabled != 0L,
+        backupKeyMode = enumValueOrDefault(backup_key_mode, BackupKeyMode.GENERATED),
+        backupAutoFrequency = enumValueOrDefault(backup_auto_frequency, AutoBackupFrequency.OFF),
+        backupAutoFolderUri = backup_auto_folder_uri,
+        backupAutoFolderDisplayName = backup_auto_folder_display_name,
+        backupLastManualEpochMs = backup_last_manual_epoch_ms,
+        backupLastAutoEpochMs = backup_last_auto_epoch_ms,
+        backupLastAutoErrorCode = backup_last_auto_error_code?.let { code ->
+            enumValues<BackupAutoError>().firstOrNull { it.name == code }
+        },
+        backupLastAutoErrorEpochMs = backup_last_auto_error_epoch_ms,
+        backupErrorDismissedEpochMs = backup_error_dismissed_epoch_ms,
+        backupReminderIntervalDays = backup_reminder_interval_days.toInt().coerceAtLeast(0),
+        backupReminderSnoozedUntilEpochMs = backup_reminder_snoozed_until_epoch_ms,
     )
 
     private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String, default: T): T =

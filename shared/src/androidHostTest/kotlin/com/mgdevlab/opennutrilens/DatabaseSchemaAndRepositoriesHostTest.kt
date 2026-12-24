@@ -94,6 +94,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 9, 10)
         OpenNutriLensDatabase.Schema.migrate(driver, 10, 11)
         OpenNutriLensDatabase.Schema.migrate(driver, 11, 12)
+        OpenNutriLensDatabase.Schema.migrate(driver, 12, 13)
         val database = OpenNutriLensDatabase(driver)
         val prefsRepo = LocalAppPreferencesRepository(database)
 
@@ -161,6 +162,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 9, 10)
         OpenNutriLensDatabase.Schema.migrate(driver, 10, 11)
         OpenNutriLensDatabase.Schema.migrate(driver, 11, 12)
+        OpenNutriLensDatabase.Schema.migrate(driver, 12, 13)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalProfileRepository(database)
 
@@ -219,6 +221,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 9, 10)
         OpenNutriLensDatabase.Schema.migrate(driver, 10, 11)
         OpenNutriLensDatabase.Schema.migrate(driver, 11, 12)
+        OpenNutriLensDatabase.Schema.migrate(driver, 12, 13)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalTemplateRepository(database)
 
@@ -531,6 +534,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 9, 10)
         OpenNutriLensDatabase.Schema.migrate(driver, 10, 11)
         OpenNutriLensDatabase.Schema.migrate(driver, 11, 12)
+        OpenNutriLensDatabase.Schema.migrate(driver, 12, 13)
         val database = OpenNutriLensDatabase(driver)
         val deletedPaths = mutableListOf<String>()
         val photoStorage = object : MealPhotoStorage {
@@ -653,6 +657,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 9, 10)
         OpenNutriLensDatabase.Schema.migrate(driver, 10, 11)
         OpenNutriLensDatabase.Schema.migrate(driver, 11, 12)
+        OpenNutriLensDatabase.Schema.migrate(driver, 12, 13)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalBarcodeCacheRepository(database)
 

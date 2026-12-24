@@ -60,6 +60,7 @@ import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerMessage
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerViewModel
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.screens.AiLoggerScreen
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.screens.AiPreviewScreen
+import com.mgdevlab.opennutrilens.features.backup.presentation.BackupSettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeEffect
 import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeIntent
 import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeMessage
@@ -152,6 +153,7 @@ private val AppNavSavedStateConfig = SavedStateConfiguration {
             subclass(AppRoute.DrinkContainersSettings::class, AppRoute.DrinkContainersSettings.serializer())
             subclass(AppRoute.WearSettings::class, AppRoute.WearSettings.serializer())
             subclass(AppRoute.HealthConnectSettings::class, AppRoute.HealthConnectSettings.serializer())
+            subclass(AppRoute.BackupSettings::class, AppRoute.BackupSettings.serializer())
         }
     }
 }
@@ -165,6 +167,8 @@ fun App(
     appViewModel: AppViewModel = koinViewModel(),
     showHealthConnectRationale: Boolean = false,
     onDismissHealthConnectRationale: () -> Unit = {},
+    openBackupSettingsRequested: Boolean = false,
+    onConsumeOpenBackupSettings: () -> Unit = {},
 ) {
     val systemDark = isSystemInDarkTheme()
     val appState by appViewModel.state.collectAsState()
@@ -201,6 +205,15 @@ fun App(
             }
             val backStack = rememberNavBackStack(AppNavSavedStateConfig, initialRoute)
             var pendingTodayJumpDate by remember { mutableStateOf<LocalDate?>(null) }
+
+            LaunchedEffect(openBackupSettingsRequested) {
+                if (openBackupSettingsRequested) {
+                    if (backStack.lastOrNull() != AppRoute.BackupSettings) {
+                        backStack.add(AppRoute.BackupSettings)
+                    }
+                    onConsumeOpenBackupSettings()
+                }
+            }
             val mealLoggerViewModel: MealLoggerViewModel = koinViewModel()
             val loggerState by mealLoggerViewModel.state.collectAsState()
             val aiLoggerViewModel: AiLoggerViewModel = koinViewModel()
@@ -394,6 +407,9 @@ fun App(
                                     },
                                     onOpenHealthConnectSettings = {
                                         backStack.add(AppRoute.HealthConnectSettings)
+                                    },
+                                    onOpenBackupSettings = {
+                                        backStack.add(AppRoute.BackupSettings)
                                     },
                                     onOpenDiagnostics = {
                                         backStack.add(AppRoute.Diagnostics)
@@ -693,6 +709,15 @@ fun App(
                             }
                             entry<AppRoute.HealthConnectSettings> {
                                 HealthConnectSettingsRouteScreen(
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.BackupSettings> {
+                                BackupSettingsRouteScreen(
                                     onBack = {
                                         if (backStack.size > 1) {
                                             backStack.removeAt(backStack.lastIndex)

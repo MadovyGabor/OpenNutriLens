@@ -10,5 +10,6 @@ interface SecureKeyStore {
 
     companion object {
         const val GEMINI_API_KEY = "gemini_api_key"
+        const val BACKUP_ENCRYPTION_KEY = "backup_encryption_key"
     }
 }

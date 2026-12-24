@@ -1,6 +1,8 @@
 package com.mgdevlab.opennutrilens.features.settings.presentation
 
 import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
+import com.mgdevlab.opennutrilens.core.domain.preferences.AutoBackupFrequency
+import com.mgdevlab.opennutrilens.core.domain.preferences.BackupAutoError
 import com.mgdevlab.opennutrilens.core.domain.preferences.DEFAULT_DRINK_CONTAINER_ID
 import com.mgdevlab.opennutrilens.core.platform.HealthConnectAvailability
 import com.mgdevlab.opennutrilens.core.platform.WearNodeAvailability
@@ -29,6 +31,10 @@ data class SettingsState(
     val healthConnectEnabled: Boolean = false,
     val healthConnectPermissionsMissing: Boolean = false,
     val healthConnectLastSyncedEpochMs: Long? = null,
+    val backupAutoFrequency: AutoBackupFrequency = AutoBackupFrequency.OFF,
+    val backupAutoError: BackupAutoError? = null,
+    val backupLastManualEpochMs: Long? = null,
+    val backupLastAutoEpochMs: Long? = null,
 )
 
 /**

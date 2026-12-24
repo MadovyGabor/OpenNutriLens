@@ -38,3 +38,12 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 
 deleteAll:
 DELETE FROM daily_goals;
+
+selectByEffectiveDate:
+SELECT *
+FROM daily_goals
+WHERE effective_from_date = ?;
+
+countAll:
+SELECT COUNT(*)
+FROM daily_goals;

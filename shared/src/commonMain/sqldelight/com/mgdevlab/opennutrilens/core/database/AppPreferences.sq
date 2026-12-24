@@ -21,7 +21,19 @@ CREATE TABLE app_preferences (
     hc_weight_read_enabled INTEGER NOT NULL DEFAULT 1,
     hc_weight_write_enabled INTEGER NOT NULL DEFAULT 1,
     hc_auto_recalc_goals_on_weight INTEGER NOT NULL DEFAULT 0,
-    hc_last_synced_epoch_ms INTEGER
+    hc_last_synced_epoch_ms INTEGER,
+    backup_encryption_enabled INTEGER NOT NULL DEFAULT 0,
+    backup_key_mode TEXT NOT NULL DEFAULT 'GENERATED',
+    backup_auto_frequency TEXT NOT NULL DEFAULT 'OFF',
+    backup_auto_folder_uri TEXT,
+    backup_auto_folder_display_name TEXT,
+    backup_last_manual_epoch_ms INTEGER,
+    backup_last_auto_epoch_ms INTEGER,
+    backup_last_auto_error_code TEXT,
+    backup_last_auto_error_epoch_ms INTEGER,
+    backup_error_dismissed_epoch_ms INTEGER,
+    backup_reminder_interval_days INTEGER NOT NULL DEFAULT 30,
+    backup_reminder_snoozed_until_epoch_ms INTEGER
 );
 
 selectPreferences:
@@ -57,9 +69,21 @@ INSERT OR REPLACE INTO app_preferences (
     hc_weight_read_enabled,
     hc_weight_write_enabled,
     hc_auto_recalc_goals_on_weight,
-    hc_last_synced_epoch_ms
+    hc_last_synced_epoch_ms,
+    backup_encryption_enabled,
+    backup_key_mode,
+    backup_auto_frequency,
+    backup_auto_folder_uri,
+    backup_auto_folder_display_name,
+    backup_last_manual_epoch_ms,
+    backup_last_auto_epoch_ms,
+    backup_last_auto_error_code,
+    backup_last_auto_error_epoch_ms,
+    backup_error_dismissed_epoch_ms,
+    backup_reminder_interval_days,
+    backup_reminder_snoozed_until_epoch_ms
 )
-VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateLanguageTag:
 UPDATE app_preferences
@@ -154,4 +178,80 @@ WHERE id = 1;
 updateHealthConnectLastSynced:
 UPDATE app_preferences
 SET hc_last_synced_epoch_ms = ?
+WHERE id = 1;
+
+updatePortablePreferences:
+UPDATE app_preferences
+SET
+    language_tag = ?,
+    theme_mode = ?,
+    ai_model_tier = ?,
+    onboarding_completed = ?,
+    lite_model_id_override = ?,
+    fast_model_id_override = ?,
+    complex_model_id_override = ?,
+    last_selected_container_id = ?,
+    wear_theme_mode = ?,
+    hc_nutrition_read_enabled = ?,
+    hc_nutrition_write_enabled = ?,
+    hc_hydration_read_enabled = ?,
+    hc_hydration_write_enabled = ?,
+    hc_weight_read_enabled = ?,
+    hc_weight_write_enabled = ?,
+    hc_auto_recalc_goals_on_weight = ?
+WHERE id = 1;
+
+updateBackupEncryptionEnabled:
+UPDATE app_preferences
+SET backup_encryption_enabled = ?
+WHERE id = 1;
+
+updateBackupKeyMode:
+UPDATE app_preferences
+SET backup_key_mode = ?
+WHERE id = 1;
+
+updateBackupAutoFrequency:
+UPDATE app_preferences
+SET backup_auto_frequency = ?
+WHERE id = 1;
+
+updateBackupAutoFolder:
+UPDATE app_preferences
+SET backup_auto_folder_uri = ?, backup_auto_folder_display_name = ?
+WHERE id = 1;
+
+updateBackupLastManualEpochMs:
+UPDATE app_preferences
+SET backup_last_manual_epoch_ms = ?
+WHERE id = 1;
+
+updateBackupAutoSuccess:
+UPDATE app_preferences
+SET
+    backup_last_auto_epoch_ms = ?,
+    backup_last_auto_error_code = NULL,
+    backup_last_auto_error_epoch_ms = NULL
+WHERE id = 1;
+
+updateBackupAutoError:
+UPDATE app_preferences
+SET
+    backup_last_auto_error_code = ?,
+    backup_last_auto_error_epoch_ms = ?
+WHERE id = 1;
+
+updateBackupErrorDismissedEpochMs:
+UPDATE app_preferences
+SET backup_error_dismissed_epoch_ms = ?
+WHERE id = 1;
+
+updateBackupReminderIntervalDays:
+UPDATE app_preferences
+SET backup_reminder_interval_days = ?
+WHERE id = 1;
+
+updateBackupReminderSnoozedUntil:
+UPDATE app_preferences
+SET backup_reminder_snoozed_until_epoch_ms = ?
 WHERE id = 1;

@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.mgdevlab.opennutrilens.core.platform.EXTRA_OPEN_BACKUP_SETTINGS
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.locale.reapplyAppLocale
 import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncGateway
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
     private val phoneWearSyncCoordinator: PhoneWearSyncCoordinator by inject()
     private val healthConnectSyncGateway: HealthConnectSyncGateway by inject()
     private var showHealthConnectRationale by mutableStateOf(false)
+    private var openBackupSettingsRequested by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -32,6 +34,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         showHealthConnectRationale = isHealthConnectRationaleIntent(intent)
+        openBackupSettingsRequested = isOpenBackupSettingsIntent(intent)
 
         splashScreen.setKeepOnScreenCondition {
             !appViewModel.failed.value && !appViewModel.startReady.value
@@ -42,6 +45,8 @@ class MainActivity : ComponentActivity() {
                 appViewModel = appViewModel,
                 showHealthConnectRationale = showHealthConnectRationale,
                 onDismissHealthConnectRationale = { showHealthConnectRationale = false },
+                openBackupSettingsRequested = openBackupSettingsRequested,
+                onConsumeOpenBackupSettings = { openBackupSettingsRequested = false },
             )
         }
     }
@@ -50,6 +55,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (isHealthConnectRationaleIntent(intent)) {
             showHealthConnectRationale = true
+        }
+        if (isOpenBackupSettingsIntent(intent)) {
+            openBackupSettingsRequested = true
         }
     }
 
@@ -70,6 +78,9 @@ class MainActivity : ComponentActivity() {
         return action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" ||
             action == "android.intent.action.VIEW_PERMISSION_USAGE"
     }
+
+    private fun isOpenBackupSettingsIntent(intent: Intent?): Boolean =
+        intent?.getBooleanExtra(EXTRA_OPEN_BACKUP_SETTINGS, false) == true
 }
 
 @Preview

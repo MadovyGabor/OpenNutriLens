@@ -907,4 +907,146 @@
     <string name="hc_rationale_weight_title">Testsúly</string>
     <string name="hc_rationale_weight_body">Szinkronban tartja a profilod testsúlyát az okosmérlegekkel, és opcionálisan újraszámolja a napi célokat.</string>
     <string name="hc_rationale_privacy_note">Az engedélyeket bármikor visszavonhatod az OpenNutriLens Beállításokban vagy az Android Health Connectben.</string>
+
+    <!-- Backup & Export -->
+    <string name="settings_section_data_backup">Adatok és biztonsági mentés</string>
+    <string name="settings_backup_title">Biztonsági mentés és export</string>
+    <string name="settings_backup_subtitle_default">JSON, titkosított ZIP és CSV</string>
+    <string name="settings_backup_subtitle_error">Automatikus mentés sikertelen — koppints a javításhoz</string>
+    <string name="settings_backup_badge_error">Hiba</string>
+
+    <string name="backup_screen_title">Biztonsági mentés és export</string>
+    <string name="backup_manual_section_title">Kézi mentés és visszaállítás</string>
+    <string name="backup_format_encrypted">Titkosított ZIP (AES-256)</string>
+    <string name="backup_format_plain">Egyszerű JSON</string>
+    <string name="backup_last_manual">Utolsó mentés: %1$s</string>
+    <string name="backup_last_manual_never">Még nincs kézi mentés</string>
+    <string name="backup_export_cta">Mentés exportálása</string>
+    <string name="backup_import_cta">Importálás</string>
+    <string name="backup_csv_export_cta">CSV export</string>
+    <string name="backup_share_last_export">Utolsó export megosztása</string>
+    <string name="backup_export_success">A biztonsági mentés elmentve.</string>
+    <string name="backup_csv_export_success">A CSV fájl exportálva.</string>
+    <string name="backup_export_failed">Nem sikerült menteni a fájlt.</string>
+    <string name="backup_share_failed">Nem sikerült megosztani az exportált fájlt.</string>
+
+    <string name="backup_encryption_section_title">Titkosítás és helyreállítási kulcs</string>
+    <string name="backup_encryption_switch_title">Mentések titkosítása (AES-256 ZIP)</string>
+    <string name="backup_encryption_switch_subtitle">Szabványos WinZip AES-256 archívum. 7-Zip vagy WinRAR programmal is megnyitható.</string>
+    <string name="backup_key_mode_generated">Helyreállítási kulcs</string>
+    <string name="backup_key_mode_custom">Saját jelszó</string>
+    <string name="backup_key_copy">Másolás</string>
+    <string name="backup_key_copied_msg">A helyreállítási kulcs vágólapra másolva.</string>
+    <string name="backup_key_save_txt">.txt mentése</string>
+    <string name="backup_key_saved_txt_msg">A helyreállítási kulcs .txt fájlként elmentve.</string>
+    <string name="backup_key_regenerate">Új kulcs</string>
+    <string name="backup_key_regenerated_msg">Új helyreállítási kulcs generálva.</string>
+    <string name="backup_key_missing_error">Titkosított mentéshez adj meg vagy generálj kulcsot/jelszót.</string>
+    <string name="backup_key_export_warning_title">Tárolás külön helyen</string>
+    <string name="backup_key_export_warning_message">NE mentsd ezt a kulcsot ugyanabba a felhőmappába, mint a mentési fájlokat! Tárold jelszókezelőben vagy külön biztonságos helyen.</string>
+    <string name="backup_key_export_warning_confirm">.txt mentése</string>
+    <string name="backup_key_regenerate_title">Új helyreállítási kulcs generálása?</string>
+    <string name="backup_key_regenerate_message">Az új titkosított mentések az új kulcsot használják. A régebbi titkosított mentésekhez továbbra is a régi kulcs kell.</string>
+    <string name="backup_key_regenerate_confirm">Új generálása</string>
+
+    <string name="backup_custom_password_label">Saját jelszó</string>
+    <string name="backup_custom_password_blank_error">A jelszó nem lehet üres.</string>
+    <string name="backup_custom_password_min_length_error">Legalább 8 karaktert adj meg.</string>
+    <string name="backup_custom_password_save">Jelszó mentése</string>
+    <string name="backup_password_saved_msg">A titkosítási jelszó biztonságosan elmentve ezen az eszközön.</string>
+    <string name="backup_password_not_saved_auto_warning">A jelszó nincs elmentve az eszközön. Az automatikus mentéshez mentett kulcs vagy jelszó szükséges.</string>
+    <string name="backup_remember_password_title">Megjegyzés ezen az eszközön</string>
+    <string name="backup_remember_password_subtitle">Hardveresen titkosított tárolóban őrizzük az automatikus mentésekhez.</string>
+    <string name="backup_encryption_loss_warning">Ha elveszíted ezt a kulcsot vagy jelszót, a titkosított mentések nem állíthatók vissza. A Gemini API kulcsod soha nem kerül bele a mentésekbe.</string>
+    <string name="backup_show_password_cd">Mutatás</string>
+    <string name="backup_hide_password_cd">Elrejtés</string>
+
+    <string name="backup_auto_section_title">Automatikus mentés</string>
+    <string name="backup_auto_freq_off">Ki</string>
+    <string name="backup_auto_freq_daily">Napi</string>
+    <string name="backup_auto_freq_weekly">Heti</string>
+    <string name="backup_auto_folder_title">Mentési mappa</string>
+    <string name="backup_auto_choose_folder">Mentési mappa választása</string>
+    <string name="backup_auto_change_folder">Mappa módosítása</string>
+    <string name="backup_auto_retention_note">Az utolsó 3 automatikus mentést őrzi meg a kiválasztott mappában.</string>
+    <string name="backup_auto_last_run">Utolsó automatikus mentés: %1$s</string>
+    <string name="backup_auto_never_run">Még nem futott automatikus mentés</string>
+    <string name="backup_auto_run_now">Automatikus mentés most</string>
+    <string name="backup_auto_retry">Újrapróbálás</string>
+    <string name="backup_auto_success_msg">Az automatikus mentés elkészült.</string>
+    <string name="backup_auto_folder_selected_msg">Az automatikus mentési mappa frissítve.</string>
+    <string name="backup_auto_error_banner_title">Automatikus mentés sikertelen</string>
+    <string name="backup_auto_error_folder_not_selected">Még nincs kiválasztva mentési mappa.</string>
+    <string name="backup_auto_error_permission_revoked">A mappa jogosultságát visszavonták. Válaszd ki újra a mentési mappát.</string>
+    <string name="backup_auto_error_folder_missing">A kiválasztott mentési mappa nem található.</string>
+    <string name="backup_auto_error_key_missing">A titkosítás be van kapcsolva, de nincs mentett kulcs vagy jelszó ezen az eszközön.</string>
+    <string name="backup_auto_error_io">Tárhely- vagy I/O-hiba miatt nem sikerült kiírni a mentési fájlt.</string>
+    <string name="backup_auto_error_unknown">Az automatikus mentés váratlan hiba miatt sikertelen volt.</string>
+
+    <string name="backup_reminder_section_title">Mentési emlékeztető</string>
+    <string name="backup_reminder_interval_title">Emlékeztető gyakorisága</string>
+    <string name="backup_reminder_interval_off">Ki</string>
+    <string name="backup_reminder_interval_days">%1$d naponta</string>
+    <string name="backup_reminder_paused_note">Szünetel, amíg az automatikus mentés be van kapcsolva.</string>
+    <string name="backup_reminder_title">Készíts biztonsági mentést</string>
+    <string name="backup_reminder_message">Őrizd meg az étkezéseidet, sablonjaidat és céljaidat saját tárhelyen vagy felhőben.</string>
+    <string name="backup_reminder_action_setup">Beállítás</string>
+    <string name="backup_reminder_action_later">Később</string>
+    <string name="backup_reminder_action_disable">Ne mutassa többé</string>
+
+    <string name="backup_android_auto_title">Android Auto Backup</string>
+    <string name="backup_android_auto_subtitle">Aktív (API kulcs és mentési kulcs kizárva)</string>
+
+    <string name="backup_dashboard_error_title">Automatikus mentés sikertelen</string>
+    <string name="backup_dashboard_error_fix">Javítás a Biztonsági mentésben</string>
+    <string name="backup_dashboard_error_dismiss_cd">Bezárás</string>
+
+    <string name="backup_decrypt_title">Titkosított mentés feloldása</string>
+    <string name="backup_decrypt_message">Add meg a mentés készítésekor használt helyreállítási kulcsot vagy jelszót.</string>
+    <string name="backup_decrypt_saved_key_failed">A mentett kulcs nem egyezik ezzel a fájllal. Add meg kézzel a kulcsot vagy jelszót.</string>
+    <string name="backup_decrypt_password_label">Helyreállítási kulcs vagy jelszó</string>
+    <string name="backup_decrypt_wrong_password">Hibás kulcs vagy jelszó.</string>
+    <string name="backup_decrypt_unlock">Feloldás</string>
+
+    <string name="backup_import_preview_title">Import előnézet</string>
+    <string name="backup_import_preview_meta">Exportálva: %1$s · App v%2$s</string>
+    <string name="backup_import_count_meals">Étkezések: %1$d</string>
+    <string name="backup_import_count_meals_external">Étkezések: %1$d (%2$d külső Health Connect)</string>
+    <string name="backup_import_count_templates">Sablonok: %1$d</string>
+    <string name="backup_import_count_barcodes">Mentett vonalkódok: %1$d</string>
+    <string name="backup_import_count_water">Vízbevitelek: %1$d</string>
+    <string name="backup_import_count_goals">Napi célok: %1$d</string>
+    <string name="backup_import_count_profile">Felhasználói profil: %1$s</string>
+    <string name="backup_yes">Igen</string>
+    <string name="backup_no">Nem</string>
+    <string name="backup_import_mode_merge_title">Összefésülés (UUID alapján)</string>
+    <string name="backup_import_mode_merge_desc">Megtartja a meglévő adatokat, és hozzáadja vagy frissíti az újabbakat.</string>
+    <string name="backup_import_mode_overwrite_title">Teljes felülírás</string>
+    <string name="backup_import_mode_overwrite_desc">Lecseréli az összes helyi adatot ezen az eszközön a mentés adataira.</string>
+    <string name="backup_import_restore_prefs_title">App beállítások visszaállítása</string>
+    <string name="backup_import_restore_prefs_desc">Nyelv, téma, AI modell és Health Connect/Wear albeállítások.</string>
+    <string name="backup_import_preview_merge_cta">Mentés összefésülése</string>
+    <string name="backup_import_preview_continue">Tovább</string>
+
+    <string name="backup_overwrite_confirm_title">Összes helyi adat lecserélése?</string>
+    <string name="backup_overwrite_confirm_message">Ez véglegesen töröl %1$d étkezést, %2$d sablont, %3$d vonalkódot, %4$d vízbevitelt és %5$d célbejegyzést ezen az eszközön. Ez a művelet visszavonhatatlan.</string>
+    <string name="backup_overwrite_confirm_cta">Minden felülírása</string>
+
+    <string name="backup_import_result_title">Importálás kész</string>
+    <string name="backup_import_result_summary">Étkezések: +%1$d új, %2$d frissítve, %3$d kihagyva\nSablonok: %4$d\nVonalkódok: %5$d\nVízbevitelek: %6$d\nNapi célok: %7$d</string>
+    <string name="backup_import_result_hc_wear_note">Megjegyzés: Ha használod a Health Connect vagy Wear OS szinkront, engedélyezd újra a Beállításokban ezen az eszközön.</string>
+    <string name="backup_import_result_ok">Kész</string>
+
+    <string name="backup_import_error_invalid_format">A kiválasztott fájl nem érvényes OpenNutriLens biztonsági mentés.</string>
+    <string name="backup_import_error_unsupported_version">A mentés újabb séma verziót használ (v%1$d). Frissítsd az alkalmazást.</string>
+    <string name="backup_import_error_too_large">A mentési fájl túl nagy (max. 50 MB).</string>
+    <string name="backup_import_error_read_failed">Nem sikerült beolvasni a kiválasztott fájlt.</string>
+    <string name="backup_import_error_wrong_password">Hibás kulcs vagy jelszó.</string>
+    <string name="backup_import_error_corrupted">A ZIP archívum sérült vagy nem biztonságos.</string>
+    <string name="backup_import_error_missing_entry">Nem található backup.json a ZIP archívumban.</string>
+    <string name="backup_import_error_unsupported_platform">A mentés importálása még nem támogatott ezen a platformon.</string>
+
+    <string name="backup_notification_channel_name">Mentési értesítések</string>
+    <string name="backup_notification_failed_title">Automatikus mentés sikertelen</string>
+    <string name="backup_notification_failed_body">Koppints a Biztonsági mentés és export megnyitásához.</string>
 </resources>

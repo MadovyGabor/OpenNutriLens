@@ -907,4 +907,146 @@
     <string name="hc_rationale_weight_title">Weight</string>
     <string name="hc_rationale_weight_body">Keeps your profile weight in sync with smart scales and health apps, and optionally recalculates daily goals.</string>
     <string name="hc_rationale_privacy_note">You can revoke individual permissions anytime in OpenNutriLens Settings or in Android Health Connect.</string>
+
+    <!-- Backup & Export -->
+    <string name="settings_section_data_backup">Data &amp; Backup</string>
+    <string name="settings_backup_title">Backup &amp; Export</string>
+    <string name="settings_backup_subtitle_default">JSON, encrypted ZIP, and CSV</string>
+    <string name="settings_backup_subtitle_error">Auto-backup failed — tap to fix</string>
+    <string name="settings_backup_badge_error">Error</string>
+
+    <string name="backup_screen_title">Backup &amp; Export</string>
+    <string name="backup_manual_section_title">Manual Backup &amp; Restore</string>
+    <string name="backup_format_encrypted">Encrypted ZIP (AES-256)</string>
+    <string name="backup_format_plain">Plain JSON</string>
+    <string name="backup_last_manual">Last backup: %1$s</string>
+    <string name="backup_last_manual_never">No manual backup yet</string>
+    <string name="backup_export_cta">Export backup</string>
+    <string name="backup_import_cta">Import</string>
+    <string name="backup_csv_export_cta">Export CSV</string>
+    <string name="backup_share_last_export">Share last export</string>
+    <string name="backup_export_success">Backup saved successfully.</string>
+    <string name="backup_csv_export_success">CSV exported successfully.</string>
+    <string name="backup_export_failed">Could not save the backup file.</string>
+    <string name="backup_share_failed">Could not share the exported file.</string>
+
+    <string name="backup_encryption_section_title">Encryption &amp; Recovery Key</string>
+    <string name="backup_encryption_switch_title">Encrypt backups (AES-256 ZIP)</string>
+    <string name="backup_encryption_switch_subtitle">Standard WinZip AES-256 archive. Openable with 7-Zip or WinRAR.</string>
+    <string name="backup_key_mode_generated">Recovery key</string>
+    <string name="backup_key_mode_custom">Custom password</string>
+    <string name="backup_key_copy">Copy</string>
+    <string name="backup_key_copied_msg">Recovery key copied to clipboard.</string>
+    <string name="backup_key_save_txt">Save .txt</string>
+    <string name="backup_key_saved_txt_msg">Recovery key saved as .txt file.</string>
+    <string name="backup_key_regenerate">Regenerate</string>
+    <string name="backup_key_regenerated_msg">New recovery key generated.</string>
+    <string name="backup_key_missing_error">Enter or generate a password/key before exporting an encrypted backup.</string>
+    <string name="backup_key_export_warning_title">Store recovery key separately</string>
+    <string name="backup_key_export_warning_message">Do NOT save this key in the same cloud folder as your backup files. Keep it in a password manager or separate secure location.</string>
+    <string name="backup_key_export_warning_confirm">Save .txt</string>
+    <string name="backup_key_regenerate_title">Regenerate recovery key?</string>
+    <string name="backup_key_regenerate_message">New encrypted backups will use the new key. You will still need the old key to restore older encrypted backups.</string>
+    <string name="backup_key_regenerate_confirm">Regenerate</string>
+
+    <string name="backup_custom_password_label">Custom password</string>
+    <string name="backup_custom_password_blank_error">Password cannot be empty.</string>
+    <string name="backup_custom_password_min_length_error">Use at least 8 characters.</string>
+    <string name="backup_custom_password_save">Save password</string>
+    <string name="backup_password_saved_msg">Encryption password saved securely on this device.</string>
+    <string name="backup_password_not_saved_auto_warning">Password is not saved on device. Automatic backups require a saved key or password.</string>
+    <string name="backup_remember_password_title">Remember on this device</string>
+    <string name="backup_remember_password_subtitle">Stored encrypted in hardware-backed keystore for auto-backups.</string>
+    <string name="backup_encryption_loss_warning">If you lose this key or password, encrypted backups cannot be recovered. Your Gemini API key is never included in backups.</string>
+    <string name="backup_show_password_cd">Show</string>
+    <string name="backup_hide_password_cd">Hide</string>
+
+    <string name="backup_auto_section_title">Automatic Backup</string>
+    <string name="backup_auto_freq_off">Off</string>
+    <string name="backup_auto_freq_daily">Daily</string>
+    <string name="backup_auto_freq_weekly">Weekly</string>
+    <string name="backup_auto_folder_title">Backup folder</string>
+    <string name="backup_auto_choose_folder">Choose backup folder</string>
+    <string name="backup_auto_change_folder">Change folder</string>
+    <string name="backup_auto_retention_note">Keeps the last 3 automatic backups in the selected folder.</string>
+    <string name="backup_auto_last_run">Last auto-backup: %1$s</string>
+    <string name="backup_auto_never_run">No automatic backup has run yet</string>
+    <string name="backup_auto_run_now">Run auto-backup now</string>
+    <string name="backup_auto_retry">Retry</string>
+    <string name="backup_auto_success_msg">Automatic backup completed.</string>
+    <string name="backup_auto_folder_selected_msg">Automatic backup folder updated.</string>
+    <string name="backup_auto_error_banner_title">Automatic backup failed</string>
+    <string name="backup_auto_error_folder_not_selected">No backup folder selected yet.</string>
+    <string name="backup_auto_error_permission_revoked">Folder permission was revoked. Please re-select the backup folder.</string>
+    <string name="backup_auto_error_folder_missing">The selected backup folder could not be found.</string>
+    <string name="backup_auto_error_key_missing">Encryption is enabled, but no recovery key or password is saved on this device.</string>
+    <string name="backup_auto_error_io">Could not write backup file due to a storage or I/O error.</string>
+    <string name="backup_auto_error_unknown">Automatic backup failed unexpectedly.</string>
+
+    <string name="backup_reminder_section_title">Backup Reminder</string>
+    <string name="backup_reminder_interval_title">Reminder frequency</string>
+    <string name="backup_reminder_interval_off">Off</string>
+    <string name="backup_reminder_interval_days">Every %1$d days</string>
+    <string name="backup_reminder_paused_note">Paused while automatic backup is enabled.</string>
+    <string name="backup_reminder_title">Back up your nutrition history</string>
+    <string name="backup_reminder_message">Keep a safe copy of your meals, templates, and goals on your own storage or cloud drive.</string>
+    <string name="backup_reminder_action_setup">Set up</string>
+    <string name="backup_reminder_action_later">Later</string>
+    <string name="backup_reminder_action_disable">Don\'t show again</string>
+
+    <string name="backup_android_auto_title">Android Auto Backup</string>
+    <string name="backup_android_auto_subtitle">Active (API key &amp; backup key excluded)</string>
+
+    <string name="backup_dashboard_error_title">Auto-backup failed</string>
+    <string name="backup_dashboard_error_fix">Fix in Backup &amp; Export</string>
+    <string name="backup_dashboard_error_dismiss_cd">Dismiss</string>
+
+    <string name="backup_decrypt_title">Unlock encrypted backup</string>
+    <string name="backup_decrypt_message">Enter the recovery key or password used when this backup was created.</string>
+    <string name="backup_decrypt_saved_key_failed">Your saved key did not match this backup. Enter the recovery key or password manually.</string>
+    <string name="backup_decrypt_password_label">Recovery key or password</string>
+    <string name="backup_decrypt_wrong_password">Incorrect key or password.</string>
+    <string name="backup_decrypt_unlock">Unlock</string>
+
+    <string name="backup_import_preview_title">Import preview</string>
+    <string name="backup_import_preview_meta">Exported: %1$s · App v%2$s</string>
+    <string name="backup_import_count_meals">Meals: %1$d</string>
+    <string name="backup_import_count_meals_external">Meals: %1$d (%2$d external Health Connect)</string>
+    <string name="backup_import_count_templates">Templates: %1$d</string>
+    <string name="backup_import_count_barcodes">Cached barcodes: %1$d</string>
+    <string name="backup_import_count_water">Water logs: %1$d</string>
+    <string name="backup_import_count_goals">Daily goals: %1$d</string>
+    <string name="backup_import_count_profile">User profile: %1$s</string>
+    <string name="backup_yes">Yes</string>
+    <string name="backup_no">No</string>
+    <string name="backup_import_mode_merge_title">Merge (by UUID)</string>
+    <string name="backup_import_mode_merge_desc">Keeps existing data and adds or updates newer records.</string>
+    <string name="backup_import_mode_overwrite_title">Full Overwrite</string>
+    <string name="backup_import_mode_overwrite_desc">Replaces all local data on this device with this backup.</string>
+    <string name="backup_import_restore_prefs_title">Also restore app preferences</string>
+    <string name="backup_import_restore_prefs_desc">Language, theme, AI model tier, and Health Connect/Wear sub-options.</string>
+    <string name="backup_import_preview_merge_cta">Merge backup</string>
+    <string name="backup_import_preview_continue">Continue</string>
+
+    <string name="backup_overwrite_confirm_title">Replace all local data?</string>
+    <string name="backup_overwrite_confirm_message">This will permanently delete %1$d meals, %2$d templates, %3$d barcodes, %4$d water logs, and %5$d goal entries on this device. This action is irreversible.</string>
+    <string name="backup_overwrite_confirm_cta">Overwrite everything</string>
+
+    <string name="backup_import_result_title">Import complete</string>
+    <string name="backup_import_result_summary">Meals: +%1$d added, %2$d updated, %3$d skipped\nTemplates: %4$d\nBarcodes: %5$d\nWater logs: %6$d\nDaily goals: %7$d</string>
+    <string name="backup_import_result_hc_wear_note">Note: Re-enable or re-authorize Health Connect and Wear OS in Settings on this device if you use them.</string>
+    <string name="backup_import_result_ok">Done</string>
+
+    <string name="backup_import_error_invalid_format">The selected file is not a valid OpenNutriLens backup.</string>
+    <string name="backup_import_error_unsupported_version">This backup uses a newer schema version (v%1$d). Please update the app.</string>
+    <string name="backup_import_error_too_large">The backup file is too large (max 50 MB).</string>
+    <string name="backup_import_error_read_failed">Could not read the selected file.</string>
+    <string name="backup_import_error_wrong_password">Incorrect key or password.</string>
+    <string name="backup_import_error_corrupted">The ZIP archive is corrupted or unsafe.</string>
+    <string name="backup_import_error_missing_entry">No backup.json entry was found inside the ZIP archive.</string>
+    <string name="backup_import_error_unsupported_platform">Backup import is not yet supported on this platform.</string>
+
+    <string name="backup_notification_channel_name">Backup alerts</string>
+    <string name="backup_notification_failed_title">Automatic backup failed</string>
+    <string name="backup_notification_failed_body">Tap to open Backup &amp; Export and fix the issue.</string>
 </resources>

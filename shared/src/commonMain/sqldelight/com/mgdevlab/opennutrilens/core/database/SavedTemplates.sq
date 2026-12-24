@@ -70,3 +70,7 @@ WHERE uuid = ?;
 
 deleteAll:
 DELETE FROM saved_templates;
+
+countAll:
+SELECT COUNT(*)
+FROM saved_templates;

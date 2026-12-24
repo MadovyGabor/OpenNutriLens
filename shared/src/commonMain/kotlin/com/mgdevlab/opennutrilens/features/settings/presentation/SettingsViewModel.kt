@@ -74,6 +74,10 @@ class SettingsViewModel(
             healthConnectPermissionsMissing = preferences.healthConnectSyncEnabled &&
                 !hc.permissionState.hasAllFor(hcConfig),
             healthConnectLastSyncedEpochMs = hc.lastSyncedEpochMs ?: preferences.hcLastSyncedEpochMs,
+            backupAutoFrequency = preferences.backupAutoFrequency,
+            backupAutoError = preferences.backupLastAutoErrorCode,
+            backupLastManualEpochMs = preferences.backupLastManualEpochMs,
+            backupLastAutoEpochMs = preferences.backupLastAutoEpochMs,
         )
     }.stateIn(
         scope = viewModelScope,
