@@ -1,0 +1,40 @@
+CREATE TABLE barcode_portions (
+    uuid TEXT NOT NULL PRIMARY KEY,
+    barcode TEXT NOT NULL REFERENCES cached_barcodes(barcode) ON DELETE CASCADE,
+    label TEXT NOT NULL,
+    grams REAL NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_ai_suggested INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_barcode_portions_barcode
+ON barcode_portions (barcode, sort_order);
+
+selectByBarcode:
+SELECT *
+FROM barcode_portions
+WHERE barcode = ?
+ORDER BY sort_order ASC;
+
+selectAll:
+SELECT *
+FROM barcode_portions
+ORDER BY sort_order ASC;
+
+insertPortion:
+INSERT OR REPLACE INTO barcode_portions (
+    uuid,
+    barcode,
+    label,
+    grams,
+    sort_order,
+    is_ai_suggested
+)
+VALUES (?, ?, ?, ?, ?, ?);
+
+deleteByBarcode:
+DELETE FROM barcode_portions
+WHERE barcode = ?;
+
+deleteAll:
+DELETE FROM barcode_portions;

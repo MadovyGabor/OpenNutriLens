@@ -16,6 +16,7 @@ data class OffBarcodeResponse(
 data class OffSearchResponse(
     val count: Int = 0,
     val products: List<OffProductDto> = emptyList(),
+    val hits: List<OffProductDto> = emptyList(),
 )
 
 @Serializable
@@ -25,7 +26,7 @@ data class OffProductDto(
     @SerialName("product_name_hu") val productNameHu: String? = null,
     @SerialName("product_name_sk") val productNameSk: String? = null,
     @SerialName("product_name_en") val productNameEn: String? = null,
-    val brands: String? = null,
+    val brands: JsonElement? = null,
     val nutriments: JsonObject? = null,
     @SerialName("serving_quantity") val servingQuantity: JsonElement? = null,
     @SerialName("serving_quantity_unit") val servingQuantityUnit: String? = null,

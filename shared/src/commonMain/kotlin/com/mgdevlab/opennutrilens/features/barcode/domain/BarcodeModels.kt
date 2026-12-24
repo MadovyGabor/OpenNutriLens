@@ -15,6 +15,41 @@ enum class ProductUnit {
     ML,
 }
 
+/** Custom named portion defined by the user or AI for a cached barcode product (e.g., "Small serving"). */
+data class BarcodeCustomPortion(
+    val id: String,
+    val label: String,
+    val grams: Double,
+    val isAiSuggested: Boolean = false,
+) {
+    companion object {
+        const val WHOLE_PACKAGE_ID: String = "__whole_package__"
+        const val SERVING_DEFAULT_ID: String = "__serving_default__"
+    }
+}
+
+/** Returns the localized default whole-package portion label for [languageTag]. */
+fun localizedWholePackageLabel(languageTag: String): String =
+    when (languageTag.lowercase().substringBefore('-')) {
+        "hu" -> "Teljes csomag"
+        "sk" -> "Celé balenie"
+        else -> "Whole package"
+    }
+
+/** Returns the localized default single-serving portion label for [languageTag]. */
+fun localizedServingLabel(languageTag: String): String =
+    when (languageTag.lowercase().substringBefore('-')) {
+        "hu" -> "1 adag"
+        "sk" -> "1 porcia"
+        else -> "1 serving"
+    }
+
+/** Optional portion suggestion parsed from packaging/nutrition label by Gemini Lite (0 extra calls). */
+data class AiPortionSuggestion(
+    val label: String,
+    val grams: Double,
+)
+
 /**
  * Cached product nutrition profile per 100g/100ml with optional serving/package weights.
  */
@@ -35,6 +70,7 @@ data class CachedProduct(
     val imageUrl: String? = null,
     val localImagePath: String? = null,
     val unit: ProductUnit = ProductUnit.G,
+    val customPortions: List<BarcodeCustomPortion> = emptyList(),
 ) {
     val isLiquid: Boolean get() = unit == ProductUnit.ML
 }
@@ -78,6 +114,7 @@ data class FrontPhotoExtraction(
     val brand: String? = null,
     val packageWeightG: Double? = null,
     val unit: ProductUnit? = null,
+    val suggestedPortions: List<AiPortionSuggestion> = emptyList(),
 )
 
 /** Structured extraction result from the nutrition facts label photo (Step 2). */
@@ -89,6 +126,7 @@ data class NutritionLabelExtraction(
     val servingWeightG: Double? = null,
     val packageWeightG: Double? = null,
     val unit: ProductUnit? = null,
+    val suggestedPortions: List<AiPortionSuggestion> = emptyList(),
 )
 
 /** Merged product draft used to prefill the barcode product editor form. */
@@ -102,6 +140,7 @@ data class MergedProductDraft(
     val fatPer100g: Double? = null,
     val servingWeightG: Double? = null,
     val packageWeightG: Double? = null,
+    val customPortions: List<BarcodeCustomPortion> = emptyList(),
 )
 
 /** Typed domain errors returned by Gemini Lite barcode label OCR. */

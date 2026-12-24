@@ -63,7 +63,7 @@ fun BarcodeSourceBadge(
         color = containerColor,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = spacing.xs, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -71,7 +71,7 @@ fun BarcodeSourceBadge(
                 imageVector = icon,
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(13.dp),
             )
             Text(
                 text = label,

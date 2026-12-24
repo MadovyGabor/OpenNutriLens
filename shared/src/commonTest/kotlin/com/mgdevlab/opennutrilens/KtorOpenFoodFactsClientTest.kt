@@ -13,13 +13,22 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class KtorOpenFoodFactsClientTest {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -148,17 +157,21 @@ class KtorOpenFoodFactsClientTest {
     @Test
     fun searchProductsFiltersIncompleteDeduplicatesAndBoostsLocale() = runTest {
         val engine = MockEngine { request ->
-            assertEquals("sk", request.url.parameters["lc"])
-            assertEquals("1", request.url.parameters["json"])
+            assertEquals("search.openfoodfacts.org", request.url.host)
+            assertEquals("/search", request.url.encodedPath)
+            assertEquals("jogurt", request.url.parameters["q"])
+            assertEquals("sk", request.url.parameters["langs"])
+            assertTrue(!request.url.parameters["fields"].isNullOrBlank())
             assertEquals(KtorOpenFoodFactsClient.USER_AGENT, request.headers[HttpHeaders.UserAgent])
             respond(
                 content = """
                     {
                       "count": 4,
-                      "products": [
+                      "hits": [
                         {
                           "code": "100",
                           "product_name": "Global Yogurt",
+                          "brands": ["xx:GlobalBrand"],
                           "nutriments": { "energy-kcal_100g": 60 }
                         },
                         {
@@ -169,6 +182,7 @@ class KtorOpenFoodFactsClientTest {
                         {
                           "code": "300",
                           "product_name_sk": "Biely jogurt",
+                          "brands": ["xx:Mizo"],
                           "countries_tags": ["en:slovakia"],
                           "nutriments": { "energy-kcal_100g": 65 }
                         },
@@ -190,5 +204,172 @@ class KtorOpenFoodFactsClientTest {
         )
         val list = result.data
         assertEquals(listOf("300", "100"), list.map { it.barcode })
+        assertEquals(listOf("Mizo", "GlobalBrand"), list.map { it.brand })
+    }
+
+    @Test
+    fun searchProductsRetriesTransientFailureOnceAndSucceeds() = runTest {
+        var attempts = 0
+        val engine = MockEngine {
+            attempts++
+            if (attempts == 1) {
+                throw RuntimeException("Transient TLS reset")
+            }
+            respond(
+                content = """
+                    {
+                      "count": 1,
+                      "hits": [
+                        {
+                          "code": "500",
+                          "product_name": "Kefir",
+                          "nutriments": { "energy-kcal_100g": 52 }
+                        }
+                      ]
+                    }
+                """.trimIndent(),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+        }
+        val client = KtorOpenFoodFactsClient(
+            httpClient = HttpClient(engine),
+            json = json,
+            clock = clock,
+            searchRetryCount = 1,
+            retryDelayMillis = 0L,
+        )
+        val result = assertIs<OperationResult.Success<List<com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct>, OpenFoodFactsError>>(
+            client.searchProducts("kefir", "hu", 20),
+        )
+        assertEquals(2, attempts)
+        assertEquals(listOf("500"), result.data.map { it.barcode })
+    }
+
+    @Test
+    fun searchProductsRetriesHttp503OnceAndSucceeds() = runTest {
+        var attempts = 0
+        val engine = MockEngine {
+            attempts++
+            if (attempts == 1) {
+                respond("", HttpStatusCode.ServiceUnavailable)
+            } else {
+                respond(
+                    content = """
+                        {
+                          "count": 1,
+                          "hits": [
+                            {
+                              "code": "5998200460197",
+                              "product_name_hu": "Mizo Kakaó",
+                              "brands": ["xx:Mizo"],
+                              "nutriments": { "energy-kcal_100g": 64 }
+                            }
+                          ]
+                        }
+                    """.trimIndent(),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
+            }
+        }
+        val client = KtorOpenFoodFactsClient(
+            httpClient = HttpClient(engine),
+            json = json,
+            clock = clock,
+            searchRetryCount = 1,
+            retryDelayMillis = 0L,
+        )
+        val result = assertIs<OperationResult.Success<List<com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct>, OpenFoodFactsError>>(
+            client.searchProducts("mizo", "hu", 20),
+        )
+        assertEquals(2, attempts)
+        assertEquals("Mizo", result.data.first().brand)
+    }
+
+    @Test
+    fun searchProductsFallsBackToGlobalSearchWhenLocalizedResultsAreEmpty() = runTest {
+        val requestedLangs = mutableListOf<String?>()
+        val engine = MockEngine { request ->
+            val langs = request.url.parameters["langs"]
+            requestedLangs.add(langs)
+            val body = if (langs != null) {
+                """{ "count": 0, "hits": [] }"""
+            } else {
+                """
+                    {
+                      "count": 1,
+                      "hits": [
+                        {
+                          "code": "9001",
+                          "product_name": "Global Match",
+                          "brands": ["en:GlobalCo"],
+                          "nutriments": { "energy-kcal_100g": 120 }
+                        }
+                      ]
+                    }
+                """.trimIndent()
+            }
+            respond(
+                content = body,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+        }
+        val client = KtorOpenFoodFactsClient(HttpClient(engine), json, clock)
+        val result = assertIs<OperationResult.Success<List<com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct>, OpenFoodFactsError>>(
+            client.searchProducts("exotic snack", "hu", 20),
+        )
+        assertEquals(listOf("hu", null), requestedLangs)
+        assertEquals(listOf("9001"), result.data.map { it.barcode })
+        assertEquals("GlobalCo", result.data.first().brand)
+    }
+
+    @Test
+    fun searchProductsMapsExhaustedTimeoutToTimeoutError() = runTest {
+        var attempts = 0
+        val engine = MockEngine {
+            attempts++
+            throw RuntimeException("connect timed out", java.net.SocketTimeoutException("timeout"))
+        }
+        val client = KtorOpenFoodFactsClient(
+            httpClient = HttpClient(engine),
+            json = json,
+            clock = clock,
+            searchRetryCount = 1,
+            retryDelayMillis = 0L,
+        )
+        val error = assertIs<OperationResult.Error<*, OpenFoodFactsError>>(
+            client.searchProducts("kefir", "hu", 20),
+        ).error
+        assertEquals(2, attempts)
+        assertEquals(OpenFoodFactsError.Timeout, error)
+    }
+
+    @Test
+    fun searchProductsPropagatesCancellationInsteadOfOfflineError() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        var observedResult: OperationResult<List<com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct>, OpenFoodFactsError>? = null
+        val engine = MockEngine {
+            gate.await()
+            throw RuntimeException("Canceled")
+        }
+        val client = KtorOpenFoodFactsClient(
+            httpClient = HttpClient(engine),
+            json = json,
+            clock = clock,
+            searchRetryCount = 1,
+            retryDelayMillis = 0L,
+        )
+        val job = launch {
+            observedResult = client.searchProducts("kefir", "hu", 20)
+        }
+        runCurrent()
+        job.cancel("User kept typing")
+        gate.complete(Unit)
+        job.join()
+
+        assertTrue(job.isCancelled)
+        assertEquals(null, observedResult)
     }
 }

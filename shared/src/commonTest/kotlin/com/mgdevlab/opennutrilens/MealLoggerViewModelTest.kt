@@ -492,8 +492,13 @@ class MealLoggerViewModelTest {
         val success = vm.state.value.search.onlineSearch as OnlineSearchState.Success
         assertEquals("5991111222233", success.results.single().cachedProduct?.barcode)
 
-        // Selecting caches locally and opens detail
+        // Selecting opens detail WITHOUT caching into local barcode history until actually logged
         vm.onIntent(MealLoggerIntent.SelectFoodForDetail(success.results.single(), pickerMode = false))
+        advanceUntilIdle()
+        assertNull(barcodeRepo.stored["5991111222233"])
+
+        // Confirming/logging caches the product locally
+        vm.onIntent(MealLoggerIntent.ConfirmFoodDetail)
         advanceUntilIdle()
         assertNotNull(barcodeRepo.stored["5991111222233"])
 
@@ -523,6 +528,111 @@ class MealLoggerViewModelTest {
 
         assertTrue(vm.state.value.search.localResults.isNotEmpty())
         assertEquals(OnlineSearchState.Error(isOffline = true), vm.state.value.search.onlineSearch)
+    }
+
+    @Test
+    fun onlineOffTimeoutMapsToNonOfflineError() = runTest(testDispatcher) {
+        val offClient = FakeOffClient(searchResult = OperationResult.Error(OpenFoodFactsError.Timeout))
+        val vm = createViewModel(offClient = offClient)
+        advanceUntilIdle()
+
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.SEARCH, MealSlot.BREAKFAST, today, "hu"))
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("kefir"))
+        testScheduler.advanceTimeBy(MealLoggerViewModel.ONLINE_SEARCH_DEBOUNCE_MS + 50L)
+        advanceUntilIdle()
+
+        assertEquals(OnlineSearchState.Error(isOffline = false), vm.state.value.search.onlineSearch)
+    }
+
+    @Test
+    fun rapidSearchQueryUpdateIgnoresStaleInFlightFailure() = runTest(testDispatcher) {
+        val firstCallGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var callCount = 0
+        val offClient = object : OpenFoodFactsClient {
+            override suspend fun fetchByBarcode(
+                barcode: String,
+                languageTag: String,
+            ): OperationResult<CachedProduct, OpenFoodFactsError> = OperationResult.Error(OpenFoodFactsError.NotFound)
+
+            override suspend fun searchProducts(
+                query: String,
+                languageTag: String,
+                pageSize: Int,
+            ): OperationResult<List<CachedProduct>, OpenFoodFactsError> {
+                callCount++
+                return if (callCount == 1) {
+                    firstCallGate.await()
+                    OperationResult.Error(OpenFoodFactsError.OfflineOrNetwork)
+                } else {
+                    OperationResult.Success(
+                        listOf(
+                            CachedProduct(
+                                barcode = "777",
+                                productName = "Fresh Kefir",
+                                caloriesPer100g = 52.0,
+                                proteinPer100g = 3.2,
+                                carbsPer100g = 4.0,
+                                fatPer100g = 2.5,
+                                source = BarcodeSource.OPEN_FOOD_FACTS,
+                                cachedAtEpochMs = 1L,
+                                updatedAtEpochMs = 1L,
+                            ),
+                        ),
+                    )
+                }
+            }
+        }
+        val vm = MealLoggerViewModel(
+            searchLocalFoodsUseCase = SearchLocalFoodsUseCase(
+                baseFoodCatalog = StaticBaseFoodCatalog(),
+                mealRepository = FakeMealRepo(),
+                templateRepository = FakeTemplateRepo(),
+                barcodeCacheRepository = FakeBarcodeRepo(),
+            ),
+            searchOpenFoodFactsUseCase = SearchOpenFoodFactsUseCase(offClient),
+            barcodeCacheRepository = FakeBarcodeRepo(),
+            logManualMealUseCase = LogManualMealUseCase(FakeMealRepo(), SaveMealAsTemplateUseCase(FakeTemplateRepo(), fixedClock) { "t1" }, fixedClock) { "m1" },
+            logSearchResultUseCase = LogSearchResultUseCase(FakeMealRepo(), FakeTemplateRepo(), fixedClock) { "s1" },
+            logTemplateUseCase = LogTemplateUseCase(FakeMealRepo(), FakeTemplateRepo(), fixedClock) { "l1" },
+            createTemplateUseCase = CreateTemplateUseCase(FakeTemplateRepo(), fixedClock) { "c1" },
+            mealRepository = FakeMealRepo(),
+            templateRepository = FakeTemplateRepo(),
+            profileRepository = FakeProfileRepo(),
+        )
+        advanceUntilIdle()
+
+        vm.onIntent(MealLoggerIntent.StartSession(LoggerEntryMode.SEARCH, MealSlot.BREAKFAST, today, "hu"))
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("kef"))
+        testScheduler.advanceTimeBy(MealLoggerViewModel.ONLINE_SEARCH_DEBOUNCE_MS + 10L)
+        testScheduler.runCurrent()
+
+        vm.onIntent(MealLoggerIntent.UpdateSearchQuery("kefir"))
+        firstCallGate.complete(Unit)
+        testScheduler.advanceTimeBy(MealLoggerViewModel.ONLINE_SEARCH_DEBOUNCE_MS + 50L)
+        advanceUntilIdle()
+
+        val onlineState = vm.state.value.search.onlineSearch
+        assertTrue(onlineState is OnlineSearchState.Success)
+        assertEquals(listOf("Fresh Kefir"), onlineState.results.map { it.title })
+    }
+
+    @Test
+    fun barcodeProductWith100gPackageStillExposesPackageOption() = runTest(testDispatcher) {
+        val product = CachedProduct(
+            barcode = "599100",
+            productName = "Cottage Cheese",
+            caloriesPer100g = 98.0,
+            proteinPer100g = 12.0,
+            carbsPer100g = 3.0,
+            fatPer100g = 4.0,
+            packageWeightG = 100.0,
+            source = BarcodeSource.OPEN_FOOD_FACTS,
+            cachedAtEpochMs = 1L,
+            updatedAtEpochMs = 1L,
+        )
+        val vm = createViewModel()
+        vm.onIntent(MealLoggerIntent.SelectFoodForDetail(product.toFoodSearchResult(), pickerMode = false))
+        assertTrue(vm.state.value.detail.portionOptions.any { it.kind == PortionOptionKind.PACKAGE })
     }
 
     private fun createViewModel(

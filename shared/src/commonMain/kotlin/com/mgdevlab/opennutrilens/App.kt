@@ -92,6 +92,7 @@ import com.mgdevlab.opennutrilens.resources.ai_logger_error_speech_unavailable
 import com.mgdevlab.opennutrilens.resources.ai_logger_msg_saved
 import com.mgdevlab.opennutrilens.resources.ai_logger_msg_saved_with_template
 import com.mgdevlab.opennutrilens.resources.back_label
+import com.mgdevlab.opennutrilens.resources.barcode_msg_product_deleted
 import com.mgdevlab.opennutrilens.resources.barcode_msg_product_saved
 import com.mgdevlab.opennutrilens.resources.barcode_msg_product_updated
 import com.mgdevlab.opennutrilens.resources.barcode_scanner_error_title
@@ -223,6 +224,15 @@ fun App(
                                         pickerMode = false,
                                     ),
                                 )
+                            }
+                        }
+                        BarcodeEffect.ProductDeleted -> {
+                            // Pop BarcodeFlow and the edited FoodDetail route so the user lands back safely.
+                            if (backStack.size > 1 && backStack.lastOrNull() is AppRoute.BarcodeFlow) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                            if (backStack.size > 1 && backStack.lastOrNull() is AppRoute.FoodDetail) {
+                                backStack.removeAt(backStack.lastIndex)
                             }
                         }
                         BarcodeEffect.NavigateToAiSettings -> {
@@ -840,6 +850,14 @@ private fun BarcodeEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when (m
     BarcodeMessage.PRODUCT_UPDATED -> SnackbarEvent(
         message = UiText.StringRes(Res.string.barcode_msg_product_updated, arrayOf(productName.orEmpty())),
         kind = SnackbarKind.SUCCESS,
+    )
+    BarcodeMessage.PRODUCT_DELETED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.barcode_msg_product_deleted, arrayOf(productName.orEmpty())),
+        kind = SnackbarKind.SUCCESS,
+    )
+    BarcodeMessage.DELETE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_save_failed),
+        kind = SnackbarKind.ERROR,
     )
     BarcodeMessage.SAVE_FAILED -> SnackbarEvent(
         message = UiText.StringRes(Res.string.logger_msg_save_failed),

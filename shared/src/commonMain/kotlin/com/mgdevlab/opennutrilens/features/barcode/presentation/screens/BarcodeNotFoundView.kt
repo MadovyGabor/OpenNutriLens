@@ -38,7 +38,6 @@ import com.mgdevlab.opennutrilens.resources.barcode_not_found_desc
 import com.mgdevlab.opennutrilens.resources.barcode_not_found_title
 import com.mgdevlab.opennutrilens.resources.barcode_scan_another_cta
 import com.mgdevlab.opennutrilens.resources.barcode_scan_with_ai_cta
-import com.mgdevlab.opennutrilens.resources.barcode_scan_with_ai_hint
 import com.mgdevlab.opennutrilens.resources.settings_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -123,12 +122,6 @@ fun BarcodeNotFoundView(
                     onClick = onScanWithAi,
                     leadingIcon = Icons.Rounded.AutoAwesome,
                     modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    text = stringResource(Res.string.barcode_scan_with_ai_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
                 )
                 NutriSecondaryButton(
                     text = stringResource(Res.string.barcode_enter_manually_cta),

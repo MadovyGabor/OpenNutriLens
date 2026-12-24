@@ -19,6 +19,7 @@ enum class BarcodeFlowStep {
     NOT_FOUND,
     CAPTURE_FRONT,
     CAPTURE_BACK,
+    CAPTURE_PRODUCT_PHOTO,
     ANALYZING_LABEL,
     REVIEW_EDIT,
 }
@@ -41,7 +42,32 @@ enum class BarcodeProductValidationError {
     NAME_REQUIRED,
     INVALID_NUTRITION,
     INVALID_WEIGHTS,
+    INVALID_CUSTOM_PORTIONS,
 }
+
+/** Quick-add portion preset kinds supported by the barcode product editor. */
+enum class BarcodePortionPresetKind {
+    PIECE,
+    SMALL,
+    LARGE,
+    PACKAGE,
+}
+
+/** Inline-editable custom portion draft shown in `BarcodeProductEditorView`. */
+data class BarcodeCustomPortionDraft(
+    val id: String,
+    val label: String,
+    val gramsInput: String,
+    val isAiSuggested: Boolean = false,
+)
+
+/** Modal dialog state for creating a named custom portion in `BarcodeProductEditorView`. */
+data class BarcodePortionDialogDraft(
+    val label: String = "",
+    val gramsInput: String = "",
+    val isLabelError: Boolean = false,
+    val isWeightError: Boolean = false,
+)
 
 /** Editable form state for reviewing AI-extracted, manually entered, or existing barcode products. */
 data class BarcodeProductEditorState(
@@ -52,8 +78,10 @@ data class BarcodeProductEditorState(
     val proteinInput: String = "",
     val carbsInput: String = "",
     val fatInput: String = "",
-    val servingWeightInput: String = "",
     val packageWeightInput: String = "",
+    val customPortions: List<BarcodeCustomPortionDraft> = emptyList(),
+    val portionDialog: BarcodePortionDialogDraft? = null,
+    val isWholePackagePortionDismissed: Boolean = false,
     val frontPhotoPath: String? = null,
     val remoteImageUrl: String? = null,
     val hasAiExtraction: Boolean = false,
@@ -61,6 +89,7 @@ data class BarcodeProductEditorState(
     val existingCachedAtEpochMs: Long? = null,
     val validationError: BarcodeProductValidationError? = null,
     val isSaving: Boolean = false,
+    val isDeleting: Boolean = false,
 )
 
 /** Immutable MVI state for [BarcodeViewModel]. */
@@ -103,6 +132,9 @@ sealed interface BarcodeIntent {
     data class UpdateLanguageTag(val languageTag: String) : BarcodeIntent
     data object RefreshApiKeyStatus : BarcodeIntent
     data object RetryScan : BarcodeIntent
+    data class OnBarcodeScanned(val code: String) : BarcodeIntent
+    data object LaunchExternalScanner : BarcodeIntent
+    data object ReportInAppScannerError : BarcodeIntent
     data class UpdateManualBarcodeInput(val input: String) : BarcodeIntent
     data object SubmitManualBarcode : BarcodeIntent
     data object RetryLookup : BarcodeIntent
@@ -127,12 +159,25 @@ sealed interface BarcodeIntent {
     data class UpdateEditorProtein(val value: String) : BarcodeIntent
     data class UpdateEditorCarbs(val value: String) : BarcodeIntent
     data class UpdateEditorFat(val value: String) : BarcodeIntent
-    data class UpdateEditorServingWeight(val value: String) : BarcodeIntent
     data class UpdateEditorPackageWeight(val value: String) : BarcodeIntent
+    data class AddCustomPortionPreset(
+        val label: String,
+        val presetKind: BarcodePortionPresetKind,
+    ) : BarcodeIntent
+    data class UpdateCustomPortionWeight(val id: String, val input: String) : BarcodeIntent
+    data class RemoveCustomPortion(val id: String) : BarcodeIntent
+    data object OpenCustomPortionDialog : BarcodeIntent
+    data object DismissCustomPortionDialog : BarcodeIntent
+    data class UpdateCustomPortionDialogLabel(val label: String) : BarcodeIntent
+    data class UpdateCustomPortionDialogWeight(val input: String) : BarcodeIntent
+    data object ConfirmCustomPortionDialog : BarcodeIntent
+    data object StartProductPhotoCapture : BarcodeIntent
+    data class OnProductPhotoCaptured(val relativePath: String) : BarcodeIntent
     data class ReplaceFrontPhoto(val relativePath: String) : BarcodeIntent
     data object RemoveFrontPhoto : BarcodeIntent
     data object RescanWithAiFromEditor : BarcodeIntent
     data object SaveProduct : BarcodeIntent
+    data object DeleteProduct : BarcodeIntent
 
     // Navigation & platform errors
     data object NavigateBack : BarcodeIntent
@@ -144,6 +189,8 @@ sealed interface BarcodeIntent {
 enum class BarcodeMessage {
     PRODUCT_SAVED,
     PRODUCT_UPDATED,
+    PRODUCT_DELETED,
+    DELETE_FAILED,
     SAVE_FAILED,
     CAMERA_UNAVAILABLE,
     PHOTO_PROCESSING_FAILED,
@@ -157,6 +204,7 @@ sealed interface BarcodeEffect {
         val isEditingExisting: Boolean,
     ) : BarcodeEffect
 
+    data object ProductDeleted : BarcodeEffect
     data object NavigateToAiSettings : BarcodeEffect
     data object PopBack : BarcodeEffect
     data class ShowMessage(

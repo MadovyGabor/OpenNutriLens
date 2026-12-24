@@ -2,6 +2,7 @@ package com.mgdevlab.opennutrilens
 
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
 import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelConfig
+import com.mgdevlab.opennutrilens.features.barcode.data.GeminiLabelSchema
 import com.mgdevlab.opennutrilens.features.barcode.data.KtorGeminiLabelAnalyzer
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeAiError
 import com.mgdevlab.opennutrilens.features.barcode.domain.ProductUnit
@@ -23,7 +24,10 @@ import kotlinx.serialization.json.Json
 
 class KtorGeminiLabelAnalyzerTest {
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     private fun testClient(engine: MockEngine): HttpClient = HttpClient(engine) {
         install(ContentNegotiation) {
@@ -144,5 +148,42 @@ class KtorGeminiLabelAnalyzerTest {
                     .analyzeNutritionLabel("key", "abc", "en", AiModelConfig.LITE_MODEL_ID),
             ).error,
         )
+    }
+
+    @Test
+    fun strictFlatOcrSchemaOmitsSuggestedPortionsAndHandlesNullOptionalFields() = runTest {
+        val frontSchema = GeminiLabelSchema.buildFrontSchema().toString()
+        val nutritionSchema = GeminiLabelSchema.buildNutritionSchema().toString()
+        assertEquals(false, frontSchema.contains("suggestedPortions"))
+        assertEquals(false, nutritionSchema.contains("suggestedPortions"))
+
+        val engine = MockEngine {
+            respond(
+                content = """
+                    {
+                      "candidates": [
+                        {
+                          "content": {
+                            "parts": [
+                              {
+                                "text": "{\"productName\":\"Kefir\",\"brand\":null,\"packageWeightG\":null,\"unit\":\"G\",\"suggestedPortions\":null}"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                """.trimIndent(),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+        }
+        val analyzer = KtorGeminiLabelAnalyzer(testClient(engine), json)
+        val result = analyzer.analyzeFrontPhoto("key", "abc", "hu", AiModelConfig.LITE_MODEL_ID)
+        val extraction = assertIs<OperationResult.Success<com.mgdevlab.opennutrilens.features.barcode.domain.FrontPhotoExtraction, BarcodeAiError>>(result).data
+        assertEquals("Kefir", extraction.productName)
+        assertNull(extraction.brand)
+        assertNull(extraction.packageWeightG)
+        assertEquals(ProductUnit.G, extraction.unit)
     }
 }

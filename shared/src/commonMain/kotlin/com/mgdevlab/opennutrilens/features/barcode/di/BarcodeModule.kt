@@ -71,6 +71,7 @@ val barcodeModule: Module = module {
             saveBarcodeProductUseCase = get(),
             geminiKeyRepository = get(),
             mealPhotoStorage = get(),
+            barcodeCacheRepository = get(),
         )
     }
 }

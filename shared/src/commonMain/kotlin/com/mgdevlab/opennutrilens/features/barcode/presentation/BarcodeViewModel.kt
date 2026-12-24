@@ -7,13 +7,18 @@ import com.mgdevlab.opennutrilens.core.platform.BarcodeScannerBridge
 import com.mgdevlab.opennutrilens.core.platform.MealPhotoStorage
 import com.mgdevlab.opennutrilens.core.platform.PhotoCaptureError
 import com.mgdevlab.opennutrilens.features.barcode.domain.AnalyzeBarcodeLabelUseCase
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCustomPortion
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeLookupOutcome
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeSource
 import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
 import com.mgdevlab.opennutrilens.features.barcode.domain.LookupBarcodeUseCase
 import com.mgdevlab.opennutrilens.features.barcode.domain.MergeLabelExtractionsUseCase
 import com.mgdevlab.opennutrilens.features.barcode.domain.SaveBarcodeProductUseCase
+import com.mgdevlab.opennutrilens.features.barcode.domain.localizedServingLabel
+import com.mgdevlab.opennutrilens.features.barcode.domain.localizedWholePackageLabel
 import com.mgdevlab.opennutrilens.features.settings.domain.GeminiKeyRepository
+import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -37,6 +42,7 @@ class BarcodeViewModel(
     private val saveBarcodeProductUseCase: SaveBarcodeProductUseCase,
     private val geminiKeyRepository: GeminiKeyRepository,
     private val mealPhotoStorage: MealPhotoStorage,
+    private val barcodeCacheRepository: BarcodeCacheRepository? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BarcodeState())
@@ -52,6 +58,7 @@ class BarcodeViewModel(
 
     private var editingOriginalProduct: CachedProduct? = null
     private val sessionCreatedPhotoPaths = mutableSetOf<String>()
+    private var nextCustomPortionSeq = 1
 
     init {
         refreshApiKeyStatus()
@@ -63,7 +70,12 @@ class BarcodeViewModel(
             is BarcodeIntent.StartEditExistingProduct -> startEditExistingProduct(intent)
             is BarcodeIntent.UpdateLanguageTag -> _state.update { it.copy(languageTag = intent.languageTag) }
             BarcodeIntent.RefreshApiKeyStatus -> refreshApiKeyStatus()
-            BarcodeIntent.RetryScan -> launchScanner()
+            BarcodeIntent.RetryScan -> startInAppScanner()
+            is BarcodeIntent.OnBarcodeScanned -> onBarcodeScanned(intent.code)
+            BarcodeIntent.LaunchExternalScanner -> launchExternalScanner()
+            BarcodeIntent.ReportInAppScannerError -> _state.update {
+                it.copy(step = BarcodeFlowStep.SCANNER_ERROR)
+            }
             is BarcodeIntent.UpdateManualBarcodeInput -> _state.update {
                 it.copy(manualBarcodeInput = intent.input.filter { ch -> ch.isDigit() || ch == '-' })
             }
@@ -90,12 +102,24 @@ class BarcodeViewModel(
             is BarcodeIntent.UpdateEditorProtein -> updateEditor { copy(proteinInput = sanitizeDecimalInput(intent.value), validationError = null) }
             is BarcodeIntent.UpdateEditorCarbs -> updateEditor { copy(carbsInput = sanitizeDecimalInput(intent.value), validationError = null) }
             is BarcodeIntent.UpdateEditorFat -> updateEditor { copy(fatInput = sanitizeDecimalInput(intent.value), validationError = null) }
-            is BarcodeIntent.UpdateEditorServingWeight -> updateEditor { copy(servingWeightInput = sanitizeDecimalInput(intent.value), validationError = null) }
-            is BarcodeIntent.UpdateEditorPackageWeight -> updateEditor { copy(packageWeightInput = sanitizeDecimalInput(intent.value), validationError = null) }
+            is BarcodeIntent.UpdateEditorPackageWeight -> updateEditorPackageWeight(intent.value)
+            is BarcodeIntent.AddCustomPortionPreset -> addCustomPortionPreset(intent.label, intent.presetKind)
+            is BarcodeIntent.UpdateCustomPortionWeight -> updateCustomPortionWeight(intent.id, intent.input)
+            is BarcodeIntent.RemoveCustomPortion -> removeCustomPortion(intent.id)
+            BarcodeIntent.OpenCustomPortionDialog -> openCustomPortionDialog()
+            BarcodeIntent.DismissCustomPortionDialog -> dismissCustomPortionDialog()
+            is BarcodeIntent.UpdateCustomPortionDialogLabel -> updateCustomPortionDialogLabel(intent.label)
+            is BarcodeIntent.UpdateCustomPortionDialogWeight -> updateCustomPortionDialogWeight(intent.input)
+            BarcodeIntent.ConfirmCustomPortionDialog -> confirmCustomPortionDialog()
+            BarcodeIntent.StartProductPhotoCapture -> _state.update {
+                it.copy(step = BarcodeFlowStep.CAPTURE_PRODUCT_PHOTO)
+            }
+            is BarcodeIntent.OnProductPhotoCaptured -> onProductPhotoCaptured(intent.relativePath)
             is BarcodeIntent.ReplaceFrontPhoto -> replaceFrontPhoto(intent.relativePath)
             BarcodeIntent.RemoveFrontPhoto -> removeFrontPhoto()
             BarcodeIntent.RescanWithAiFromEditor -> startAiLabelScan()
             BarcodeIntent.SaveProduct -> saveProduct()
+            BarcodeIntent.DeleteProduct -> deleteProduct()
 
             BarcodeIntent.NavigateBack -> navigateBack()
             BarcodeIntent.DiscardSession -> discardAndPop()
@@ -114,18 +138,31 @@ class BarcodeViewModel(
         editingOriginalProduct = null
         cleanupSessionPhotos()
         refreshApiKeyStatus()
-        val scannerAvailable = barcodeScannerBridge.isAvailable()
         _state.value = BarcodeState(
-            step = if (scannerAvailable) BarcodeFlowStep.SCANNING else BarcodeFlowStep.SCANNER_ERROR,
+            step = BarcodeFlowStep.SCANNING,
             targetDate = intent.date,
             selectedSlot = intent.slot,
             languageTag = intent.languageTag,
             hasApiKey = _state.value.hasApiKey,
-            isScannerAvailable = scannerAvailable,
+            isScannerAvailable = barcodeScannerBridge.isAvailable(),
         )
-        if (scannerAvailable) {
-            launchScanner()
+    }
+
+    private fun startInAppScanner() {
+        cancelAllJobs()
+        _state.update {
+            it.copy(
+                step = BarcodeFlowStep.SCANNING,
+                lookupError = null,
+            )
         }
+    }
+
+    private fun onBarcodeScanned(rawCode: String) {
+        if (_state.value.step != BarcodeFlowStep.SCANNING) return
+        val normalized = rawCode.trim()
+        if (normalized.isEmpty()) return
+        lookupBarcode(normalized)
     }
 
     private fun startEditExistingProduct(intent: BarcodeIntent.StartEditExistingProduct) {
@@ -150,8 +187,10 @@ class BarcodeViewModel(
                 proteinInput = formatNumberInput(product.proteinPer100g),
                 carbsInput = formatNumberInput(product.carbsPer100g),
                 fatInput = formatNumberInput(product.fatPer100g),
-                servingWeightInput = product.servingWeightG?.let(::formatNumberInput).orEmpty(),
                 packageWeightInput = product.packageWeightG?.let(::formatNumberInput).orEmpty(),
+                customPortions = buildInitialPortionDrafts(product, intent.languageTag),
+                portionDialog = null,
+                isWholePackagePortionDismissed = false,
                 frontPhotoPath = product.localImagePath,
                 remoteImageUrl = product.imageUrl,
                 hasAiExtraction = product.source == BarcodeSource.AI_LABEL,
@@ -161,7 +200,7 @@ class BarcodeViewModel(
         )
     }
 
-    private fun launchScanner() {
+    private fun launchExternalScanner() {
         scanJob?.cancel()
         if (!barcodeScannerBridge.isAvailable()) {
             _state.update {
@@ -283,8 +322,10 @@ class BarcodeViewModel(
                     proteinInput = existing?.proteinPer100g?.let(::formatNumberInput).orEmpty(),
                     carbsInput = existing?.carbsPer100g?.let(::formatNumberInput).orEmpty(),
                     fatInput = existing?.fatPer100g?.let(::formatNumberInput).orEmpty(),
-                    servingWeightInput = existing?.servingWeightG?.let(::formatNumberInput).orEmpty(),
                     packageWeightInput = existing?.packageWeightG?.let(::formatNumberInput).orEmpty(),
+                    customPortions = buildInitialPortionDrafts(existing, current.languageTag),
+                    portionDialog = null,
+                    isWholePackagePortionDismissed = false,
                     frontPhotoPath = existing?.localImagePath,
                     remoteImageUrl = existing?.imageUrl,
                     hasAiExtraction = false,
@@ -419,6 +460,7 @@ class BarcodeViewModel(
             front = current.frontExtraction,
             nutrition = current.nutritionExtraction,
             existing = existing,
+            languageTag = current.languageTag,
         )
         val hasAnyAiData = current.frontExtraction != null || current.nutritionExtraction != null
         _state.update {
@@ -432,8 +474,17 @@ class BarcodeViewModel(
                     proteinInput = merged.proteinPer100g?.let(::formatNumberInput).orEmpty(),
                     carbsInput = merged.carbsPer100g?.let(::formatNumberInput).orEmpty(),
                     fatInput = merged.fatPer100g?.let(::formatNumberInput).orEmpty(),
-                    servingWeightInput = merged.servingWeightG?.let(::formatNumberInput).orEmpty(),
                     packageWeightInput = merged.packageWeightG?.let(::formatNumberInput).orEmpty(),
+                    customPortions = merged.customPortions.map { p ->
+                        BarcodeCustomPortionDraft(
+                            id = p.id,
+                            label = p.label,
+                            gramsInput = formatNumberInput(p.grams),
+                            isAiSuggested = p.isAiSuggested,
+                        )
+                    },
+                    portionDialog = null,
+                    isWholePackagePortionDismissed = false,
                     frontPhotoPath = current.frontPhotoPath ?: existing?.localImagePath,
                     remoteImageUrl = existing?.imageUrl,
                     hasAiExtraction = hasAnyAiData,
@@ -468,6 +519,17 @@ class BarcodeViewModel(
         }
     }
 
+    private fun onProductPhotoCaptured(relativePath: String) {
+        sessionCreatedPhotoPaths.add(relativePath)
+        _state.update { current ->
+            current.copy(
+                step = BarcodeFlowStep.REVIEW_EDIT,
+                frontPhotoPath = relativePath,
+                editor = current.editor.copy(frontPhotoPath = relativePath),
+            )
+        }
+    }
+
     private fun replaceFrontPhoto(relativePath: String) {
         sessionCreatedPhotoPaths.add(relativePath)
         _state.update { current ->
@@ -486,6 +548,259 @@ class BarcodeViewModel(
                     remoteImageUrl = null,
                 ),
             )
+        }
+    }
+
+    private fun buildInitialPortionDrafts(
+        product: CachedProduct?,
+        languageTag: String,
+    ): List<BarcodeCustomPortionDraft> {
+        if (product == null) return emptyList()
+        val result = product.customPortions.toMutableList()
+        val pkg = product.packageWeightG?.takeIf { it.isFinite() && it > 0.0 }
+        if (pkg != null) {
+            val pkgTenths = (pkg * 10.0).roundToInt()
+            val alreadyCovered = result.any {
+                it.id == BarcodeCustomPortion.WHOLE_PACKAGE_ID ||
+                    (it.grams * 10.0).roundToInt() == pkgTenths
+            }
+            if (!alreadyCovered) {
+                result.add(
+                    0,
+                    BarcodeCustomPortion(
+                        id = BarcodeCustomPortion.WHOLE_PACKAGE_ID,
+                        label = localizedWholePackageLabel(languageTag),
+                        grams = pkg,
+                        isAiSuggested = false,
+                    ),
+                )
+            }
+        }
+        val srv = product.servingWeightG?.takeIf { it.isFinite() && it > 0.0 }
+        if (srv != null) {
+            val srvTenths = (srv * 10.0).roundToInt()
+            val alreadyCovered = result.any {
+                it.id == BarcodeCustomPortion.SERVING_DEFAULT_ID ||
+                    (it.grams * 10.0).roundToInt() == srvTenths
+            }
+            if (!alreadyCovered) {
+                result.add(
+                    BarcodeCustomPortion(
+                        id = BarcodeCustomPortion.SERVING_DEFAULT_ID,
+                        label = localizedServingLabel(languageTag),
+                        grams = srv,
+                        isAiSuggested = false,
+                    ),
+                )
+            }
+        }
+        return result.map { p ->
+            BarcodeCustomPortionDraft(
+                id = p.id,
+                label = p.label,
+                gramsInput = formatNumberInput(p.grams),
+                isAiSuggested = p.isAiSuggested,
+            )
+        }
+    }
+
+    private fun updateEditorPackageWeight(raw: String) {
+        val sanitized = sanitizeDecimalInput(raw)
+        val languageTag = _state.value.languageTag
+        updateEditor {
+            val wholeIndex = customPortions.indexOfFirst { it.id == BarcodeCustomPortion.WHOLE_PACKAGE_ID }
+            val nextPortions = when {
+                sanitized.isBlank() -> {
+                    if (wholeIndex >= 0) {
+                        customPortions.filterNot { it.id == BarcodeCustomPortion.WHOLE_PACKAGE_ID }
+                    } else {
+                        customPortions
+                    }
+                }
+                wholeIndex >= 0 -> {
+                    customPortions.toMutableList().apply {
+                        this[wholeIndex] = this[wholeIndex].copy(gramsInput = sanitized)
+                    }
+                }
+                !isWholePackagePortionDismissed && (parseDecimal(sanitized) ?: 0.0) > 0.0 -> {
+                    listOf(
+                        BarcodeCustomPortionDraft(
+                            id = BarcodeCustomPortion.WHOLE_PACKAGE_ID,
+                            label = localizedWholePackageLabel(languageTag),
+                            gramsInput = sanitized,
+                            isAiSuggested = false,
+                        ),
+                    ) + customPortions
+                }
+                else -> customPortions
+            }
+            copy(
+                packageWeightInput = sanitized,
+                customPortions = nextPortions,
+                validationError = null,
+            )
+        }
+    }
+
+    private fun addCustomPortionPreset(label: String, kind: BarcodePortionPresetKind) {
+        val cleanLabel = label.trim()
+        if (cleanLabel.isEmpty()) return
+        val barcode = _state.value.barcode
+        updateEditor {
+            val base = parseDecimal(packageWeightInput)?.takeIf { it > 0.0 } ?: 100.0
+            val defaultWeight = when (kind) {
+                BarcodePortionPresetKind.PIECE -> base
+                BarcodePortionPresetKind.SMALL -> roundToNearest5(base * 0.7).coerceAtLeast(5.0)
+                BarcodePortionPresetKind.LARGE -> roundToNearest5(base * 1.35).coerceAtLeast(10.0)
+                BarcodePortionPresetKind.PACKAGE -> base
+            }
+            val formattedWeight = formatNumberInput(defaultWeight)
+            if (
+                kind == BarcodePortionPresetKind.PACKAGE &&
+                customPortions.none { it.id == BarcodeCustomPortion.WHOLE_PACKAGE_ID }
+            ) {
+                val wholeRow = BarcodeCustomPortionDraft(
+                    id = BarcodeCustomPortion.WHOLE_PACKAGE_ID,
+                    label = cleanLabel,
+                    gramsInput = formattedWeight,
+                    isAiSuggested = false,
+                )
+                copy(
+                    packageWeightInput = packageWeightInput.ifBlank { formattedWeight },
+                    customPortions = listOf(wholeRow) + customPortions,
+                    isWholePackagePortionDismissed = false,
+                    validationError = null,
+                )
+            } else {
+                val newPortion = BarcodeCustomPortionDraft(
+                    id = "cp_${barcode}_${nextCustomPortionSeq++}",
+                    label = cleanLabel,
+                    gramsInput = formattedWeight,
+                    isAiSuggested = false,
+                )
+                copy(
+                    customPortions = customPortions + newPortion,
+                    validationError = null,
+                )
+            }
+        }
+    }
+
+    private fun updateCustomPortionWeight(id: String, raw: String) {
+        val sanitized = sanitizeDecimalInput(raw)
+        updateEditor {
+            val nextPortions = customPortions.map { draft ->
+                if (draft.id == id) draft.copy(gramsInput = sanitized) else draft
+            }
+            val nextPackageWeight = if (id == BarcodeCustomPortion.WHOLE_PACKAGE_ID) {
+                sanitized
+            } else {
+                packageWeightInput
+            }
+            copy(
+                packageWeightInput = nextPackageWeight,
+                customPortions = nextPortions,
+                validationError = null,
+            )
+        }
+    }
+
+    private fun removeCustomPortion(id: String) {
+        updateEditor {
+            copy(
+                customPortions = customPortions.filterNot { it.id == id },
+                isWholePackagePortionDismissed = isWholePackagePortionDismissed ||
+                    id == BarcodeCustomPortion.WHOLE_PACKAGE_ID,
+                validationError = null,
+            )
+        }
+    }
+
+    private fun openCustomPortionDialog() {
+        updateEditor {
+            copy(portionDialog = BarcodePortionDialogDraft())
+        }
+    }
+
+    private fun dismissCustomPortionDialog() {
+        updateEditor {
+            copy(portionDialog = null)
+        }
+    }
+
+    private fun updateCustomPortionDialogLabel(label: String) {
+        updateEditor {
+            val dialog = portionDialog ?: return@updateEditor this
+            copy(portionDialog = dialog.copy(label = label, isLabelError = false))
+        }
+    }
+
+    private fun updateCustomPortionDialogWeight(raw: String) {
+        val sanitized = sanitizeDecimalInput(raw)
+        updateEditor {
+            val dialog = portionDialog ?: return@updateEditor this
+            copy(portionDialog = dialog.copy(gramsInput = sanitized, isWeightError = false))
+        }
+    }
+
+    private fun confirmCustomPortionDialog() {
+        val barcode = _state.value.barcode
+        updateEditor {
+            val dialog = portionDialog ?: return@updateEditor this
+            val trimmedLabel = dialog.label.trim()
+            val weight = parseDecimal(dialog.gramsInput)
+            val labelError = trimmedLabel.isEmpty()
+            val weightError = weight == null || weight <= 0.0
+            if (labelError || weightError) {
+                return@updateEditor copy(
+                    portionDialog = dialog.copy(
+                        isLabelError = labelError,
+                        isWeightError = weightError,
+                    ),
+                )
+            }
+            val newPortion = BarcodeCustomPortionDraft(
+                id = "cp_${barcode}_${nextCustomPortionSeq++}",
+                label = trimmedLabel,
+                gramsInput = formatNumberInput(weight!!),
+                isAiSuggested = false,
+            )
+            copy(
+                customPortions = customPortions + newPortion,
+                portionDialog = null,
+                validationError = null,
+            )
+        }
+    }
+
+    private fun roundToNearest5(value: Double): Double = round(value / 5.0) * 5.0
+
+    private fun deleteProduct() {
+        val repo = barcodeCacheRepository ?: return
+        val snapshot = _state.value
+        val barcode = snapshot.barcode.trim()
+        if (barcode.isEmpty() || snapshot.editor.isDeleting || !snapshot.editor.isEditingExisting) return
+
+        updateEditor { copy(isDeleting = true) }
+        viewModelScope.launch {
+            when (repo.deleteByBarcode(barcode)) {
+                is OperationResult.Success -> {
+                    cleanupSessionPhotos()
+                    val deletedName = snapshot.editor.productName.ifBlank { barcode }
+                    updateEditor { copy(isDeleting = false) }
+                    _effects.trySend(
+                        BarcodeEffect.ShowMessage(
+                            message = BarcodeMessage.PRODUCT_DELETED,
+                            productName = deletedName,
+                        ),
+                    )
+                    _effects.trySend(BarcodeEffect.ProductDeleted)
+                }
+                is OperationResult.Error -> {
+                    updateEditor { copy(isDeleting = false) }
+                    _effects.trySend(BarcodeEffect.ShowMessage(BarcodeMessage.DELETE_FAILED))
+                }
+            }
         }
     }
 
@@ -514,17 +829,6 @@ class BarcodeViewModel(
             return
         }
 
-        val servingWeight = if (editor.servingWeightInput.isBlank()) {
-            null
-        } else {
-            val parsed = parseDecimal(editor.servingWeightInput)
-            if (parsed == null || parsed <= 0.0) {
-                updateEditor { copy(validationError = BarcodeProductValidationError.INVALID_WEIGHTS) }
-                return
-            }
-            parsed
-        }
-
         val packageWeight = if (editor.packageWeightInput.isBlank()) {
             null
         } else {
@@ -535,6 +839,28 @@ class BarcodeViewModel(
             }
             parsed
         }
+
+        val validatedPortions = mutableListOf<BarcodeCustomPortion>()
+        for (draft in editor.customPortions) {
+            val cleanLabel = draft.label.trim()
+            val grams = parseDecimal(draft.gramsInput)
+            if (cleanLabel.isEmpty() || grams == null || grams <= 0.0) {
+                updateEditor { copy(validationError = BarcodeProductValidationError.INVALID_CUSTOM_PORTIONS) }
+                return
+            }
+            validatedPortions.add(
+                BarcodeCustomPortion(
+                    id = draft.id,
+                    label = cleanLabel,
+                    grams = grams,
+                    isAiSuggested = draft.isAiSuggested,
+                ),
+            )
+        }
+
+        val servingWeight = validatedPortions
+            .firstOrNull { it.id == BarcodeCustomPortion.SERVING_DEFAULT_ID }
+            ?.grams
 
         val source = when {
             editor.hasAiExtraction -> BarcodeSource.AI_LABEL
@@ -565,6 +891,7 @@ class BarcodeViewModel(
                     imageUrl = editor.remoteImageUrl,
                     localImagePath = editor.frontPhotoPath,
                     existingCachedAtEpochMs = editor.existingCachedAtEpochMs,
+                    customPortions = validatedPortions,
                     tempPathsToCleanup = tempCleanup,
                 )
             ) {
@@ -612,6 +939,9 @@ class BarcodeViewModel(
                         },
                     )
                 }
+            }
+            BarcodeFlowStep.CAPTURE_PRODUCT_PHOTO -> {
+                _state.update { it.copy(step = BarcodeFlowStep.REVIEW_EDIT) }
             }
             BarcodeFlowStep.ANALYZING_LABEL -> {
                 cancelAiJobs()

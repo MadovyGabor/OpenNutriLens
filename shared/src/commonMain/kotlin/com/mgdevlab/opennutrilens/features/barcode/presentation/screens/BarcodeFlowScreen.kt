@@ -46,6 +46,7 @@ import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
 import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeFlowStep
 import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeIntent
 import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeState
+import com.mgdevlab.opennutrilens.features.barcode.presentation.components.InAppBarcodeScannerOverlay
 import com.mgdevlab.opennutrilens.features.barcode.presentation.components.LabelAnalysisProgressView
 import com.mgdevlab.opennutrilens.features.barcode.presentation.components.LabelCaptureStepView
 import com.mgdevlab.opennutrilens.resources.Res
@@ -62,6 +63,7 @@ import com.mgdevlab.opennutrilens.resources.barcode_opening_scanner
 import com.mgdevlab.opennutrilens.resources.barcode_scan_with_ai_cta
 import com.mgdevlab.opennutrilens.resources.barcode_scanner_error_desc
 import com.mgdevlab.opennutrilens.resources.barcode_scanner_error_title
+import com.mgdevlab.opennutrilens.resources.barcode_scanner_use_google_fallback
 import com.mgdevlab.opennutrilens.resources.barcode_title
 import com.mgdevlab.opennutrilens.resources.barcode_try_again
 import org.jetbrains.compose.resources.stringResource
@@ -83,8 +85,10 @@ fun BarcodeFlowScreen(
         onIntent(BarcodeIntent.RefreshApiKeyStatus)
     }
 
-    val showTopBar = state.step != BarcodeFlowStep.CAPTURE_FRONT &&
-        state.step != BarcodeFlowStep.CAPTURE_BACK
+    val showTopBar = state.step != BarcodeFlowStep.SCANNING &&
+        state.step != BarcodeFlowStep.CAPTURE_FRONT &&
+        state.step != BarcodeFlowStep.CAPTURE_BACK &&
+        state.step != BarcodeFlowStep.CAPTURE_PRODUCT_PHOTO
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -127,6 +131,14 @@ fun BarcodeFlowScreen(
     ) { innerPadding ->
         AnimatedContent(
             targetState = state.step,
+            contentKey = { step ->
+                when (step) {
+                    BarcodeFlowStep.CAPTURE_FRONT,
+                    BarcodeFlowStep.CAPTURE_BACK,
+                    -> "LABEL_CAPTURE"
+                    else -> step
+                }
+            },
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             label = "barcode_flow_step",
             modifier = Modifier
@@ -134,9 +146,13 @@ fun BarcodeFlowScreen(
                 .padding(innerPadding),
         ) { step ->
             when (step) {
-                BarcodeFlowStep.SCANNING -> LookupStatusView(
-                    label = stringResource(Res.string.barcode_opening_scanner),
-                    barcode = null,
+                BarcodeFlowStep.SCANNING -> InAppBarcodeScannerOverlay(
+                    manualBarcodeInput = state.manualBarcodeInput,
+                    onManualInputChange = { onIntent(BarcodeIntent.UpdateManualBarcodeInput(it)) },
+                    onSubmitManual = { onIntent(BarcodeIntent.SubmitManualBarcode) },
+                    onBarcodeDetected = { code -> onIntent(BarcodeIntent.OnBarcodeScanned(code)) },
+                    onScannerError = { onIntent(BarcodeIntent.ReportInAppScannerError) },
+                    onBack = { onIntent(BarcodeIntent.NavigateBack) },
                 )
 
                 BarcodeFlowStep.LOOKING_UP -> LookupStatusView(
@@ -146,9 +162,11 @@ fun BarcodeFlowScreen(
 
                 BarcodeFlowStep.SCANNER_ERROR -> ScannerErrorView(
                     manualInput = state.manualBarcodeInput,
+                    showGoogleFallback = state.isScannerAvailable,
                     onManualInputChange = { onIntent(BarcodeIntent.UpdateManualBarcodeInput(it)) },
                     onSubmitManual = { onIntent(BarcodeIntent.SubmitManualBarcode) },
                     onRetryScan = { onIntent(BarcodeIntent.RetryScan) },
+                    onUseGoogleScanner = { onIntent(BarcodeIntent.LaunchExternalScanner) },
                     onBack = { onIntent(BarcodeIntent.NavigateBack) },
                 )
 
@@ -169,23 +187,36 @@ fun BarcodeFlowScreen(
                     onScanAnother = { onIntent(BarcodeIntent.RetryScan) },
                 )
 
-                BarcodeFlowStep.CAPTURE_FRONT -> LabelCaptureStepView(
-                    step = 1,
+                BarcodeFlowStep.CAPTURE_FRONT,
+                BarcodeFlowStep.CAPTURE_BACK,
+                -> {
+                    val isFrontStep = state.step == BarcodeFlowStep.CAPTURE_FRONT
+                    LabelCaptureStepView(
+                        step = if (isFrontStep) 1 else 2,
+                        frontJobStatus = state.frontStatus,
+                        identifiedProductName = state.frontExtraction?.productName,
+                        onPhotoCaptured = { path ->
+                            if (isFrontStep) {
+                                onIntent(BarcodeIntent.OnFrontPhotoCaptured(path))
+                            } else {
+                                onIntent(BarcodeIntent.OnBackPhotoCaptured(path))
+                            }
+                        },
+                        onPhotoError = { onIntent(BarcodeIntent.ReportPhotoCaptureError(it)) },
+                        onSkipStep = if (isFrontStep) null else {
+                            { onIntent(BarcodeIntent.SkipBackPhoto) }
+                        },
+                        onBack = { onIntent(BarcodeIntent.NavigateBack) },
+                    )
+                }
+
+                BarcodeFlowStep.CAPTURE_PRODUCT_PHOTO -> LabelCaptureStepView(
+                    step = 0,
                     frontJobStatus = state.frontStatus,
-                    identifiedProductName = state.frontExtraction?.productName,
-                    onPhotoCaptured = { onIntent(BarcodeIntent.OnFrontPhotoCaptured(it)) },
+                    identifiedProductName = null,
+                    onPhotoCaptured = { path -> onIntent(BarcodeIntent.OnProductPhotoCaptured(path)) },
                     onPhotoError = { onIntent(BarcodeIntent.ReportPhotoCaptureError(it)) },
                     onSkipStep = null,
-                    onBack = { onIntent(BarcodeIntent.NavigateBack) },
-                )
-
-                BarcodeFlowStep.CAPTURE_BACK -> LabelCaptureStepView(
-                    step = 2,
-                    frontJobStatus = state.frontStatus,
-                    identifiedProductName = state.frontExtraction?.productName,
-                    onPhotoCaptured = { onIntent(BarcodeIntent.OnBackPhotoCaptured(it)) },
-                    onPhotoError = { onIntent(BarcodeIntent.ReportPhotoCaptureError(it)) },
-                    onSkipStep = { onIntent(BarcodeIntent.SkipBackPhoto) },
                     onBack = { onIntent(BarcodeIntent.NavigateBack) },
                 )
 
@@ -255,9 +286,11 @@ private fun LookupStatusView(
 @Composable
 private fun ScannerErrorView(
     manualInput: String,
+    showGoogleFallback: Boolean,
     onManualInputChange: (String) -> Unit,
     onSubmitManual: () -> Unit,
     onRetryScan: () -> Unit,
+    onUseGoogleScanner: () -> Unit,
     onBack: () -> Unit,
 ) {
     val spacing = OpenNutriLensTheme.spacing
@@ -311,6 +344,13 @@ private fun ScannerErrorView(
             leadingIcon = Icons.Rounded.Refresh,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (showGoogleFallback) {
+            NutriTextAction(
+                text = stringResource(Res.string.barcode_scanner_use_google_fallback),
+                onClick = onUseGoogleScanner,
+                leadingIcon = Icons.Rounded.QrCodeScanner,
+            )
+        }
         NutriTextAction(
             text = stringResource(Res.string.back_label),
             onClick = onBack,

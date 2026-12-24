@@ -1,0 +1,1 @@
+ALTER TABLE barcode_portions ADD COLUMN is_ai_suggested INTEGER NOT NULL DEFAULT 0;

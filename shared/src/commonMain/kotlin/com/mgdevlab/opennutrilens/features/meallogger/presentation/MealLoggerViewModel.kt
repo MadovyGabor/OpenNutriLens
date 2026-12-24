@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -405,6 +406,12 @@ class MealLoggerViewModel(
             _state.update { it.copy(search = it.search.copy(onlineSearch = OnlineSearchState.Loading)) }
             when (val result = searchOpenFoodFactsUseCase(trimmed, languageTag)) {
                 is OperationResult.Success -> {
+                    if (!isActive ||
+                        _state.value.search.query.trim() != trimmed ||
+                        _state.value.search.activeFilter != filter
+                    ) {
+                        return@launch
+                    }
                     val localBarcodes = _state.value.search.localResults
                         .mapNotNull { it.cachedProduct?.barcode }
                         .toSet()
@@ -424,8 +431,13 @@ class MealLoggerViewModel(
                     }
                 }
                 is OperationResult.Error -> {
-                    val isOffline = result.error is OpenFoodFactsError.OfflineOrNetwork ||
-                        result.error is OpenFoodFactsError.Timeout
+                    if (!isActive ||
+                        _state.value.search.query.trim() != trimmed ||
+                        _state.value.search.activeFilter != filter
+                    ) {
+                        return@launch
+                    }
+                    val isOffline = result.error is OpenFoodFactsError.OfflineOrNetwork
                     _state.update { current ->
                         current.copy(
                             search = current.search.copy(
@@ -469,11 +481,7 @@ class MealLoggerViewModel(
 
     private fun selectFoodForDetail(result: FoodSearchResult, pickerMode: Boolean) {
         val isOnlineProduct = result.source == FoodSearchSource.ONLINE_OPEN_FOOD_FACTS && result.cachedProduct != null
-        val effectiveResult = if (isOnlineProduct) {
-            result.copy(source = FoodSearchSource.CACHED_BARCODE)
-        } else {
-            result
-        }
+        val effectiveResult = result
         val options = buildDetailPortionOptions(effectiveResult)
         val roundedDefault = MacroCalculator.roundOneDecimal(effectiveResult.defaultGrams)
         val exactUnitOption = options.firstOrNull {
@@ -527,10 +535,9 @@ class MealLoggerViewModel(
                     if (_state.value.detail.result?.cachedProduct?.barcode == existing.barcode) {
                         refreshFoodDetailProduct(existing)
                     }
-                } else {
-                    barcodeCacheRepository.save(remoteProduct, forceOverwrite = false)
-                    refreshSearchCorpusSilently()
                 }
+                // Do NOT persist unconfirmed online peeks into cached_barcodes;
+                // caching happens only when the user actually adds/logs the food.
             }
         }
     }
@@ -628,6 +635,12 @@ class MealLoggerViewModel(
                     ),
                 )
             }
+            if (result.source == FoodSearchSource.ONLINE_OPEN_FOOD_FACTS && result.cachedProduct != null) {
+                viewModelScope.launch {
+                    barcodeCacheRepository.save(result.cachedProduct, forceOverwrite = false)
+                    refreshSearchCorpusSilently()
+                }
+            }
             _effects.trySend(MealLoggerEffect.PopToTemplateComposer)
             return
         }
@@ -644,6 +657,9 @@ class MealLoggerViewModel(
                 )
             ) {
                 is OperationResult.Success -> {
+                    if (result.source == FoodSearchSource.ONLINE_OPEN_FOOD_FACTS && result.cachedProduct != null) {
+                        barcodeCacheRepository.save(result.cachedProduct, forceOverwrite = false)
+                    }
                     val loggedKcal = result.macrosForGrams(grams).caloriesKcal.roundToInt()
                     _state.update { current ->
                         current.copy(detail = current.detail.copy(isSaving = false))

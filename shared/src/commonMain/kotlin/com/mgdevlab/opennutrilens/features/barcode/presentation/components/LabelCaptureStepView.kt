@@ -1,8 +1,17 @@
 package com.mgdevlab.opennutrilens.features.barcode.presentation.components
 
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -49,6 +58,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
@@ -66,6 +76,8 @@ import com.mgdevlab.opennutrilens.resources.ai_logger_shutter_cd
 import com.mgdevlab.opennutrilens.resources.back_label
 import com.mgdevlab.opennutrilens.resources.barcode_bg_front_done
 import com.mgdevlab.opennutrilens.resources.barcode_bg_front_running
+import com.mgdevlab.opennutrilens.resources.barcode_product_photo_capture_guide
+import com.mgdevlab.opennutrilens.resources.barcode_product_photo_capture_title
 import com.mgdevlab.opennutrilens.resources.barcode_step1_guide
 import com.mgdevlab.opennutrilens.resources.barcode_step1_subtitle
 import com.mgdevlab.opennutrilens.resources.barcode_step1_title
@@ -91,21 +103,52 @@ fun LabelCaptureStepView(
     modifier: Modifier = Modifier,
 ) {
     val spacing = OpenNutriLensTheme.spacing
+    val overlayColors = OpenNutriLensTheme.overlayColors
+    val motion = OpenNutriLensTheme.motion
     var cameraController by remember { mutableStateOf<SquareCameraController?>(null) }
+    val shutterFlashAlpha = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+
+    val triggerFlashAndDeliver: (String) -> Unit = { relativePath ->
+        scope.launch {
+            shutterFlashAlpha.snapTo(0.8f)
+            shutterFlashAlpha.animateTo(0f, animationSpec = motion.mediumTween())
+        }
+        onPhotoCaptured(relativePath)
+    }
+
+    LaunchedEffect(step) {
+        if (step == 2) {
+            shutterFlashAlpha.snapTo(0.65f)
+            shutterFlashAlpha.animateTo(0f, animationSpec = motion.mediumTween())
+        }
+    }
 
     val photoLauncher = rememberPhotoInputLauncher(
-        onPhotoReady = onPhotoCaptured,
+        onPhotoReady = triggerFlashAndDeliver,
         onError = onPhotoError,
     )
 
     val title = stringResource(
-        if (step == 1) Res.string.barcode_step1_title else Res.string.barcode_step2_title,
+        when (step) {
+            0 -> Res.string.barcode_product_photo_capture_title
+            1 -> Res.string.barcode_step1_title
+            else -> Res.string.barcode_step2_title
+        },
     )
-    val subtitle = stringResource(
-        if (step == 1) Res.string.barcode_step1_subtitle else Res.string.barcode_step2_subtitle,
-    )
+    val subtitle = if (step == 0) {
+        null
+    } else {
+        stringResource(
+            if (step == 1) Res.string.barcode_step1_subtitle else Res.string.barcode_step2_subtitle,
+        )
+    }
     val guideText = stringResource(
-        if (step == 1) Res.string.barcode_step1_guide else Res.string.barcode_step2_guide,
+        when (step) {
+            0 -> Res.string.barcode_product_photo_capture_guide
+            1 -> Res.string.barcode_step1_guide
+            else -> Res.string.barcode_step2_guide
+        },
     )
 
     val isCapturing = cameraController?.isCapturing == true
@@ -116,29 +159,34 @@ fun LabelCaptureStepView(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = spacing.lg, vertical = spacing.sm),
+            .padding(horizontal = spacing.lg, vertical = spacing.md),
     ) {
-        val reservedHeight = if (step == 2) 256.dp else 210.dp
+        val reservedHeight = if (step == 2) 288.dp else 232.dp
         val cameraSize = minOf(
             maxWidth,
             maxHeight - reservedHeight,
-            360.dp,
-        ).coerceAtLeast(220.dp)
+            356.dp,
+        ).coerceAtLeast(216.dp)
 
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = spacing.xs),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             NutriStepHeader(
-                currentStep = step,
-                totalSteps = 2,
-                stepCounterText = stringResource(Res.string.barcode_step_counter, step, 2),
+                currentStep = if (step == 0) 1 else step,
+                totalSteps = if (step == 0) 1 else 2,
+                stepCounterText = if (step == 0) "" else stringResource(Res.string.barcode_step_counter, step, 2),
                 title = title,
                 subtitle = subtitle,
                 onBack = onBack,
                 backContentDescription = stringResource(Res.string.back_label),
+                modifier = Modifier.padding(horizontal = spacing.xs),
             )
+
+            Spacer(modifier = Modifier.height(spacing.xs))
 
             Box(
                 modifier = Modifier
@@ -147,7 +195,7 @@ fun LabelCaptureStepView(
                     .background(MaterialTheme.colorScheme.surfaceContainer),
             ) {
                 SquareCameraViewfinder(
-                    onPhotoCaptured = onPhotoCaptured,
+                    onPhotoCaptured = triggerFlashAndDeliver,
                     onError = onPhotoError,
                     onGalleryClick = photoLauncher::launchGallery,
                     onControllerChanged = { cameraController = it },
@@ -163,59 +211,96 @@ fun LabelCaptureStepView(
                         color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.56f),
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = spacing.md),
+                            .padding(
+                                top = spacing.sm,
+                                start = spacing.md,
+                                end = spacing.md,
+                            ),
                     ) {
-                        Text(
-                            text = guideText,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = spacing.md, vertical = 6.dp),
-                        )
+                        AnimatedContent(
+                            targetState = guideText,
+                            transitionSpec = { fadeIn(motion.mediumTween()) togetherWith fadeOut(motion.exitTween()) },
+                            label = "label_guide_text",
+                        ) { text ->
+                            Text(
+                                text = text,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = overlayColors.onScrim,
+                                maxLines = 2,
+                                textAlign = TextAlign.Center,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = spacing.md, vertical = 6.dp),
+                            )
+                        }
                     }
+                }
+
+                // Subtle shutter / step-transition flash overlay
+                if (shutterFlashAlpha.value > 0.01f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(overlayColors.onScrim.copy(alpha = shutterFlashAlpha.value)),
+                    )
                 }
             }
 
-            if (step == 2 && (frontJobStatus == StepJobStatus.RUNNING || frontJobStatus == StepJobStatus.SUCCEEDED)) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+            // Fixed-height slot so the skip button and shutter controls never jump on Step 2
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = step == 2 && (frontJobStatus == StepJobStatus.RUNNING || frontJobStatus == StepJobStatus.SUCCEEDED),
+                    enter = fadeIn(motion.mediumTween()) + scaleIn(
+                        animationSpec = motion.mediumTween(),
+                        initialScale = if (motion.reducedMotion) 1f else 0.92f,
+                    ),
+                    exit = fadeOut(motion.exitTween()),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = spacing.md, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
                     ) {
-                        if (frontJobStatus == StepJobStatus.RUNNING) {
-                            CircularProgressIndicator(
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = stringResource(Res.string.barcode_bg_front_running),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = if (!identifiedProductName.isNullOrBlank()) {
-                                    stringResource(Res.string.barcode_bg_front_done, identifiedProductName)
-                                } else {
-                                    stringResource(Res.string.barcode_bg_front_done, "✓")
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        Row(
+                            modifier = Modifier.padding(horizontal = spacing.md, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        ) {
+                            if (frontJobStatus == StepJobStatus.RUNNING) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = stringResource(Res.string.barcode_bg_front_running),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = if (!identifiedProductName.isNullOrBlank()) {
+                                        stringResource(Res.string.barcode_bg_front_done, identifiedProductName)
+                                    } else {
+                                        stringResource(Res.string.barcode_bg_front_done, "✓")
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
@@ -223,10 +308,17 @@ fun LabelCaptureStepView(
 
             Spacer(modifier = Modifier.weight(1f))
 
+            if (step == 2 && onSkipStep != null) {
+                NutriTextAction(
+                    text = stringResource(Res.string.barcode_step2_skip),
+                    onClick = onSkipStep,
+                )
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.lg),
+                    .padding(horizontal = spacing.lg, vertical = spacing.xs),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -283,25 +375,19 @@ fun LabelCaptureStepView(
                     Spacer(modifier = Modifier.size(56.dp))
                 }
             }
-
-            if (step == 2 && onSkipStep != null) {
-                NutriTextAction(
-                    text = stringResource(Res.string.barcode_step2_skip),
-                    onClick = onSkipStep,
-                )
-            }
         }
     }
 }
 
 @Composable
 private fun LabelFramingBrackets(modifier: Modifier = Modifier) {
+    val onScrim = OpenNutriLensTheme.overlayColors.onScrim
     Canvas(modifier = modifier) {
         val inset = size.minDimension * 0.08f
         val bracketLength = size.minDimension * 0.12f
         val cornerRadius = 16.dp.toPx()
         val left = inset
-        val top = inset
+        val top = maxOf(inset, 58.dp.toPx())
         val right = size.width - inset
         val bottom = size.height - inset
 
@@ -328,7 +414,7 @@ private fun LabelFramingBrackets(modifier: Modifier = Modifier) {
         }
         drawPath(
             path = path,
-            color = Color.White.copy(alpha = 0.85f),
+            color = onScrim.copy(alpha = 0.85f),
             style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
     }
@@ -341,14 +427,12 @@ private fun LabelShutterButton(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
+    val motion = OpenNutriLensTheme.motion
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.92f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        targetValue = if (isPressed && enabled) motion.pressScale else 1f,
+        animationSpec = motion.tactileSpring(),
         label = "label_shutter_scale",
     )
 

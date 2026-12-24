@@ -47,6 +47,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -84,6 +86,7 @@ import com.mgdevlab.opennutrilens.resources.barcode_fix_product_data
 import com.mgdevlab.opennutrilens.resources.barcode_more_options_cd
 import com.mgdevlab.opennutrilens.resources.barcode_quick_chip_100g
 import com.mgdevlab.opennutrilens.resources.barcode_quick_chip_100ml
+import com.mgdevlab.opennutrilens.resources.barcode_quick_chip_custom
 import com.mgdevlab.opennutrilens.resources.barcode_quick_chip_package
 import com.mgdevlab.opennutrilens.resources.barcode_quick_chip_serving
 import com.mgdevlab.opennutrilens.resources.logger_detail_add_to_template_with_kcal_cta
@@ -140,7 +143,8 @@ fun FoodDetailScreen(
     val gramsUnit = stringResource(Res.string.unit_grams)
     val mlUnit = stringResource(Res.string.logger_unit_ml)
     val kcalUnit = stringResource(Res.string.unit_kcal)
-    var showOverflowMenu by remember { mutableStateOf(false) }
+    var showEditMenu by remember { mutableStateOf(false) }
+    val quantityFocusRequester = remember { FocusRequester() }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -175,41 +179,8 @@ fun FoodDetailScreen(
                         MealSlotDropdown(
                             selectedSlot = selectedSlot,
                             onSelectSlot = { onIntent(MealLoggerIntent.SelectSlot(it)) },
-                            modifier = Modifier.padding(end = if (result?.cachedProduct != null) 0.dp else spacing.sm),
+                            modifier = Modifier.padding(end = spacing.sm),
                         )
-                    }
-                    val cached = result?.cachedProduct
-                    if (cached != null) {
-                        Box {
-                            IconButton(
-                                onClick = { showOverflowMenu = true },
-                                modifier = Modifier.size(spacing.touchTargetMin),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MoreVert,
-                                    contentDescription = stringResource(Res.string.barcode_more_options_cd),
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showOverflowMenu,
-                                onDismissRequest = { showOverflowMenu = false },
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text(text = stringResource(Res.string.barcode_fix_product_data)) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Edit,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        onEditBarcodeProduct(cached)
-                                    },
-                                )
-                            }
-                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -272,63 +243,122 @@ fun FoodDetailScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(spacing.md),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.md),
-                    ) {
-                        ProductThumbnail(
-                            localImagePath = result.localImagePath,
-                            remoteImageUrl = result.imageUrl,
-                            fallbackIcon = foodCategoryOrSourceIcon(result),
-                            fallbackContainerColor = badgeContainer,
-                            fallbackIconTint = badgeTint,
-                            shape = MaterialTheme.shapes.medium,
-                            fallbackIconSize = 26.dp,
-                            modifier = Modifier.size(56.dp),
-                        )
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                    val cached = result.cachedProduct
+                    if (cached != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.md),
                         ) {
-                            Text(
-                                text = result.title,
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (!result.subtitle.isNullOrBlank()) {
-                                Text(
-                                    text = result.subtitle,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                            Surface(
+                                shape = MaterialTheme.shapes.large,
+                                color = badgeContainer,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                                ),
+                            ) {
+                                ProductThumbnail(
+                                    localImagePath = result.localImagePath,
+                                    remoteImageUrl = result.imageUrl,
+                                    fallbackIcon = foodCategoryOrSourceIcon(result),
+                                    fallbackContainerColor = badgeContainer,
+                                    fallbackIconTint = badgeTint,
+                                    shape = MaterialTheme.shapes.large,
+                                    fallbackIconSize = 48.dp,
+                                    modifier = Modifier.size(136.dp),
                                 )
                             }
-                            val cached = result.cachedProduct
-                            if (cached != null) {
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(top = 2.dp),
+                                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = result.title,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    IconButton(
+                                        onClick = { onEditBarcodeProduct(cached) },
+                                        modifier = Modifier.size(40.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Edit,
+                                            contentDescription = stringResource(Res.string.barcode_fix_product_data),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
+                                }
+                                if (!result.subtitle.isNullOrBlank()) {
+                                    Text(
+                                        text = result.subtitle,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                                 BarcodeSourceBadge(
                                     source = cached.source,
                                     isUserOverride = cached.isUserOverride,
+                                    modifier = Modifier.padding(top = 4.dp),
                                 )
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                        ) {
+                            ProductThumbnail(
+                                localImagePath = result.localImagePath,
+                                remoteImageUrl = result.imageUrl,
+                                fallbackIcon = foodCategoryOrSourceIcon(result),
+                                fallbackContainerColor = badgeContainer,
+                                fallbackIconTint = badgeTint,
+                                shape = MaterialTheme.shapes.medium,
+                                fallbackIconSize = 26.dp,
+                                modifier = Modifier.size(56.dp),
+                            )
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = result.title,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (!result.subtitle.isNullOrBlank()) {
+                                    Text(
+                                        text = result.subtitle,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
 
                     HorizontalDivider(color = dividerColor)
-
-                    if (result.cachedProduct != null) {
-                        BarcodePortionQuickChips(
-                            isLiquid = result.isLiquid,
-                            detailState = detailState,
-                            onSelectQuickPortion = { optionId, quantity ->
-                                onIntent(MealLoggerIntent.SelectDetailQuickPortion(optionId, quantity))
-                            },
-                        )
-                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -366,7 +396,8 @@ fun FoodDetailScreen(
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = spacing.sm),
+                                        .padding(horizontal = spacing.sm)
+                                        .focusRequester(quantityFocusRequester),
                                 )
                             }
                         }
@@ -569,6 +600,7 @@ private fun BarcodePortionQuickChips(
     isLiquid: Boolean,
     detailState: FoodDetailState,
     onSelectQuickPortion: (optionId: String, quantityInput: String) -> Unit,
+    onSelectCustom: (exactOptionId: String) -> Unit,
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val exactUnitOption = detailState.portionOptions.firstOrNull {
@@ -578,7 +610,12 @@ private fun BarcodePortionQuickChips(
     val packageOption = detailState.portionOptions.firstOrNull { it.kind == PortionOptionKind.PACKAGE }
     val unitSuffix = stringResource(if (isLiquid) Res.string.logger_unit_ml else Res.string.logger_unit_g)
 
-    data class QuickChip(val label: String, val optionId: String, val quantity: String, val isSelected: Boolean)
+    data class QuickChip(
+        val label: String,
+        val isSelected: Boolean,
+        val showEditIcon: Boolean = false,
+        val onClick: () -> Unit,
+    )
 
     val chips = buildList {
         if (exactUnitOption != null) {
@@ -589,9 +626,8 @@ private fun BarcodePortionQuickChips(
                     label = stringResource(
                         if (isLiquid) Res.string.barcode_quick_chip_100ml else Res.string.barcode_quick_chip_100g,
                     ),
-                    optionId = exactUnitOption.id,
-                    quantity = "100",
                     isSelected = is100Selected,
+                    onClick = { onSelectQuickPortion(exactUnitOption.id, "100") },
                 ),
             )
         }
@@ -602,9 +638,8 @@ private fun BarcodePortionQuickChips(
             add(
                 QuickChip(
                     label = "${stringResource(Res.string.barcode_quick_chip_serving)} ($amount $unitSuffix)",
-                    optionId = servingOption.id,
-                    quantity = "1",
                     isSelected = isSelected,
+                    onClick = { onSelectQuickPortion(servingOption.id, "1") },
                 ),
             )
         }
@@ -615,9 +650,20 @@ private fun BarcodePortionQuickChips(
             add(
                 QuickChip(
                     label = "${stringResource(Res.string.barcode_quick_chip_package)} ($amount $unitSuffix)",
-                    optionId = packageOption.id,
-                    quantity = "1",
                     isSelected = isSelected,
+                    onClick = { onSelectQuickPortion(packageOption.id, "1") },
+                ),
+            )
+        }
+        if (exactUnitOption != null) {
+            val isCustomSelected = detailState.selectedOptionId == exactUnitOption.id &&
+                detailState.quantityInput.trim().replace(',', '.') != "100"
+            add(
+                QuickChip(
+                    label = stringResource(Res.string.barcode_quick_chip_custom),
+                    isSelected = isCustomSelected,
+                    showEditIcon = !isCustomSelected,
+                    onClick = { onSelectCustom(exactUnitOption.id) },
                 ),
             )
         }
@@ -636,7 +682,7 @@ private fun BarcodePortionQuickChips(
             Box(
                 modifier = Modifier
                     .defaultMinSize(minHeight = spacing.touchTargetMin)
-                    .clickable { onSelectQuickPortion(chip.optionId, chip.quantity) },
+                    .clickable(onClick = chip.onClick),
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
@@ -662,6 +708,13 @@ private fun BarcodePortionQuickChips(
                                 imageVector = Icons.Rounded.Check,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        } else if (chip.showEditIcon) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(14.dp),
                             )
                         }

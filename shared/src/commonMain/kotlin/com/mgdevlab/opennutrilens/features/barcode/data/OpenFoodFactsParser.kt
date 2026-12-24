@@ -4,6 +4,7 @@ import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeSource
 import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
 import com.mgdevlab.opennutrilens.features.barcode.domain.ProductUnit
 import com.mgdevlab.opennutrilens.features.meallogger.domain.MacroCalculator
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -16,6 +17,7 @@ object OpenFoodFactsParser {
 
     private const val KJ_PER_KCAL = 4.184
     private val LIQUID_UNITS = setOf("ml", "cl", "dl", "l")
+    private val BRAND_LANG_PREFIX_REGEX = Regex("^[a-z]{2}:", RegexOption.IGNORE_CASE)
     private val MULTIPACK_REGEX = Regex(
         """(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|dl|l)\b""",
         RegexOption.IGNORE_CASE,
@@ -44,11 +46,7 @@ object OpenFoodFactsParser {
             ?: fallbackBarcode?.trim()?.ifEmpty { null }
             ?: return null
 
-        val brand = dto.brands
-            ?.split(',')
-            ?.firstOrNull()
-            ?.trim()
-            ?.ifEmpty { null }
+        val brand = extractPrimaryBrand(dto.brands)
 
         val productName = resolveLocalizedName(dto, languageTag)
             ?: brand
@@ -140,7 +138,8 @@ object OpenFoodFactsParser {
             val originalIndex: Int,
         )
 
-        val parsed = response.products.mapIndexedNotNull { index, dto ->
+        val items = response.hits.ifEmpty { response.products }
+        val parsed = items.mapIndexedNotNull { index, dto ->
             val product = parseProduct(
                 dto = dto,
                 fallbackBarcode = null,
@@ -166,6 +165,23 @@ object OpenFoodFactsParser {
         return parsed
             .sortedWith(compareBy<RankedItem> { it.localePriority }.thenBy { it.originalIndex })
             .map { it.product }
+    }
+
+    private fun extractPrimaryBrand(element: JsonElement?): String? {
+        val raw = when (element) {
+            is JsonPrimitive -> element.contentOrNull
+                ?.split(',')
+                ?.firstOrNull()
+            is JsonArray -> element.firstNotNullOfOrNull { item ->
+                (item as? JsonPrimitive)?.contentOrNull?.trim()?.ifEmpty { null }
+            }
+            else -> null
+        }
+        return raw
+            ?.trim()
+            ?.replace(BRAND_LANG_PREFIX_REGEX, "")
+            ?.trim()
+            ?.ifEmpty { null }
     }
 
     private fun resolveLocalizedName(dto: OffProductDto, languageTag: String): String? {

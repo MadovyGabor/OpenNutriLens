@@ -28,6 +28,7 @@ class SaveBarcodeProductUseCase(
         imageUrl: String?,
         localImagePath: String?,
         existingCachedAtEpochMs: Long? = null,
+        customPortions: List<BarcodeCustomPortion> = emptyList(),
         tempPathsToCleanup: Set<String> = emptySet(),
     ): OperationResult<CachedProduct, BarcodeCacheError> {
         val cleanBarcode = barcode.trim()
@@ -54,6 +55,15 @@ class SaveBarcodeProductUseCase(
             return OperationResult.Error(BarcodeCacheError.INVALID_INPUT)
         }
 
+        val validPortions = customPortions.mapNotNull { portion ->
+            val label = portion.label.trim()
+            if (label.isEmpty() || !portion.grams.isFinite() || portion.grams <= 0.0) {
+                null
+            } else {
+                portion.copy(label = label)
+            }
+        }
+
         val now = clock.now().toEpochMilliseconds()
         val product = CachedProduct(
             barcode = cleanBarcode,
@@ -72,6 +82,7 @@ class SaveBarcodeProductUseCase(
             imageUrl = cleanImageUrl,
             localImagePath = cleanLocalPath,
             unit = unit,
+            customPortions = validPortions,
         )
 
         return when (val result = barcodeCacheRepository.save(product, forceOverwrite = true)) {

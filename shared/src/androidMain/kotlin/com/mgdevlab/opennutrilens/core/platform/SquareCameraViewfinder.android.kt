@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
@@ -15,6 +16,7 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCase
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -243,14 +245,20 @@ actual fun SquareCameraViewfinder(
         if (cameraAvailable && hasPermission && !cameraUnavailableError) {
             val previewView = remember(context) {
                 PreviewView(context).apply {
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
                     scaleType = PreviewView.ScaleType.FILL_CENTER
                     implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                 }
             }
+            val sessionId = remember { UUID.randomUUID().toString() }
 
             DisposableEffect(lifecycleOwner, previewView) {
                 var disposed = false
                 var cameraProvider: ProcessCameraProvider? = null
+                var localUseCases: List<UseCase> = emptyList()
                 val providerFuture = ProcessCameraProvider.getInstance(context)
 
                 providerFuture.addListener(
@@ -298,13 +306,15 @@ actual fun SquareCameraViewfinder(
                                 return@runCatching
                             }
 
-                            provider.unbindAll()
-                            val camera = provider.bindToLifecycle(
-                                lifecycleOwner,
-                                selector,
+                            val camera = CameraXSessionGuard.bind(
+                                provider = provider,
+                                sessionId = sessionId,
+                                lifecycleOwner = lifecycleOwner,
+                                selector = selector,
                                 preview,
                                 imageCapture,
                             )
+                            localUseCases = listOf(preview, imageCapture)
                             boundCamera = camera
                             boundImageCapture = imageCapture
                             controller.hasFlash = camera.cameraInfo.hasFlashUnit()
@@ -327,7 +337,8 @@ actual fun SquareCameraViewfinder(
                     controller.isReady = false
                     controller.isCapturing = false
                     controller.isFlashOn = false
-                    runCatching { cameraProvider?.unbindAll() }
+                    CameraXSessionGuard.unbind(cameraProvider, sessionId, localUseCases)
+                    localUseCases = emptyList()
                 }
             }
 

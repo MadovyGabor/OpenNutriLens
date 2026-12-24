@@ -1,0 +1,10 @@
+CREATE TABLE barcode_portions (
+    uuid TEXT NOT NULL PRIMARY KEY,
+    barcode TEXT NOT NULL REFERENCES cached_barcodes(barcode) ON DELETE CASCADE,
+    label TEXT NOT NULL,
+    grams REAL NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_barcode_portions_barcode
+ON barcode_portions (barcode, sort_order);

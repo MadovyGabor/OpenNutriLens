@@ -6,6 +6,7 @@ import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
 import com.mgdevlab.opennutrilens.core.platform.MealPhotoStorage
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheError
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCustomPortion
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeSource
 import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
 import com.mgdevlab.opennutrilens.features.barcode.domain.ProductUnit
@@ -27,15 +28,39 @@ class LocalBarcodeCacheRepository(
 ) : BarcodeCacheRepository {
 
     private val queries = database.cachedBarcodesQueries
+    private val portionQueries = database.barcodePortionsQueries
 
     override suspend fun getByBarcode(
         barcode: String,
     ): OperationResult<CachedProduct?, BarcodeCacheError> = runRead {
-        queries.selectByBarcode(barcode).executeAsOneOrNull()?.toDomain()
+        val row = queries.selectByBarcode(barcode).executeAsOneOrNull() ?: return@runRead null
+        val portions = portionQueries.selectByBarcode(barcode).executeAsList().map { p ->
+            BarcodeCustomPortion(
+                id = p.uuid,
+                label = p.label,
+                grams = p.grams,
+                isAiSuggested = p.is_ai_suggested != 0L,
+            )
+        }
+        row.toDomain(portions)
     }
 
     override suspend fun getAll(): OperationResult<List<CachedProduct>, BarcodeCacheError> = runRead {
-        queries.selectAll().executeAsList().map { it.toDomain() }
+        val portionsByBarcode = portionQueries.selectAll().executeAsList()
+            .groupBy { it.barcode }
+            .mapValues { (_, list) ->
+                list.map { p ->
+                    BarcodeCustomPortion(
+                        id = p.uuid,
+                        label = p.label,
+                        grams = p.grams,
+                        isAiSuggested = p.is_ai_suggested != 0L,
+                    )
+                }
+            }
+        queries.selectAll().executeAsList().map { row ->
+            row.toDomain(portionsByBarcode[row.barcode].orEmpty())
+        }
     }
 
     override suspend fun save(
@@ -81,6 +106,19 @@ class LocalBarcodeCacheRepository(
                             local_image_path = newPath,
                             unit = product.unit.name,
                         )
+                        portionQueries.deleteByBarcode(product.barcode)
+                        product.customPortions.forEachIndexed { index, portion ->
+                            if (portion.label.isNotBlank() && portion.grams.isFinite() && portion.grams > 0.0) {
+                                portionQueries.insertPortion(
+                                    uuid = portion.id.ifBlank { "${product.barcode}_p_$index" },
+                                    barcode = product.barcode,
+                                    label = portion.label.trim(),
+                                    grams = portion.grams,
+                                    sort_order = index.toLong(),
+                                    is_ai_suggested = if (portion.isAiSuggested) 1L else 0L,
+                                )
+                            }
+                        }
                         true
                     }
                 }
@@ -157,7 +195,9 @@ class LocalBarcodeCacheRepository(
             }
         }
 
-    private fun Cached_barcodes.toDomain(): CachedProduct = CachedProduct(
+    private fun Cached_barcodes.toDomain(
+        portions: List<BarcodeCustomPortion> = emptyList(),
+    ): CachedProduct = CachedProduct(
         barcode = barcode,
         productName = product_name,
         brand = brand,
@@ -174,6 +214,7 @@ class LocalBarcodeCacheRepository(
         imageUrl = image_url,
         localImagePath = local_image_path,
         unit = enumValueOrDefault(unit, ProductUnit.G),
+        customPortions = portions,
     )
 
     private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String, default: T): T =

@@ -1,5 +1,6 @@
 package com.mgdevlab.opennutrilens.features.meallogger.domain
 
+import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCustomPortion
 import com.mgdevlab.opennutrilens.features.barcode.domain.CachedProduct
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
@@ -474,6 +475,16 @@ fun CachedProduct.toFoodSearchResult(
 ): FoodSearchResult {
     val serving = servingWeightG?.takeIf { it > 0.0 }
     val pack = packageWeightG?.takeIf { it > 0.0 }
+    val roundedServing = serving?.let { MacroCalculator.roundOneDecimal(it) }
+    val roundedPack = pack?.let { MacroCalculator.roundOneDecimal(it) }
+    val hasCustomServing = roundedServing != null && customPortions.any {
+        it.id == BarcodeCustomPortion.SERVING_DEFAULT_ID ||
+            MacroCalculator.roundOneDecimal(it.grams) == roundedServing
+    }
+    val hasCustomPackage = roundedPack != null && customPortions.any {
+        it.id == BarcodeCustomPortion.WHOLE_PACKAGE_ID ||
+            MacroCalculator.roundOneDecimal(it.grams) == roundedPack
+    }
     val defaultG = serving ?: 100.0
     val displayUnit = if (isLiquid) MeasurementUnit.MILLILITERS else MeasurementUnit.GRAMS
     val hundredKind = if (isLiquid) SizePresetKind.HUNDRED_ML else SizePresetKind.HUNDRED_G
@@ -484,7 +495,7 @@ fun CachedProduct.toFoodSearchResult(
                 PortionOption(
                     id = "barcode_serving",
                     unit = PortionUnit.SERVING,
-                    grams = MacroCalculator.roundOneDecimal(serving),
+                    grams = roundedServing!!,
                     isDefault = true,
                 ),
             )
@@ -497,12 +508,12 @@ fun CachedProduct.toFoodSearchResult(
                 isDefault = serving == null,
             ),
         )
-        if (pack != null && pack != serving && pack != 100.0) {
+        if (pack != null && pack != serving) {
             add(
                 PortionOption(
                     id = "barcode_package",
                     unit = PortionUnit.PACKAGE,
-                    grams = MacroCalculator.roundOneDecimal(pack),
+                    grams = roundedPack!!,
                     isDefault = false,
                 ),
             )
@@ -510,13 +521,12 @@ fun CachedProduct.toFoodSearchResult(
     }
 
     val presets = buildList {
-        if (serving != null) {
-            val roundedServing = MacroCalculator.roundOneDecimal(serving)
+        if (serving != null && !hasCustomServing) {
             add(
                 SizePreset(
                     id = "barcode_serving",
                     kind = SizePresetKind.SERVING,
-                    grams = roundedServing,
+                    grams = roundedServing!!,
                     displayUnit = displayUnit,
                     displayAmount = roundedServing,
                 ),
@@ -531,17 +541,31 @@ fun CachedProduct.toFoodSearchResult(
                 displayAmount = 100.0,
             ),
         )
-        if (pack != null && pack != serving && pack != 100.0) {
-            val roundedPack = MacroCalculator.roundOneDecimal(pack)
+        if (pack != null && pack != serving && !hasCustomPackage) {
             add(
                 SizePreset(
                     id = "barcode_package",
                     kind = SizePresetKind.PACKAGE,
-                    grams = roundedPack,
+                    grams = roundedPack!!,
                     displayUnit = displayUnit,
                     displayAmount = roundedPack,
                 ),
             )
+        }
+        customPortions.forEachIndexed { index, portion ->
+            val roundedCustom = MacroCalculator.roundOneDecimal(portion.grams)
+            if (portion.label.isNotBlank() && roundedCustom > 0.0) {
+                add(
+                    SizePreset(
+                        id = "barcode_custom_${portion.id.ifBlank { index.toString() }}",
+                        kind = SizePresetKind.CUSTOM,
+                        grams = roundedCustom,
+                        displayUnit = displayUnit,
+                        displayAmount = roundedCustom,
+                        customLabel = portion.label,
+                    ),
+                )
+            }
         }
     }
 
