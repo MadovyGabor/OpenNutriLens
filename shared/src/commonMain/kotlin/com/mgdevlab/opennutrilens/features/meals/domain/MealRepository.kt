@@ -40,6 +40,25 @@ interface MealRepository {
     /** Deletes the meal with [uuid] (cascading its items) and cleans up any local photo file. */
     suspend fun deleteMeal(uuid: String): OperationResult<Unit, MealError>
 
+    /** Returns all external read-only Health Connect meals within `[startDate, endDate]`. */
+    suspend fun getExternalHealthConnectMealsInRange(
+        startDate: LocalDate,
+        endDate: LocalDate,
+    ): OperationResult<List<LoggedMeal>, MealError> = OperationResult.Success(emptyList())
+
+    /** Returns all editable (`isReadOnly == false`) meals for [date]. */
+    suspend fun getEditableMealsForDate(
+        date: LocalDate,
+    ): OperationResult<List<LoggedMeal>, MealError> = OperationResult.Success(emptyList())
+
+    /** Counts all external read-only Health Connect meals persisted locally. */
+    suspend fun countExternalHealthConnectMeals(): OperationResult<Int, MealError> =
+        OperationResult.Success(0)
+
+    /** Deletes all external read-only Health Connect meals and returns the deleted count. */
+    suspend fun deleteAllExternalHealthConnectMeals(): OperationResult<Int, MealError> =
+        OperationResult.Success(0)
+
     /** Deletes all meals, items, and associated local meal photo files. */
     suspend fun clearAll(): OperationResult<Unit, MealError>
 }

@@ -15,7 +15,12 @@ val dashboardModule: Module = module {
     factoryOf(::ObserveDashboardUseCase)
     factoryOf(::ObserveWeekStripUseCase)
     factoryOf(::ScaleMealGramsUseCase)
-    factory { AdjustWaterIntakeUseCase(waterRepository = get()) }
+    factory {
+        AdjustWaterIntakeUseCase(
+            waterRepository = get(),
+            healthConnectSyncGateway = get(),
+        )
+    }
     viewModel {
         DashboardViewModel(
             observeDashboardUseCase = get(),
@@ -30,6 +35,7 @@ val dashboardModule: Module = module {
             drinkContainerRepository = get(),
             appPreferencesRepository = get(),
             wearSyncStatus = get<PhoneWearSyncCoordinator>().status,
+            healthConnectSyncGateway = get(),
         )
     }
 }

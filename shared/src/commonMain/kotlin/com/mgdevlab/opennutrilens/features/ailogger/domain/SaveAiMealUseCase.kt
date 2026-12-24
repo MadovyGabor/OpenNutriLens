@@ -1,6 +1,7 @@
 package com.mgdevlab.opennutrilens.features.ailogger.domain
 
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncGateway
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SaveMealAsTemplateUseCase
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealError
@@ -29,6 +30,7 @@ class SaveAiMealUseCase(
     private val saveMealAsTemplateUseCase: SaveMealAsTemplateUseCase,
     private val clock: Clock = Clock.System,
     private val uuidGenerator: () -> String = { Uuid.random().toString() },
+    private val healthConnectSyncGateway: HealthConnectSyncGateway? = null,
 ) {
     suspend operator fun invoke(
         draft: AiMealDraft,
@@ -77,6 +79,7 @@ class SaveAiMealUseCase(
             is OperationResult.Success -> Unit
             is OperationResult.Error -> return OperationResult.Error(saveResult.error)
         }
+        healthConnectSyncGateway?.onMealSaved(meal)
 
         val savedTemplate = if (saveAsTemplate) {
             saveMealAsTemplateUseCase(meal = meal, defaultSlot = slot) is OperationResult.Success

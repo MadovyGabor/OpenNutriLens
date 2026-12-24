@@ -98,10 +98,10 @@
   - [x] Water-only Galaxy Watch Tile (single `+` button using last selected container; tap body to open detailed Water screen)
   - [x] Battery-optimized event-driven Wearable Data Layer sync with ACK/timeout, pending queue, manual sync trigger, and discreet out-of-date dot indicator (errors shown only inside app, never on Tile)
 
-- [ ] **9. Bidirectional Health Connect Sync** (Branch: `feat/health-connect`)
-  - [ ] Health Connect permission check & request flow in Settings
-  - [ ] Write `NutritionRecord` on meal save
-  - [ ] Bidirectional read (`readRecords`) with `clientRecordId` deduplication; external-app records shown as read-only with a source badge and included in daily totals
+- [x] **9. Bidirectional Health Connect Sync** (Branch: `feat/health-connect`)
+  - [x] Health Connect permission check & request flow in Settings
+  - [x] Write `NutritionRecord` on meal save
+  - [x] Bidirectional read (`readRecords`) with `clientRecordId` deduplication; external-app records shown as read-only with a source badge and included in daily totals
 
 - [ ] **10. Backup Export & Import** (Branch: `feat/backup-export`)
   - [ ] 1-tap JSON Export & Import via `BackupFileBridge` (meals, templates, goals, cached barcodes) with **Merge (by UUID) vs. Full Overwrite** option

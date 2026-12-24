@@ -13,7 +13,15 @@ CREATE TABLE app_preferences (
     wear_sync_enabled INTEGER NOT NULL DEFAULT 0,
     wear_has_connected INTEGER NOT NULL DEFAULT 0,
     wear_last_synced_epoch_ms INTEGER,
-    wear_sync_seq INTEGER NOT NULL DEFAULT 0
+    wear_sync_seq INTEGER NOT NULL DEFAULT 0,
+    hc_nutrition_read_enabled INTEGER NOT NULL DEFAULT 1,
+    hc_nutrition_write_enabled INTEGER NOT NULL DEFAULT 1,
+    hc_hydration_read_enabled INTEGER NOT NULL DEFAULT 1,
+    hc_hydration_write_enabled INTEGER NOT NULL DEFAULT 1,
+    hc_weight_read_enabled INTEGER NOT NULL DEFAULT 1,
+    hc_weight_write_enabled INTEGER NOT NULL DEFAULT 1,
+    hc_auto_recalc_goals_on_weight INTEGER NOT NULL DEFAULT 0,
+    hc_last_synced_epoch_ms INTEGER
 );
 
 selectPreferences:
@@ -41,9 +49,17 @@ INSERT OR REPLACE INTO app_preferences (
     wear_sync_enabled,
     wear_has_connected,
     wear_last_synced_epoch_ms,
-    wear_sync_seq
+    wear_sync_seq,
+    hc_nutrition_read_enabled,
+    hc_nutrition_write_enabled,
+    hc_hydration_read_enabled,
+    hc_hydration_write_enabled,
+    hc_weight_read_enabled,
+    hc_weight_write_enabled,
+    hc_auto_recalc_goals_on_weight,
+    hc_last_synced_epoch_ms
 )
-VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateLanguageTag:
 UPDATE app_preferences
@@ -98,4 +114,44 @@ WHERE id = 1;
 updateWearSyncMeta:
 UPDATE app_preferences
 SET wear_last_synced_epoch_ms = ?, wear_sync_seq = ?
+WHERE id = 1;
+
+updateHealthConnectNutritionRead:
+UPDATE app_preferences
+SET hc_nutrition_read_enabled = ?
+WHERE id = 1;
+
+updateHealthConnectNutritionWrite:
+UPDATE app_preferences
+SET hc_nutrition_write_enabled = ?
+WHERE id = 1;
+
+updateHealthConnectHydrationRead:
+UPDATE app_preferences
+SET hc_hydration_read_enabled = ?
+WHERE id = 1;
+
+updateHealthConnectHydrationWrite:
+UPDATE app_preferences
+SET hc_hydration_write_enabled = ?
+WHERE id = 1;
+
+updateHealthConnectWeightRead:
+UPDATE app_preferences
+SET hc_weight_read_enabled = ?
+WHERE id = 1;
+
+updateHealthConnectWeightWrite:
+UPDATE app_preferences
+SET hc_weight_write_enabled = ?
+WHERE id = 1;
+
+updateHealthConnectAutoRecalcGoals:
+UPDATE app_preferences
+SET hc_auto_recalc_goals_on_weight = ?
+WHERE id = 1;
+
+updateHealthConnectLastSynced:
+UPDATE app_preferences
+SET hc_last_synced_epoch_ms = ?
 WHERE id = 1;

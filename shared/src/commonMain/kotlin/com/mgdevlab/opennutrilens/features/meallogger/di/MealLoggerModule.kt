@@ -24,18 +24,21 @@ val mealLoggerModule: Module = module {
         LogManualMealUseCase(
             mealRepository = get(),
             saveMealAsTemplateUseCase = get(),
+            healthConnectSyncGateway = get(),
         )
     }
     factory {
         LogSearchResultUseCase(
             mealRepository = get(),
             templateRepository = get(),
+            healthConnectSyncGateway = get(),
         )
     }
     factory {
         LogTemplateUseCase(
             mealRepository = get(),
             templateRepository = get(),
+            healthConnectSyncGateway = get(),
         )
     }
     factory {

@@ -263,10 +263,9 @@ class DashboardViewModelTest {
         // Tapping read-only Health Connect meal does not open sheet
         vm.onIntent(DashboardIntent.OpenEditMeal(readOnlyMeal))
         assertNull(vm.state.value.editingMeal)
-        assertEquals(
-            DashboardEffect.ShowMessage(DashboardMessage.READ_ONLY_MEAL),
-            vm.effects.first(),
-        )
+        assertEquals(readOnlyMeal, vm.state.value.inspectingReadOnlyMeal)
+        vm.onIntent(DashboardIntent.DismissReadOnlyMealInfo)
+        assertNull(vm.state.value.inspectingReadOnlyMeal)
 
         // Open editable meal -> scale grams from 200g to 300g (+50%) and move to DINNER
         vm.onIntent(DashboardIntent.OpenEditMeal(editableMeal))

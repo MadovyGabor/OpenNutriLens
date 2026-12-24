@@ -93,6 +93,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 8, 9)
         OpenNutriLensDatabase.Schema.migrate(driver, 9, 10)
         OpenNutriLensDatabase.Schema.migrate(driver, 10, 11)
+        OpenNutriLensDatabase.Schema.migrate(driver, 11, 12)
         val database = OpenNutriLensDatabase(driver)
         val prefsRepo = LocalAppPreferencesRepository(database)
 
@@ -105,6 +106,14 @@ class DatabaseSchemaAndRepositoriesHostTest {
         assertEquals("preset_glass", migratedPrefs.lastSelectedContainerId)
         assertFalse(migratedPrefs.wearSyncEnabled)
         assertFalse(migratedPrefs.wearHasConnected)
+        assertTrue(migratedPrefs.hcNutritionReadEnabled)
+        assertTrue(migratedPrefs.hcNutritionWriteEnabled)
+        assertTrue(migratedPrefs.hcHydrationReadEnabled)
+        assertTrue(migratedPrefs.hcHydrationWriteEnabled)
+        assertTrue(migratedPrefs.hcWeightReadEnabled)
+        assertTrue(migratedPrefs.hcWeightWriteEnabled)
+        assertFalse(migratedPrefs.hcAutoRecalcGoalsOnWeight)
+        assertNull(migratedPrefs.hcLastSyncedEpochMs)
         assertEquals(4L, database.drinkContainersQueries.countAll().executeAsOne())
 
         assertNull(database.appMetadataQueries.selectValueByKey("language_tag").executeAsOneOrNull())
@@ -151,6 +160,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 8, 9)
         OpenNutriLensDatabase.Schema.migrate(driver, 9, 10)
         OpenNutriLensDatabase.Schema.migrate(driver, 10, 11)
+        OpenNutriLensDatabase.Schema.migrate(driver, 11, 12)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalProfileRepository(database)
 
@@ -208,6 +218,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 8, 9)
         OpenNutriLensDatabase.Schema.migrate(driver, 9, 10)
         OpenNutriLensDatabase.Schema.migrate(driver, 10, 11)
+        OpenNutriLensDatabase.Schema.migrate(driver, 11, 12)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalTemplateRepository(database)
 
@@ -519,6 +530,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
         OpenNutriLensDatabase.Schema.migrate(driver, 8, 9)
         OpenNutriLensDatabase.Schema.migrate(driver, 9, 10)
         OpenNutriLensDatabase.Schema.migrate(driver, 10, 11)
+        OpenNutriLensDatabase.Schema.migrate(driver, 11, 12)
         val database = OpenNutriLensDatabase(driver)
         val deletedPaths = mutableListOf<String>()
         val photoStorage = object : MealPhotoStorage {
@@ -640,6 +652,7 @@ class DatabaseSchemaAndRepositoriesHostTest {
 
         OpenNutriLensDatabase.Schema.migrate(driver, 9, 10)
         OpenNutriLensDatabase.Schema.migrate(driver, 10, 11)
+        OpenNutriLensDatabase.Schema.migrate(driver, 11, 12)
         val database = OpenNutriLensDatabase(driver)
         val repo = LocalBarcodeCacheRepository(database)
 

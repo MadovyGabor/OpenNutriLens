@@ -2,6 +2,7 @@ package com.mgdevlab.opennutrilens.features.settings.presentation
 
 import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
 import com.mgdevlab.opennutrilens.core.domain.preferences.DEFAULT_DRINK_CONTAINER_ID
+import com.mgdevlab.opennutrilens.core.platform.HealthConnectAvailability
 import com.mgdevlab.opennutrilens.core.platform.WearNodeAvailability
 import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainer
 import com.mgdevlab.opennutrilens.features.profile.domain.DailyGoals
@@ -24,6 +25,10 @@ data class SettingsState(
     val isWearSupported: Boolean = false,
     val wearNodeAvailability: WearNodeAvailability = WearNodeAvailability.NOT_SUPPORTED,
     val wearSyncState: WearSyncState = WearSyncState.IDLE,
+    val healthConnectAvailability: HealthConnectAvailability = HealthConnectAvailability.NOT_SUPPORTED,
+    val healthConnectEnabled: Boolean = false,
+    val healthConnectPermissionsMissing: Boolean = false,
+    val healthConnectLastSyncedEpochMs: Long? = null,
 )
 
 /**

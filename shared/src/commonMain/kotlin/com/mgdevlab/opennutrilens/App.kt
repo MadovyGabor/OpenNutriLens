@@ -67,6 +67,8 @@ import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeViewModel
 import com.mgdevlab.opennutrilens.features.barcode.presentation.screens.BarcodeFlowScreen
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardRouteScreen
+import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncGateway
+import com.mgdevlab.opennutrilens.features.healthconnect.presentation.HealthConnectRationaleDialog
 import com.mgdevlab.opennutrilens.features.meallogger.domain.toFoodSearchResult
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerEffect
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerIntent
@@ -82,9 +84,11 @@ import com.mgdevlab.opennutrilens.features.onboarding.presentation.OnboardingRou
 import com.mgdevlab.opennutrilens.features.settings.presentation.AiSettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.settings.presentation.DrinkContainersSettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.settings.presentation.GoalsSettingsRouteScreen
+import com.mgdevlab.opennutrilens.features.settings.presentation.HealthConnectSettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.settings.presentation.ProfileSettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.settings.presentation.WearSettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.statistics.presentation.DayDrillDownRouteScreen
+import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.ai_logger_error_camera_unavailable
@@ -106,6 +110,8 @@ import com.mgdevlab.opennutrilens.resources.diag_platform
 import com.mgdevlab.opennutrilens.resources.diag_speech
 import com.mgdevlab.opennutrilens.resources.diag_wear_os
 import com.mgdevlab.opennutrilens.resources.diagnostics_title
+import com.mgdevlab.opennutrilens.resources.hc_msg_weight_updated
+import com.mgdevlab.opennutrilens.resources.hc_msg_weight_updated_with_goals
 import com.mgdevlab.opennutrilens.resources.logger_msg_delete_failed
 import com.mgdevlab.opennutrilens.resources.logger_msg_meal_and_template_saved
 import com.mgdevlab.opennutrilens.resources.logger_msg_meal_logged
@@ -145,6 +151,7 @@ private val AppNavSavedStateConfig = SavedStateConfiguration {
             subclass(AppRoute.AiSettings::class, AppRoute.AiSettings.serializer())
             subclass(AppRoute.DrinkContainersSettings::class, AppRoute.DrinkContainersSettings.serializer())
             subclass(AppRoute.WearSettings::class, AppRoute.WearSettings.serializer())
+            subclass(AppRoute.HealthConnectSettings::class, AppRoute.HealthConnectSettings.serializer())
         }
     }
 }
@@ -156,6 +163,8 @@ private val AppNavSavedStateConfig = SavedStateConfiguration {
 @Preview
 fun App(
     appViewModel: AppViewModel = koinViewModel(),
+    showHealthConnectRationale: Boolean = false,
+    onDismissHealthConnectRationale: () -> Unit = {},
 ) {
     val systemDark = isSystemInDarkTheme()
     val appState by appViewModel.state.collectAsState()
@@ -199,6 +208,29 @@ fun App(
             val barcodeViewModel: BarcodeViewModel = koinViewModel()
             val barcodeState by barcodeViewModel.state.collectAsState()
             val snackbarController: SnackbarController = koinInject()
+            val healthConnectSyncGateway: HealthConnectSyncGateway = koinInject()
+
+            LaunchedEffect(healthConnectSyncGateway) {
+                healthConnectSyncGateway.weightUpdateEvents.collect { event ->
+                    val weightFormatted = ((event.weightKg * 10.0).roundToInt() / 10.0).toString()
+                    snackbarController.showSnackbar(
+                        SnackbarEvent(
+                            message = if (event.goalsRecalculated) {
+                                UiText.StringRes(
+                                    Res.string.hc_msg_weight_updated_with_goals,
+                                    arrayOf(weightFormatted),
+                                )
+                            } else {
+                                UiText.StringRes(
+                                    Res.string.hc_msg_weight_updated,
+                                    arrayOf(weightFormatted),
+                                )
+                            },
+                            kind = SnackbarKind.INFO,
+                        ),
+                    )
+                }
+            }
 
             LaunchedEffect(barcodeViewModel) {
                 barcodeViewModel.effects.collect { effect ->
@@ -359,6 +391,9 @@ fun App(
                                     },
                                     onOpenWearSettings = {
                                         backStack.add(AppRoute.WearSettings)
+                                    },
+                                    onOpenHealthConnectSettings = {
+                                        backStack.add(AppRoute.HealthConnectSettings)
                                     },
                                     onOpenDiagnostics = {
                                         backStack.add(AppRoute.Diagnostics)
@@ -656,6 +691,15 @@ fun App(
                                     },
                                 )
                             }
+                            entry<AppRoute.HealthConnectSettings> {
+                                HealthConnectSettingsRouteScreen(
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
                             entry<AppRoute.Diagnostics> {
                                 DiagnosticsScreen(
                                     onBack = {
@@ -668,6 +712,10 @@ fun App(
                         },
                     )
                 }
+            }
+
+            if (showHealthConnectRationale) {
+                HealthConnectRationaleDialog(onDismiss = onDismissHealthConnectRationale)
             }
         }
     }

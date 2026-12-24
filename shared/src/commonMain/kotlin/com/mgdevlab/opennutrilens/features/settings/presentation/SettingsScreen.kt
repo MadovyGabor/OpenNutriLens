@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
@@ -36,6 +37,7 @@ import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionCard
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionHeader
 import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
 import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
+import com.mgdevlab.opennutrilens.core.platform.HealthConnectAvailability
 import com.mgdevlab.opennutrilens.core.platform.WearNodeAvailability
 import com.mgdevlab.opennutrilens.core.platform.getPlatformInfo
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.resolveLocalizedName
@@ -71,7 +73,18 @@ import com.mgdevlab.opennutrilens.resources.settings_profile_row_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_profile_row_title
 import com.mgdevlab.opennutrilens.resources.settings_section_ai
 import com.mgdevlab.opennutrilens.resources.settings_section_appearance
+import com.mgdevlab.opennutrilens.resources.hc_last_synced
+import com.mgdevlab.opennutrilens.resources.hc_status_connected
+import com.mgdevlab.opennutrilens.resources.hc_status_not_installed
+import com.mgdevlab.opennutrilens.resources.hc_status_not_supported
+import com.mgdevlab.opennutrilens.resources.hc_status_off
+import com.mgdevlab.opennutrilens.resources.hc_status_permissions_needed
+import com.mgdevlab.opennutrilens.resources.settings_hc_title
+import com.mgdevlab.opennutrilens.resources.settings_section_health_connect
 import com.mgdevlab.opennutrilens.resources.settings_section_hydration_watch
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import com.mgdevlab.opennutrilens.resources.settings_section_profile_goals
 import com.mgdevlab.opennutrilens.resources.settings_section_system
 import com.mgdevlab.opennutrilens.resources.settings_drink_containers_subtitle
@@ -107,6 +120,7 @@ fun SettingsRouteScreen(
     onOpenAiSettings: () -> Unit,
     onOpenDrinkContainersSettings: () -> Unit = {},
     onOpenWearSettings: () -> Unit = {},
+    onOpenHealthConnectSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
@@ -127,6 +141,7 @@ fun SettingsRouteScreen(
         onOpenAiSettings = onOpenAiSettings,
         onOpenDrinkContainersSettings = onOpenDrinkContainersSettings,
         onOpenWearSettings = onOpenWearSettings,
+        onOpenHealthConnectSettings = onOpenHealthConnectSettings,
         onOpenDiagnostics = onOpenDiagnostics,
     )
 }
@@ -147,6 +162,7 @@ fun SettingsScreen(
     onOpenAiSettings: () -> Unit,
     onOpenDrinkContainersSettings: () -> Unit = {},
     onOpenWearSettings: () -> Unit = {},
+    onOpenHealthConnectSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -303,6 +319,62 @@ fun SettingsScreen(
                         onClick = onOpenWearSettings,
                     )
                 }
+            }
+        }
+
+        // Health Connect
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            NutriSectionHeader(title = stringResource(Res.string.settings_section_health_connect))
+            NutriSectionCard(contentPadding = PaddingValues(0.dp)) {
+                val hcSubtitle = when {
+                    state.healthConnectAvailability == HealthConnectAvailability.NOT_SUPPORTED ->
+                        stringResource(Res.string.hc_status_not_supported)
+                    state.healthConnectAvailability == HealthConnectAvailability.NOT_INSTALLED ->
+                        stringResource(Res.string.hc_status_not_installed)
+                    !state.healthConnectEnabled ->
+                        stringResource(Res.string.hc_status_off)
+                    state.healthConnectPermissionsMissing ->
+                        stringResource(Res.string.hc_status_permissions_needed)
+                    state.healthConnectLastSyncedEpochMs != null -> {
+                        val ldt = Instant.fromEpochMilliseconds(state.healthConnectLastSyncedEpochMs)
+                            .toLocalDateTime(TimeZone.currentSystemDefault())
+                        val month = ldt.monthNumber.toString().padStart(2, '0')
+                        val day = ldt.dayOfMonth.toString().padStart(2, '0')
+                        val hour = ldt.hour.toString().padStart(2, '0')
+                        val minute = ldt.minute.toString().padStart(2, '0')
+                        stringResource(Res.string.hc_last_synced, "${ldt.year}-$month-$day $hour:$minute")
+                    }
+                    else -> stringResource(Res.string.hc_status_connected)
+                }
+                val (hcBadge, hcBadgeBg, hcBadgeFg) = when {
+                    state.healthConnectAvailability != HealthConnectAvailability.AVAILABLE ||
+                        !state.healthConnectEnabled -> Triple(
+                        stringResource(Res.string.hc_status_off),
+                        MaterialTheme.colorScheme.surfaceContainerHighest,
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    state.healthConnectPermissionsMissing -> Triple(
+                        stringResource(Res.string.hc_status_permissions_needed),
+                        OpenNutriLensTheme.statusColors.errorContainer,
+                        OpenNutriLensTheme.statusColors.onErrorContainer,
+                    )
+                    else -> Triple(
+                        stringResource(Res.string.hc_status_connected),
+                        MaterialTheme.colorScheme.secondaryContainer,
+                        MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.settings_hc_title),
+                    subtitle = hcSubtitle,
+                    badgeText = hcBadge,
+                    badgeContainerColor = hcBadgeBg,
+                    badgeContentColor = hcBadgeFg,
+                    icon = Icons.Rounded.Favorite,
+                    iconContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f),
+                    iconTint = MaterialTheme.colorScheme.secondary,
+                    onClick = onOpenHealthConnectSettings,
+                )
             }
         }
 

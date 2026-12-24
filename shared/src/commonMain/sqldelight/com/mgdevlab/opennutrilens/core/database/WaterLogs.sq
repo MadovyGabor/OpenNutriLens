@@ -62,5 +62,31 @@ deleteByUuid:
 DELETE FROM water_logs
 WHERE uuid = ?;
 
+selectExternalByDateRange:
+SELECT *
+FROM water_logs
+WHERE is_read_only = 1
+  AND health_connect_record_id IS NOT NULL
+  AND local_date >= :startDate
+  AND local_date <= :endDate;
+
+selectEditableByDate:
+SELECT *
+FROM water_logs
+WHERE local_date = ?
+  AND is_read_only = 0
+ORDER BY logged_at_epoch_ms ASC;
+
+countExternalHealthConnect:
+SELECT COUNT(*)
+FROM water_logs
+WHERE is_read_only = 1
+  AND health_connect_record_id IS NOT NULL;
+
+deleteAllExternalHealthConnect:
+DELETE FROM water_logs
+WHERE is_read_only = 1
+  AND health_connect_record_id IS NOT NULL;
+
 deleteAll:
 DELETE FROM water_logs;

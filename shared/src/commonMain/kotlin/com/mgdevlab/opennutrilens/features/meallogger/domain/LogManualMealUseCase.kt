@@ -1,6 +1,7 @@
 package com.mgdevlab.opennutrilens.features.meallogger.domain
 
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncGateway
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealError
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
@@ -19,6 +20,7 @@ class LogManualMealUseCase(
     private val saveMealAsTemplateUseCase: SaveMealAsTemplateUseCase,
     private val clock: Clock = Clock.System,
     private val uuidGenerator: () -> String = { Uuid.random().toString() },
+    private val healthConnectSyncGateway: HealthConnectSyncGateway? = null,
 ) {
     suspend operator fun invoke(input: ManualMealInput): OperationResult<LoggedMeal, MealError> {
         val trimmedName = input.name.trim()
@@ -58,6 +60,7 @@ class LogManualMealUseCase(
             is OperationResult.Success -> Unit
             is OperationResult.Error -> return OperationResult.Error(writeResult.error)
         }
+        healthConnectSyncGateway?.onMealSaved(meal)
 
         if (input.saveAsTemplate) {
             saveMealAsTemplateUseCase(

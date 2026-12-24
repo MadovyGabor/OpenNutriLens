@@ -53,6 +53,7 @@ import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.Das
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.EditMealSheet
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.HydrationCard
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.MealSlotSectionCard
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.ReadOnlyMealInfoSheet
 import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.WeekDayStrip
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
@@ -101,6 +102,7 @@ fun DashboardRouteScreen(
     onOpenAiSettings: () -> Unit = {},
     onOpenDrinkContainersSettings: () -> Unit = {},
     onOpenWearSettings: () -> Unit = {},
+    onOpenHealthConnectSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     onOpenLogger: (LoggerEntryMode, MealSlot?, LocalDate) -> Unit = { _, _, _ -> },
     onOpenDayDrillDown: (LocalDate) -> Unit = {},
@@ -143,6 +145,7 @@ fun DashboardRouteScreen(
         onOpenAiSettings = onOpenAiSettings,
         onOpenDrinkContainersSettings = onOpenDrinkContainersSettings,
         onOpenWearSettings = onOpenWearSettings,
+        onOpenHealthConnectSettings = onOpenHealthConnectSettings,
         onOpenDiagnostics = onOpenDiagnostics,
         onOpenDayDrillDown = onOpenDayDrillDown,
     )
@@ -166,6 +169,7 @@ fun DashboardScreen(
     onOpenAiSettings: () -> Unit = {},
     onOpenDrinkContainersSettings: () -> Unit = {},
     onOpenWearSettings: () -> Unit = {},
+    onOpenHealthConnectSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     onOpenDayDrillDown: (LocalDate) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -245,6 +249,7 @@ fun DashboardScreen(
                         onOpenAiSettings = onOpenAiSettings,
                         onOpenDrinkContainersSettings = onOpenDrinkContainersSettings,
                         onOpenWearSettings = onOpenWearSettings,
+                        onOpenHealthConnectSettings = onOpenHealthConnectSettings,
                         onOpenDiagnostics = onOpenDiagnostics,
                     )
                 }
@@ -267,6 +272,18 @@ fun DashboardScreen(
             onSave = { onIntent(DashboardIntent.SaveEditedMeal) },
             onSaveAsTemplate = { onIntent(DashboardIntent.SaveEditedMealAsTemplate) },
             onDelete = { onIntent(DashboardIntent.DeleteEditedMeal) },
+        )
+    }
+
+    val readOnlyMeal = state.inspectingReadOnlyMeal
+    if (readOnlyMeal != null) {
+        ReadOnlyMealInfoSheet(
+            meal = readOnlyMeal,
+            onOpenHealthConnect = {
+                onIntent(DashboardIntent.DismissReadOnlyMealInfo)
+                onOpenHealthConnectSettings()
+            },
+            onDismiss = { onIntent(DashboardIntent.DismissReadOnlyMealInfo) },
         )
     }
 }

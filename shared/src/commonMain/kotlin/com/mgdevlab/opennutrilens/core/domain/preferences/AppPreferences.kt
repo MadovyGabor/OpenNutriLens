@@ -53,6 +53,14 @@ data class AppPreferences(
     val wearHasConnected: Boolean = false,
     val wearLastSyncedEpochMs: Long? = null,
     val wearSyncSeq: Long = 0L,
+    val hcNutritionReadEnabled: Boolean = true,
+    val hcNutritionWriteEnabled: Boolean = true,
+    val hcHydrationReadEnabled: Boolean = true,
+    val hcHydrationWriteEnabled: Boolean = true,
+    val hcWeightReadEnabled: Boolean = true,
+    val hcWeightWriteEnabled: Boolean = true,
+    val hcAutoRecalcGoalsOnWeight: Boolean = false,
+    val hcLastSyncedEpochMs: Long? = null,
 )
 
 /** Typed domain errors for [AppPreferencesRepository] operations. */

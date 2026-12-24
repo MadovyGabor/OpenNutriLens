@@ -9,6 +9,7 @@ import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarContr
 import com.mgdevlab.opennutrilens.features.ailogger.di.aiLoggerModule
 import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
 import com.mgdevlab.opennutrilens.features.dashboard.di.dashboardModule
+import com.mgdevlab.opennutrilens.features.healthconnect.di.healthConnectModule
 import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
 import com.mgdevlab.opennutrilens.features.meallogger.di.mealLoggerModule
 import com.mgdevlab.opennutrilens.features.meals.di.mealsModule
@@ -76,6 +77,7 @@ fun appModules(): List<Module> = listOf(
     mealLoggerModule,
     aiLoggerModule,
     dashboardModule,
+    healthConnectModule,
     wearModule,
     statisticsModule,
     settingsModule,
