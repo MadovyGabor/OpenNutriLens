@@ -122,6 +122,7 @@ import com.mgdevlab.opennutrilens.resources.ai_logger_remove_photo
 import com.mgdevlab.opennutrilens.resources.ai_logger_retake
 import com.mgdevlab.opennutrilens.resources.ai_logger_retry
 import com.mgdevlab.opennutrilens.resources.ai_logger_shutter_cd
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_label
 import com.mgdevlab.opennutrilens.resources.ai_logger_tip_1
 import com.mgdevlab.opennutrilens.resources.ai_logger_tip_10
 import com.mgdevlab.opennutrilens.resources.ai_logger_tip_2
@@ -552,34 +553,62 @@ private fun AiRotatingTipRow(
     }
     var tipIndex by remember { mutableIntStateOf(Random.nextInt(tips.size)) }
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .clickable { tipIndex = (tipIndex + 1) % tips.size }
-            .padding(horizontal = spacing.xs, vertical = spacing.xs),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    Surface(
+        onClick = { tipIndex = (tipIndex + 1) % tips.size },
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+        ),
+        modifier = modifier.fillMaxWidth(),
     ) {
-        Icon(
-            imageVector = Icons.Rounded.AutoAwesome,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+        Column(
             modifier = Modifier
-                .padding(top = 1.dp)
-                .size(14.dp),
-        )
-        AnimatedContent(
-            targetState = tipIndex,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "ai_logger_tip_rotation",
-            modifier = Modifier.weight(1f),
-        ) { index ->
-            Text(
-                text = stringResource(tips[index]),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                .fillMaxWidth()
+                .padding(horizontal = spacing.md, vertical = spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = stringResource(Res.string.ai_logger_tip_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            AnimatedContent(
+                targetState = tipIndex,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "ai_logger_tip_rotation",
+                modifier = Modifier.fillMaxWidth(),
+            ) { index ->
+                Text(
+                    text = stringResource(tips[index]),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

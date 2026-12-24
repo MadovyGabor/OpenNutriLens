@@ -638,6 +638,7 @@
     <string name="ai_logger_flash_cd">Prepnúť blesk</string>
     <string name="ai_logger_shutter_cd">Odfotiť</string>
     <string name="ai_logger_gallery_cd">Nahrať fotku z galérie</string>
+    <string name="ai_logger_tip_label">Tip</string>
     <string name="ai_logger_tip_1">Pridaj k fotke krátku poznámku pre presnejší odhad.</string>
     <string name="ai_logger_tip_2">Uveď, ak sa jedlo pripravovalo na oleji alebo masle, skryté tuky robia veľa.</string>
     <string name="ai_logger_tip_3">Spomeň omáčky, smotanu alebo dresing, ktoré na fotke nemusia byť vidieť.</string>

@@ -638,6 +638,7 @@
     <string name="ai_logger_flash_cd">Toggle flash</string>
     <string name="ai_logger_shutter_cd">Take photo</string>
     <string name="ai_logger_gallery_cd">Upload photo from gallery</string>
+    <string name="ai_logger_tip_label">Tip</string>
     <string name="ai_logger_tip_1">Add a short note with your photo for a closer estimate.</string>
     <string name="ai_logger_tip_2">Mention cooking oil or butter because hidden fats add up quickly.</string>
     <string name="ai_logger_tip_3">Include sauces, sour cream or dressings that may not show in the photo.</string>
