@@ -771,4 +771,74 @@
     <string name="barcode_editor_per_100ml_short">100 ml-ben</string>
     <string name="barcode_editor_err_package_weight">A csomagolás méretének 0-nál nagyobbnak kell lennie.</string>
     <string name="nutri_portion_ai_badge">AI</string>
+
+    <!-- Custom Drink Containers & Hydration -->
+    <string name="drink_container_sip">Korty</string>
+    <string name="drink_container_glass">Pohár</string>
+    <string name="drink_container_bottle">Palack</string>
+    <string name="drink_container_large_bottle">Kulacs</string>
+    <string name="dashboard_hydration_add_ml">+ %1$d ml</string>
+    <string name="dashboard_hydration_minus_ml">− %1$d ml</string>
+    <string name="dashboard_wear_sync_cd">Wear OS szinkron állapot</string>
+    <string name="dashboard_wear_sync_synced">Szinkronizálva az órával</string>
+    <string name="dashboard_wear_sync_syncing">Szinkronizálás az órával…</string>
+    <string name="dashboard_wear_sync_out_of_date">Óra szinkron függőben</string>
+
+    <!-- Settings: Hydration & Watch -->
+    <string name="settings_section_hydration_watch">Folyadék &amp; Óra</string>
+    <string name="settings_drink_containers_title">Italadagok</string>
+    <string name="settings_drink_containers_subtitle">%1$s · %2$d ml</string>
+    <string name="settings_wear_title">Wear OS óra</string>
+    <string name="settings_wear_status_connected">Csatlakozva</string>
+    <string name="settings_wear_status_pending">Függőben</string>
+    <string name="settings_wear_status_not_paired">Nincs párosítva</string>
+    <string name="settings_wear_status_disconnected">Offline</string>
+
+    <!-- Drink Containers Settings Screen -->
+    <string name="drink_containers_screen_title">Italadagok</string>
+    <string name="drink_containers_reset_defaults">Alaphelyzet</string>
+    <string name="drink_containers_add_button">Új italadag</string>
+    <string name="drink_containers_edit_title">Italadag szerkesztése</string>
+    <string name="drink_containers_add_title">Új italadag</string>
+    <string name="drink_containers_name_label">Név</string>
+    <string name="drink_containers_name_hint">pl. Bögre</string>
+    <string name="drink_containers_amount_label">Mennyiség (ml)</string>
+    <string name="drink_containers_save">Mentés</string>
+    <string name="drink_containers_cancel">Mégse</string>
+    <string name="drink_containers_default_badge">Alapért.</string>
+    <string name="drink_containers_edit_cd">%1$s szerkesztése</string>
+    <string name="drink_containers_delete_cd">%1$s törlése</string>
+    <string name="drink_containers_msg_saved">Italadag mentve</string>
+    <string name="drink_containers_msg_deleted">Italadag törölve</string>
+    <string name="drink_containers_msg_reset">Alapértelmezett italadagok visszaállítva</string>
+    <string name="drink_containers_err_invalid">Adj meg nevet és 10–5000 ml közötti mennyiséget.</string>
+    <string name="drink_containers_err_last">Legalább egy italadagnak maradnia kell.</string>
+    <string name="drink_containers_err_limit">Legfeljebb 12 italadag adható hozzá.</string>
+    <string name="drink_containers_err_save_failed">Nem sikerült menteni az italadagot.</string>
+
+    <!-- Wear OS Settings Screen -->
+    <string name="wear_settings_title">Wear OS óra</string>
+    <string name="wear_settings_connected_named">Csatlakozva · %1$s</string>
+    <string name="wear_settings_connected_generic">Óra csatlakozva</string>
+    <string name="wear_settings_unreachable">Az óra nem elérhető</string>
+    <string name="wear_settings_not_paired">Nincs párosított óra</string>
+    <string name="wear_settings_not_supported">Nem támogatott ezen az eszközön</string>
+    <string name="wear_settings_sync_state_synced">Szinkronizálva</string>
+    <string name="wear_settings_sync_state_syncing">Szinkronizálás…</string>
+    <string name="wear_settings_sync_state_out_of_date">Elavult</string>
+    <string name="wear_settings_sync_state_idle">Készen áll</string>
+    <string name="wear_settings_last_synced">Utolsó szinkron: %1$s</string>
+    <string name="wear_settings_never_synced">Még nem szinkronizált</string>
+    <string name="wear_settings_enable_sync_title">Wear OS szinkron engedélyezése</string>
+    <string name="wear_settings_enable_sync_subtitle">A napi víz, makrók és italadagok automatikus küldése változáskor.</string>
+    <string name="wear_settings_sync_now">Szinkronizálás most</string>
+    <string name="wear_settings_err_unreachable">Az óra nem elérhető — a változások újracsatlakozáskor szinkronizálódnak.</string>
+    <string name="wear_settings_err_timeout">Időtúllépés. Ellenőrizd a Bluetooth-t vagy koppints a Szinkronizálás most gombra.</string>
+    <string name="wear_settings_err_failed">Sikertelen szinkronizálás. Próbáld újra.</string>
+    <string name="wear_settings_theme_section">Óra téma</string>
+    <string name="wear_settings_theme_oled_title">Basic OLED</string>
+    <string name="wear_settings_theme_oled_subtitle">Valódi fekete OLED háttér jól látható vízkékkel a maximális üzemidőért.</string>
+    <string name="wear_settings_theme_app_title">App téma</string>
+    <string name="wear_settings_theme_app_subtitle">Az OpenNutriLens Terracotta &amp; Sage sötét palettáját használja.</string>
+    <string name="diag_wear_os">Wear OS</string>
 </resources>

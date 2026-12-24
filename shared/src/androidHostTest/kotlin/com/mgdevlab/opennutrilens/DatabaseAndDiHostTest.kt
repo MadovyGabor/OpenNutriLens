@@ -9,6 +9,11 @@ import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesReposito
 import com.mgdevlab.opennutrilens.core.platform.BarcodeScannerBridge
 import com.mgdevlab.opennutrilens.core.platform.MealPhotoStorage
 import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
+import com.mgdevlab.opennutrilens.core.platform.WearIncomingEvent
+import com.mgdevlab.opennutrilens.core.platform.WearNodeAvailability
+import com.mgdevlab.opennutrilens.core.platform.WearNodeStatus
+import com.mgdevlab.opennutrilens.core.platform.WearPushResult
+import com.mgdevlab.opennutrilens.core.platform.WearSyncBridge
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.DashboardPlaceholderViewModel
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
@@ -25,6 +30,8 @@ import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeViewModel
 import com.mgdevlab.opennutrilens.features.dashboard.di.dashboardModule
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardViewModel
 import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
+import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainerRepository
+import com.mgdevlab.opennutrilens.features.hydration.domain.SaveDrinkContainerUseCase
 import com.mgdevlab.opennutrilens.features.hydration.domain.WaterRepository
 import com.mgdevlab.opennutrilens.features.meallogger.di.mealLoggerModule
 import com.mgdevlab.opennutrilens.features.meallogger.domain.BaseFoodCatalog
@@ -38,6 +45,12 @@ import com.mgdevlab.opennutrilens.features.onboarding.presentation.OnboardingVie
 import com.mgdevlab.opennutrilens.features.profile.di.profileModule
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import com.mgdevlab.opennutrilens.features.settings.di.settingsModule
+import com.mgdevlab.opennutrilens.features.settings.presentation.DrinkContainersSettingsViewModel
+import com.mgdevlab.opennutrilens.features.settings.presentation.WearSettingsViewModel
+import com.mgdevlab.opennutrilens.features.wear.data.PhoneWearSyncCoordinator
+import com.mgdevlab.opennutrilens.features.wear.di.wearModule
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import io.ktor.client.HttpClient
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -112,6 +125,24 @@ class DatabaseAndDiHostTest {
                     }
                 }
             }
+            single<WearSyncBridge> {
+                object : WearSyncBridge {
+                    override val incomingEvents: SharedFlow<WearIncomingEvent> = MutableSharedFlow()
+                    override fun isSupported(): Boolean = true
+                    override suspend fun checkConnectedWatch(): WearNodeStatus =
+                        WearNodeStatus(WearNodeAvailability.NO_WATCH_PAIRED)
+                    override suspend fun putSnapshotDataItem(snapshotJson: String): Boolean = true
+                    override suspend fun sendSnapshotPushAndAwaitAck(
+                        nodeId: String,
+                        snapshotJson: String,
+                        expectedRefId: String,
+                        timeoutMs: Long,
+                    ): WearPushResult = WearPushResult.DataQueuedWatchUnreachable
+                    override suspend fun sendAck(nodeId: String, ackJson: String): Boolean = true
+                    override fun dispatchIncomingMessage(sourceNodeId: String, path: String, data: ByteArray) = Unit
+                    override fun dispatchCapabilityChanged(status: WearNodeStatus) = Unit
+                }
+            }
         }
 
         val koinApp = startKoin {
@@ -127,6 +158,7 @@ class DatabaseAndDiHostTest {
                 settingsModule,
                 aiLoggerModule,
                 dashboardModule,
+                wearModule,
             )
         }
 
@@ -153,6 +185,11 @@ class DatabaseAndDiHostTest {
         val lookupBarcodeUseCase = koinApp.koin.get<LookupBarcodeUseCase>()
         val searchOpenFoodFactsUseCase = koinApp.koin.get<SearchOpenFoodFactsUseCase>()
         val barcodeViewModel = koinApp.koin.get<BarcodeViewModel>()
+        val drinkContainerRepository = koinApp.koin.get<DrinkContainerRepository>()
+        val saveDrinkContainerUseCase = koinApp.koin.get<SaveDrinkContainerUseCase>()
+        val phoneWearSyncCoordinator = koinApp.koin.get<PhoneWearSyncCoordinator>()
+        val drinkContainersSettingsViewModel = koinApp.koin.get<DrinkContainersSettingsViewModel>()
+        val wearSettingsViewModel = koinApp.koin.get<WearSettingsViewModel>()
         assertNotNull(database)
         assertNotNull(httpClient)
         assertNotNull(snackbarController)
@@ -176,6 +213,11 @@ class DatabaseAndDiHostTest {
         assertNotNull(lookupBarcodeUseCase)
         assertNotNull(searchOpenFoodFactsUseCase)
         assertNotNull(barcodeViewModel)
+        assertNotNull(drinkContainerRepository)
+        assertNotNull(saveDrinkContainerUseCase)
+        assertNotNull(phoneWearSyncCoordinator)
+        assertNotNull(drinkContainersSettingsViewModel)
+        assertNotNull(wearSettingsViewModel)
         httpClient.close()
     }
 }

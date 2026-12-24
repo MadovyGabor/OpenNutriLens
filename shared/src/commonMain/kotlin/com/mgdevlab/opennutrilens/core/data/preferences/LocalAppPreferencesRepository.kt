@@ -9,7 +9,9 @@ import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferences
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesError
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
+import com.mgdevlab.opennutrilens.core.domain.preferences.DEFAULT_DRINK_CONTAINER_ID
 import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
+import com.mgdevlab.opennutrilens.core.domain.preferences.WearThemeMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +79,38 @@ class LocalAppPreferencesRepository(
         queries.updateModelOverrides(normalizedLite, normalizedFast, normalizedComplex)
     }
 
+    override suspend fun setLastSelectedContainerId(
+        containerId: String,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        val normalized = containerId.trim().ifEmpty { DEFAULT_DRINK_CONTAINER_ID }
+        queries.updateLastSelectedContainerId(normalized)
+    }
+
+    override suspend fun setWearThemeMode(
+        mode: WearThemeMode,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateWearThemeMode(mode.name)
+    }
+
+    override suspend fun setWearSyncEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateWearSyncEnabled(if (enabled) 1L else 0L)
+    }
+
+    override suspend fun setWearHasConnected(
+        hasConnected: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateWearHasConnected(if (hasConnected) 1L else 0L)
+    }
+
+    override suspend fun updateWearSyncMeta(
+        lastSyncedEpochMs: Long?,
+        syncSeq: Long,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateWearSyncMeta(lastSyncedEpochMs, syncSeq)
+    }
+
     private suspend fun writePreference(
         block: () -> Unit,
     ): OperationResult<Unit, AppPreferencesError> = withContext(ioDispatcher) {
@@ -102,6 +136,12 @@ class LocalAppPreferencesRepository(
         liteModelIdOverride = lite_model_id_override,
         fastModelIdOverride = fast_model_id_override,
         complexModelIdOverride = complex_model_id_override,
+        lastSelectedContainerId = last_selected_container_id.ifBlank { DEFAULT_DRINK_CONTAINER_ID },
+        wearThemeMode = enumValueOrDefault(wear_theme_mode, WearThemeMode.BASIC_OLED),
+        wearSyncEnabled = wear_sync_enabled != 0L,
+        wearHasConnected = wear_has_connected != 0L,
+        wearLastSyncedEpochMs = wear_last_synced_epoch_ms,
+        wearSyncSeq = wear_sync_seq,
     )
 
     private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String, default: T): T =

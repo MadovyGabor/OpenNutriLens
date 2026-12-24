@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -57,6 +58,7 @@ import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.Wee
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.settings.presentation.SettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.statistics.presentation.StatsRouteScreen
+import com.mgdevlab.opennutrilens.features.wear.presentation.components.WearDashboardSyncIndicator
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_ai_api_key_required
 import com.mgdevlab.opennutrilens.resources.dashboard_msg_meal_delete_failed
@@ -97,6 +99,8 @@ fun DashboardRouteScreen(
     onOpenProfileSettings: () -> Unit = {},
     onOpenGoalsSettings: () -> Unit = {},
     onOpenAiSettings: () -> Unit = {},
+    onOpenDrinkContainersSettings: () -> Unit = {},
+    onOpenWearSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     onOpenLogger: (LoggerEntryMode, MealSlot?, LocalDate) -> Unit = { _, _, _ -> },
     onOpenDayDrillDown: (LocalDate) -> Unit = {},
@@ -137,6 +141,8 @@ fun DashboardRouteScreen(
         onOpenProfileSettings = onOpenProfileSettings,
         onOpenGoalsSettings = onOpenGoalsSettings,
         onOpenAiSettings = onOpenAiSettings,
+        onOpenDrinkContainersSettings = onOpenDrinkContainersSettings,
+        onOpenWearSettings = onOpenWearSettings,
         onOpenDiagnostics = onOpenDiagnostics,
         onOpenDayDrillDown = onOpenDayDrillDown,
     )
@@ -158,6 +164,8 @@ fun DashboardScreen(
     onOpenProfileSettings: () -> Unit = {},
     onOpenGoalsSettings: () -> Unit = {},
     onOpenAiSettings: () -> Unit = {},
+    onOpenDrinkContainersSettings: () -> Unit = {},
+    onOpenWearSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     onOpenDayDrillDown: (LocalDate) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -185,6 +193,7 @@ fun DashboardScreen(
                     TodayDashboardContent(
                         state = state,
                         onIntent = onIntent,
+                        onOpenWearSettings = onOpenWearSettings,
                     )
 
                     // Dimmed scrim when speed-dial is open
@@ -234,6 +243,8 @@ fun DashboardScreen(
                         onOpenProfileSettings = onOpenProfileSettings,
                         onOpenGoalsSettings = onOpenGoalsSettings,
                         onOpenAiSettings = onOpenAiSettings,
+                        onOpenDrinkContainersSettings = onOpenDrinkContainersSettings,
+                        onOpenWearSettings = onOpenWearSettings,
                         onOpenDiagnostics = onOpenDiagnostics,
                     )
                 }
@@ -264,6 +275,7 @@ fun DashboardScreen(
 private fun TodayDashboardContent(
     state: DashboardState,
     onIntent: (DashboardIntent) -> Unit,
+    onOpenWearSettings: () -> Unit,
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val totalDays = (state.minDate.daysUntil(state.today)).coerceAtLeast(0) + 1
@@ -346,10 +358,23 @@ private fun TodayDashboardContent(
                             )
                         }
                         item(key = "section_overview_${snapshot.date}") {
-                            DashboardSectionLabel(
-                                text = stringResource(Res.string.dashboard_section_overview),
-                                modifier = Modifier.padding(horizontal = spacing.lg),
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = spacing.lg),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                DashboardSectionLabel(
+                                    text = stringResource(Res.string.dashboard_section_overview),
+                                )
+                                if (state.wearSyncIndicator.isVisible) {
+                                    WearDashboardSyncIndicator(
+                                        syncState = state.wearSyncIndicator.syncState,
+                                        onClick = onOpenWearSettings,
+                                    )
+                                }
+                            }
                         }
 
                         item(key = "hero_${snapshot.date}") {
@@ -410,6 +435,11 @@ private fun TodayDashboardContent(
                             HydrationCard(
                                 hydration = snapshot.summary.hydration,
                                 waterLogs = snapshot.waterLogs,
+                                containers = state.drinkContainers,
+                                selectedContainer = state.selectedDrinkContainer,
+                                onSelectContainer = { containerId ->
+                                    onIntent(DashboardIntent.SelectDrinkContainer(containerId))
+                                },
                                 onAddWater = { amountMl -> onIntent(DashboardIntent.AddWater(amountMl)) },
                                 onSubtractWater = { amountMl ->
                                     onIntent(DashboardIntent.SubtractWater(amountMl))

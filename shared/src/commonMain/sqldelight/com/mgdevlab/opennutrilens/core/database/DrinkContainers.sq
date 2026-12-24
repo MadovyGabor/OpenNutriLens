@@ -1,0 +1,43 @@
+CREATE TABLE drink_containers (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    amount_ml INTEGER NOT NULL,
+    sort_order INTEGER NOT NULL,
+    preset_key TEXT,
+    updated_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE INDEX idx_drink_containers_sort
+ON drink_containers (sort_order ASC, id ASC);
+
+selectAll:
+SELECT *
+FROM drink_containers
+ORDER BY sort_order ASC, id ASC;
+
+selectById:
+SELECT *
+FROM drink_containers
+WHERE id = ?;
+
+countAll:
+SELECT COUNT(*)
+FROM drink_containers;
+
+upsertContainer:
+INSERT OR REPLACE INTO drink_containers (
+    id,
+    name,
+    amount_ml,
+    sort_order,
+    preset_key,
+    updated_at_epoch_ms
+)
+VALUES (?, ?, ?, ?, ?, ?);
+
+deleteById:
+DELETE FROM drink_containers
+WHERE id = ?;
+
+deleteAll:
+DELETE FROM drink_containers;

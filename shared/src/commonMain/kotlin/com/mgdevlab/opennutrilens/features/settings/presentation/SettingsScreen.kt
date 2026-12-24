@@ -17,6 +17,8 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,11 +36,14 @@ import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionCard
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionHeader
 import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
 import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
+import com.mgdevlab.opennutrilens.core.platform.WearNodeAvailability
 import com.mgdevlab.opennutrilens.core.platform.getPlatformInfo
+import com.mgdevlab.opennutrilens.features.dashboard.presentation.components.resolveLocalizedName
 import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsNavigationRow
 import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsOptionPickerSheet
 import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsPickerLeading
 import com.mgdevlab.opennutrilens.features.settings.presentation.components.SettingsPickerOption
+import com.mgdevlab.opennutrilens.features.wear.domain.WearSyncState
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.language_en
 import com.mgdevlab.opennutrilens.resources.language_hu
@@ -66,8 +71,16 @@ import com.mgdevlab.opennutrilens.resources.settings_profile_row_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_profile_row_title
 import com.mgdevlab.opennutrilens.resources.settings_section_ai
 import com.mgdevlab.opennutrilens.resources.settings_section_appearance
+import com.mgdevlab.opennutrilens.resources.settings_section_hydration_watch
 import com.mgdevlab.opennutrilens.resources.settings_section_profile_goals
 import com.mgdevlab.opennutrilens.resources.settings_section_system
+import com.mgdevlab.opennutrilens.resources.settings_drink_containers_subtitle
+import com.mgdevlab.opennutrilens.resources.settings_drink_containers_title
+import com.mgdevlab.opennutrilens.resources.settings_wear_status_connected
+import com.mgdevlab.opennutrilens.resources.settings_wear_status_disconnected
+import com.mgdevlab.opennutrilens.resources.settings_wear_status_not_paired
+import com.mgdevlab.opennutrilens.resources.settings_wear_status_pending
+import com.mgdevlab.opennutrilens.resources.settings_wear_title
 import com.mgdevlab.opennutrilens.resources.settings_theme_dark
 import com.mgdevlab.opennutrilens.resources.settings_theme_dark_subtitle
 import com.mgdevlab.opennutrilens.resources.settings_theme_dialog_title
@@ -92,6 +105,8 @@ fun SettingsRouteScreen(
     onOpenProfileSettings: () -> Unit,
     onOpenGoalsSettings: () -> Unit,
     onOpenAiSettings: () -> Unit,
+    onOpenDrinkContainersSettings: () -> Unit = {},
+    onOpenWearSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
@@ -110,6 +125,8 @@ fun SettingsRouteScreen(
         onOpenProfileSettings = onOpenProfileSettings,
         onOpenGoalsSettings = onOpenGoalsSettings,
         onOpenAiSettings = onOpenAiSettings,
+        onOpenDrinkContainersSettings = onOpenDrinkContainersSettings,
+        onOpenWearSettings = onOpenWearSettings,
         onOpenDiagnostics = onOpenDiagnostics,
     )
 }
@@ -128,6 +145,8 @@ fun SettingsScreen(
     onOpenProfileSettings: () -> Unit,
     onOpenGoalsSettings: () -> Unit,
     onOpenAiSettings: () -> Unit,
+    onOpenDrinkContainersSettings: () -> Unit = {},
+    onOpenWearSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -232,6 +251,58 @@ fun SettingsScreen(
                     iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                     onClick = onOpenAiSettings,
                 )
+            }
+        }
+
+        // Hydration & Watch
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            NutriSectionHeader(title = stringResource(Res.string.settings_section_hydration_watch))
+            NutriSectionCard(contentPadding = PaddingValues(0.dp)) {
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.settings_drink_containers_title),
+                    subtitle = stringResource(
+                        Res.string.settings_drink_containers_subtitle,
+                        state.activeDrinkContainer.resolveLocalizedName(),
+                        state.activeDrinkContainer.amountMl,
+                    ),
+                    icon = Icons.Rounded.WaterDrop,
+                    iconContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f),
+                    iconTint = MaterialTheme.colorScheme.secondary,
+                    onClick = onOpenDrinkContainersSettings,
+                )
+                if (state.isWearSupported) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                        modifier = Modifier.padding(horizontal = spacing.lg),
+                    )
+                    val wearBadge = when {
+                        state.wearSyncState == WearSyncState.OUT_OF_DATE ->
+                            stringResource(Res.string.settings_wear_status_pending)
+                        state.wearNodeAvailability == WearNodeAvailability.WATCH_CONNECTED ->
+                            stringResource(Res.string.settings_wear_status_connected)
+                        state.wearNodeAvailability == WearNodeAvailability.WATCH_DISCONNECTED ->
+                            stringResource(Res.string.settings_wear_status_disconnected)
+                        else -> stringResource(Res.string.settings_wear_status_not_paired)
+                    }
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.settings_wear_title),
+                        badgeText = wearBadge,
+                        badgeContainerColor = if (state.wearNodeAvailability == WearNodeAvailability.WATCH_CONNECTED) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        },
+                        badgeContentColor = if (state.wearNodeAvailability == WearNodeAvailability.WATCH_CONNECTED) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        icon = Icons.Rounded.Watch,
+                        iconContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        onClick = onOpenWearSettings,
+                    )
+                }
             }
         }
 

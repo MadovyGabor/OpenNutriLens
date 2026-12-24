@@ -17,9 +17,11 @@ data class WaterLog(
     val updatedAtEpochMs: Long,
 )
 
-/** Typed domain errors for [WaterRepository] operations. */
+/** Typed domain errors for [WaterRepository] and [DrinkContainerRepository] operations. */
 enum class HydrationError : Error {
     READ_FAILED,
     WRITE_FAILED,
     INVALID_INPUT,
+    CANNOT_DELETE_LAST_CONTAINER,
+    LIMIT_REACHED,
 }

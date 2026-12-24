@@ -1,0 +1,30 @@
+CREATE TABLE wear_applied_deltas (
+    request_id TEXT NOT NULL PRIMARY KEY,
+    local_date TEXT NOT NULL,
+    delta_ml INTEGER NOT NULL,
+    applied_at_epoch_ms INTEGER NOT NULL
+);
+
+CREATE INDEX idx_wear_applied_deltas_applied_at
+ON wear_applied_deltas (applied_at_epoch_ms);
+
+existsByRequestId:
+SELECT COUNT(*) > 0
+FROM wear_applied_deltas
+WHERE request_id = ?;
+
+insertAppliedDelta:
+INSERT OR IGNORE INTO wear_applied_deltas (
+    request_id,
+    local_date,
+    delta_ml,
+    applied_at_epoch_ms
+)
+VALUES (?, ?, ?, ?);
+
+pruneOlderThan:
+DELETE FROM wear_applied_deltas
+WHERE applied_at_epoch_ms < ?;
+
+deleteAll:
+DELETE FROM wear_applied_deltas;

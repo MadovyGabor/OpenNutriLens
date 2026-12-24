@@ -9,9 +9,12 @@ import com.mgdevlab.opennutrilens.features.settings.domain.GeminiModelCatalogFet
 import com.mgdevlab.opennutrilens.features.settings.domain.UpdateDailyGoalsUseCase
 import com.mgdevlab.opennutrilens.features.settings.domain.UpdateProfileMetricsUseCase
 import com.mgdevlab.opennutrilens.features.settings.presentation.AiSettingsViewModel
+import com.mgdevlab.opennutrilens.features.settings.presentation.DrinkContainersSettingsViewModel
 import com.mgdevlab.opennutrilens.features.settings.presentation.GoalsSettingsViewModel
 import com.mgdevlab.opennutrilens.features.settings.presentation.ProfileSettingsViewModel
 import com.mgdevlab.opennutrilens.features.settings.presentation.SettingsViewModel
+import com.mgdevlab.opennutrilens.features.settings.presentation.WearSettingsViewModel
+import com.mgdevlab.opennutrilens.features.wear.data.PhoneWearSyncCoordinator
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -45,6 +48,21 @@ val settingsModule: Module = module {
             profileRepository = get(),
             appPreferencesRepository = get(),
             geminiKeyRepository = get(),
+            drinkContainerRepository = get(),
+            wearSyncStatus = get<PhoneWearSyncCoordinator>().status,
+        )
+    }
+    viewModel {
+        DrinkContainersSettingsViewModel(
+            drinkContainerRepository = get(),
+            appPreferencesRepository = get(),
+            saveDrinkContainerUseCase = get(),
+        )
+    }
+    viewModel {
+        WearSettingsViewModel(
+            appPreferencesRepository = get(),
+            phoneWearSyncCoordinator = get(),
         )
     }
     viewModel {

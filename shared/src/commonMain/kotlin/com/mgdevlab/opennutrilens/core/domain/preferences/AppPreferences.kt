@@ -16,6 +16,15 @@ enum class AiModelTier {
     COMPLEX,
 }
 
+/** Theme palette mode used by the Wear OS companion app and Water Tile. */
+enum class WearThemeMode {
+    BASIC_OLED,
+    APP_THEME,
+}
+
+/** Default drink container ID preselected when no custom container has been chosen yet. */
+const val DEFAULT_DRINK_CONTAINER_ID: String = "preset_glass"
+
 /**
  * Persisted application-level preferences loaded at startup.
  *
@@ -38,6 +47,12 @@ data class AppPreferences(
     val liteModelIdOverride: String? = null,
     val fastModelIdOverride: String? = null,
     val complexModelIdOverride: String? = null,
+    val lastSelectedContainerId: String = DEFAULT_DRINK_CONTAINER_ID,
+    val wearThemeMode: WearThemeMode = WearThemeMode.BASIC_OLED,
+    val wearSyncEnabled: Boolean = false,
+    val wearHasConnected: Boolean = false,
+    val wearLastSyncedEpochMs: Long? = null,
+    val wearSyncSeq: Long = 0L,
 )
 
 /** Typed domain errors for [AppPreferencesRepository] operations. */

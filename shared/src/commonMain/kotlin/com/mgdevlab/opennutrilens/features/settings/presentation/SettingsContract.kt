@@ -1,8 +1,12 @@
 package com.mgdevlab.opennutrilens.features.settings.presentation
 
 import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
+import com.mgdevlab.opennutrilens.core.domain.preferences.DEFAULT_DRINK_CONTAINER_ID
+import com.mgdevlab.opennutrilens.core.platform.WearNodeAvailability
+import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainer
 import com.mgdevlab.opennutrilens.features.profile.domain.DailyGoals
 import com.mgdevlab.opennutrilens.features.profile.domain.UserProfile
+import com.mgdevlab.opennutrilens.features.wear.domain.WearSyncState
 
 /**
  * UI state for the main Settings tab.
@@ -13,6 +17,13 @@ data class SettingsState(
     val todayGoals: DailyGoals? = null,
     val aiModelTier: AiModelTier = AiModelTier.FAST,
     val hasGeminiApiKey: Boolean = false,
+    val activeDrinkContainer: DrinkContainer = DrinkContainer.resolveSelected(
+        DrinkContainer.DEFAULT_DRINK_CONTAINERS,
+        DEFAULT_DRINK_CONTAINER_ID,
+    ),
+    val isWearSupported: Boolean = false,
+    val wearNodeAvailability: WearNodeAvailability = WearNodeAvailability.NOT_SUPPORTED,
+    val wearSyncState: WearSyncState = WearSyncState.IDLE,
 )
 
 /**

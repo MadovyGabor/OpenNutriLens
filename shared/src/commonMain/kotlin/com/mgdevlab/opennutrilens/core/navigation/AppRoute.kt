@@ -75,4 +75,10 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object AiSettings : AppRoute
+
+    @Serializable
+    data object DrinkContainersSettings : AppRoute
+
+    @Serializable
+    data object WearSettings : AppRoute
 }

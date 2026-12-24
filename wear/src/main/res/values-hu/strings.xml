@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenNutriLens</string>
+    <string name="tile_water_label">Víz</string>
+    <string name="tile_water_description">Gyors vízbevitel az utoljára választott italadaggal.</string>
+    <string name="water_title">Víz</string>
+    <string name="water_goal_fmt">/ %1$d ml</string>
+    <string name="water_ml_fmt">%1$d ml</string>
+    <string name="water_add_cd">+%1$d ml</string>
+    <string name="water_remove_cd">−%1$d ml</string>
+    <string name="water_picker_title">Italadag</string>
+    <string name="water_change_cup">Pohár váltása</string>
+    <string name="macros_title">Ma</string>
+    <string name="macro_kcal">Kalória</string>
+    <string name="macro_protein">Fehérje</string>
+    <string name="macro_carbs">Szénhidrát</string>
+    <string name="macro_fat">Zsír</string>
+    <string name="macro_left_fmt">%1$d maradt</string>
+    <string name="macro_over_fmt">+%1$d felett</string>
+    <string name="sync_now">Szinkron</string>
+    <string name="sync_syncing">Szinkron…</string>
+    <string name="sync_synced">Szinkronizálva</string>
+    <string name="sync_out_of_date">Elavult</string>
+    <string name="sync_err_unreachable">Telefon nem elérhető</string>
+    <string name="sync_err_timeout">Időtúllépés</string>
+    <string name="sync_err_failed">Sikertelen szinkron</string>
+    <string name="sync_dot_cd">Szinkron állapot</string>
+    <string name="close_cd">Bezárás</string>
+    <string name="container_sip">Korty</string>
+    <string name="container_glass">Pohár</string>
+    <string name="container_bottle">Palack</string>
+    <string name="container_large_bottle">Kulacs</string>
+</resources>

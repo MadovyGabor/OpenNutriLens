@@ -771,4 +771,74 @@
     <string name="barcode_editor_per_100ml_short">na 100 ml</string>
     <string name="barcode_editor_err_package_weight">Veľkosť balenia musí byť väčšia ako 0.</string>
     <string name="nutri_portion_ai_badge">AI</string>
+
+    <!-- Custom Drink Containers & Hydration -->
+    <string name="drink_container_sip">Dúšok</string>
+    <string name="drink_container_glass">Pohár</string>
+    <string name="drink_container_bottle">Fľaša</string>
+    <string name="drink_container_large_bottle">Veľká fľaša</string>
+    <string name="dashboard_hydration_add_ml">+ %1$d ml</string>
+    <string name="dashboard_hydration_minus_ml">− %1$d ml</string>
+    <string name="dashboard_wear_sync_cd">Stav synchronizácie Wear OS</string>
+    <string name="dashboard_wear_sync_synced">Synchronizované s hodinkami</string>
+    <string name="dashboard_wear_sync_syncing">Synchronizuje sa s hodinkami…</string>
+    <string name="dashboard_wear_sync_out_of_date">Synchronizácia hodiniek čaká</string>
+
+    <!-- Settings: Hydration & Watch -->
+    <string name="settings_section_hydration_watch">Pitný režim &amp; Hodinky</string>
+    <string name="settings_drink_containers_title">Nádoby na nápoje</string>
+    <string name="settings_drink_containers_subtitle">%1$s · %2$d ml</string>
+    <string name="settings_wear_title">Hodinky Wear OS</string>
+    <string name="settings_wear_status_connected">Pripojené</string>
+    <string name="settings_wear_status_pending">Čaká na synchronizáciu</string>
+    <string name="settings_wear_status_not_paired">Nespárované</string>
+    <string name="settings_wear_status_disconnected">Offline</string>
+
+    <!-- Drink Containers Settings Screen -->
+    <string name="drink_containers_screen_title">Nádoby na nápoje</string>
+    <string name="drink_containers_reset_defaults">Obnoviť</string>
+    <string name="drink_containers_add_button">Pridať nádobu</string>
+    <string name="drink_containers_edit_title">Upraviť nádobu</string>
+    <string name="drink_containers_add_title">Nová nádoba</string>
+    <string name="drink_containers_name_label">Názov</string>
+    <string name="drink_containers_name_hint">napr. Hrnček</string>
+    <string name="drink_containers_amount_label">Objem (ml)</string>
+    <string name="drink_containers_save">Uložiť</string>
+    <string name="drink_containers_cancel">Zrušiť</string>
+    <string name="drink_containers_default_badge">Predvol.</string>
+    <string name="drink_containers_edit_cd">Upraviť %1$s</string>
+    <string name="drink_containers_delete_cd">Vymazať %1$s</string>
+    <string name="drink_containers_msg_saved">Nádoba uložená</string>
+    <string name="drink_containers_msg_deleted">Nádoba vymazaná</string>
+    <string name="drink_containers_msg_reset">Predvolené nádoby obnovené</string>
+    <string name="drink_containers_err_invalid">Zadajte názov a objem od 10 do 5000 ml.</string>
+    <string name="drink_containers_err_last">Musí zostať aspoň jedna nádoba.</string>
+    <string name="drink_containers_err_limit">Môžete mať maximálne 12 nádob.</string>
+    <string name="drink_containers_err_save_failed">Nádobu sa nepodarilo uložiť.</string>
+
+    <!-- Wear OS Settings Screen -->
+    <string name="wear_settings_title">Hodinky Wear OS</string>
+    <string name="wear_settings_connected_named">Pripojené · %1$s</string>
+    <string name="wear_settings_connected_generic">Hodinky pripojené</string>
+    <string name="wear_settings_unreachable">Hodinky sú nedostupné</string>
+    <string name="wear_settings_not_paired">Žiadne spárované hodinky</string>
+    <string name="wear_settings_not_supported">Nepodporované na tomto zariadení</string>
+    <string name="wear_settings_sync_state_synced">Synchronizované</string>
+    <string name="wear_settings_sync_state_syncing">Synchronizuje sa…</string>
+    <string name="wear_settings_sync_state_out_of_date">Neaktuálne</string>
+    <string name="wear_settings_sync_state_idle">Pripravené</string>
+    <string name="wear_settings_last_synced">Posledná synchronizácia: %1$s</string>
+    <string name="wear_settings_never_synced">Zatiaľ nesynchronizované</string>
+    <string name="wear_settings_enable_sync_title">Povoliť synchronizáciu Wear OS</string>
+    <string name="wear_settings_enable_sync_subtitle">Automaticky odosielať dnešný pitný režim, makrá a nádoby pri zmene údajov.</string>
+    <string name="wear_settings_sync_now">Synchronizovať teraz</string>
+    <string name="wear_settings_err_unreachable">Hodinky sú nedostupné — zmeny sa synchronizujú po opätovnom pripojení.</string>
+    <string name="wear_settings_err_timeout">Časový limit vypršal. Skontrolujte Bluetooth alebo klepnite na Synchronizovať teraz.</string>
+    <string name="wear_settings_err_failed">Synchronizácia zlyhala. Skúste to znova.</string>
+    <string name="wear_settings_theme_section">Motív hodiniek</string>
+    <string name="wear_settings_theme_oled_title">Basic OLED</string>
+    <string name="wear_settings_theme_oled_subtitle">Čisto čierne OLED pozadie s kontrastnou modrou pre maximálnu výdrž batérie.</string>
+    <string name="wear_settings_theme_app_title">Motív aplikácie</string>
+    <string name="wear_settings_theme_app_subtitle">Zodpovedá tmavej palete Terracotta &amp; Sage aplikácie OpenNutriLens.</string>
+    <string name="diag_wear_os">Wear OS</string>
 </resources>

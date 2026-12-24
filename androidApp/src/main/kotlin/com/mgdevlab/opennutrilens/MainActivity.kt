@@ -10,11 +10,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.locale.reapplyAppLocale
+import com.mgdevlab.opennutrilens.features.wear.data.PhoneWearSyncCoordinator
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
 
     private val appViewModel: AppViewModel by viewModel()
+    private val phoneWearSyncCoordinator: PhoneWearSyncCoordinator by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -38,6 +41,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         reapplyAppLocale()
+        phoneWearSyncCoordinator.onAppResumed()
     }
 }
 

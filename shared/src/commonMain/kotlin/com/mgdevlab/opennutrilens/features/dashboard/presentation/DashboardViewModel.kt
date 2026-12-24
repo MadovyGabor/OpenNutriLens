@@ -3,18 +3,23 @@ package com.mgdevlab.opennutrilens.features.dashboard.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
 import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
 import com.mgdevlab.opennutrilens.features.dashboard.domain.AdjustWaterIntakeUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveWeekStripUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ScaleMealGramsUseCase
+import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainerRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.meallogger.domain.ResolveDefaultMealSlotUseCase
 import com.mgdevlab.opennutrilens.features.meallogger.domain.SaveMealAsTemplateUseCase
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
+import com.mgdevlab.opennutrilens.features.wear.domain.WearSyncStatusSnapshot
+import kotlinx.coroutines.flow.StateFlow as KStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -53,6 +58,9 @@ class DashboardViewModel(
     private val mealRepository: MealRepository,
     private val profileRepository: ProfileRepository,
     private val secureKeyStore: SecureKeyStore,
+    private val drinkContainerRepository: DrinkContainerRepository? = null,
+    private val appPreferencesRepository: AppPreferencesRepository? = null,
+    private val wearSyncStatus: KStateFlow<WearSyncStatusSnapshot>? = null,
     private val clock: Clock = Clock.System,
     private val timeZoneProvider: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
@@ -78,6 +86,7 @@ class DashboardViewModel(
         loadMinDate()
         observeSelectedDateSnapshot()
         observeSelectedWeekStrip()
+        observeDrinkContainersAndWearStatus()
     }
 
     fun onIntent(intent: DashboardIntent) {
@@ -91,6 +100,7 @@ class DashboardViewModel(
             is DashboardIntent.ToggleSlotExpanded -> toggleSlotExpanded(intent.slot)
             is DashboardIntent.AddWater -> addWater(intent.amountMl)
             is DashboardIntent.SubtractWater -> subtractWater(intent.amountMl)
+            is DashboardIntent.SelectDrinkContainer -> selectDrinkContainer(intent.containerId)
             DashboardIntent.ToggleSpeedDial -> _state.update {
                 it.copy(
                     isSpeedDialOpen = !it.isSpeedDialOpen,
@@ -132,6 +142,54 @@ class DashboardViewModel(
                     )
                 }
                 selectedDateFlow.value = clamped
+            }
+        }
+    }
+
+    private fun selectDrinkContainer(containerId: String) {
+        _state.update { it.copy(selectedDrinkContainerId = containerId) }
+        appPreferencesRepository?.let { repo ->
+            viewModelScope.launch {
+                repo.setLastSelectedContainerId(containerId)
+            }
+        }
+    }
+
+    private fun observeDrinkContainersAndWearStatus() {
+        drinkContainerRepository?.let { repo ->
+            viewModelScope.launch {
+                repo.observeContainers()
+                    .catch { /* keep defaults on transient error */ }
+                    .collect { containers ->
+                        _state.update { current ->
+                            current.copy(drinkContainers = containers)
+                        }
+                    }
+            }
+        }
+        appPreferencesRepository?.let { repo ->
+            viewModelScope.launch {
+                repo.observePreferences()
+                    .catch { /* keep defaults on transient error */ }
+                    .collect { prefs ->
+                        _state.update { current ->
+                            current.copy(selectedDrinkContainerId = prefs.lastSelectedContainerId)
+                        }
+                    }
+            }
+        }
+        wearSyncStatus?.let { statusFlow ->
+            viewModelScope.launch {
+                statusFlow.collect { status ->
+                    _state.update { current ->
+                        current.copy(
+                            wearSyncIndicator = WearDashboardIndicatorState(
+                                isVisible = status.shouldShowDashboardIndicator,
+                                syncState = status.syncState,
+                            ),
+                        )
+                    }
+                }
             }
         }
     }

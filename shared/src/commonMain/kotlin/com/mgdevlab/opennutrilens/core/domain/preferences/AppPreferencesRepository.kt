@@ -31,4 +31,30 @@ interface AppPreferencesRepository {
         complexModelId: String?,
         liteModelId: String? = null,
     ): OperationResult<Unit, AppPreferencesError>
+
+    /** Persists the last selected drink container ID shared between phone and watch. */
+    suspend fun setLastSelectedContainerId(
+        containerId: String,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists the preferred Wear OS theme mode. */
+    suspend fun setWearThemeMode(
+        mode: WearThemeMode,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists whether Wear OS synchronization is explicitly enabled. */
+    suspend fun setWearSyncEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists whether a Wear OS watch has ever connected to this phone. */
+    suspend fun setWearHasConnected(
+        hasConnected: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists the last confirmed Wear OS sync timestamp and monotonic sequence counter. */
+    suspend fun updateWearSyncMeta(
+        lastSyncedEpochMs: Long?,
+        syncSeq: Long,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
 }
