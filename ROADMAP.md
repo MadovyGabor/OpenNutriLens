@@ -92,26 +92,32 @@
   - [x] Portion quick-chips on log: `100g` / `1 serving` / `Whole package` / custom grams
   - [x] Self-learning AI nutrition-label photo fallback that parses 100g values (plus serving/package weight when present) and caches the barcode locally
 
-- [ ] **8. Backup Export & Import** (Branch: `feat/backup-export`)
-  - [ ] 1-tap JSON Export & Import via `BackupFileBridge` (meals, templates, goals, cached barcodes) with **Merge (by UUID) vs. Full Overwrite** option
-  - [ ] 1-tap CSV Export for spreadsheet analysis
+- [x] **8. Wear OS & Galaxy Watch Tile** (Branch: `feat/wear-os`)
+  - [x] Lightweight `:wear` Compose for Wear OS app (2 pages: Water with circular arc, `+`/`−` undo & custom containers; Macro glance for eaten/remaining)
+  - [x] Switchable theme mode (minimal OLED basic colors vs. full *Terracotta & Sage* app theme) + phone Settings for custom drink containers & Wear OS status
+  - [x] Water-only Galaxy Watch Tile (single `+` button using last selected container; tap body to open detailed Water screen)
+  - [x] Battery-optimized event-driven Wearable Data Layer sync with ACK/timeout, pending queue, manual sync trigger, and discreet out-of-date dot indicator (errors shown only inside app, never on Tile)
 
 - [ ] **9. Bidirectional Health Connect Sync** (Branch: `feat/health-connect`)
   - [ ] Health Connect permission check & request flow in Settings
   - [ ] Write `NutritionRecord` on meal save
   - [ ] Bidirectional read (`readRecords`) with `clientRecordId` deduplication; external-app records shown as read-only with a source badge and included in daily totals
 
-- [ ] **10. QA, Bugfix & Localization Pass** (Branch: `feat/qa-localization`)
+- [ ] **10. Backup Export & Import** (Branch: `feat/backup-export`)
+  - [ ] 1-tap JSON Export & Import via `BackupFileBridge` (meals, templates, goals, cached barcodes) with **Merge (by UUID) vs. Full Overwrite** option
+  - [ ] 1-tap CSV Export for spreadsheet analysis
+
+- [ ] **11. QA, Bugfix & Localization Pass** (Branch: `feat/qa-localization`)
   - [ ] End-to-end emulator & physical device QA pass (offline states, invalid API key, empty days, edge-case inputs)
   - [ ] Bugfixes discovered during QA
   - [ ] Complete EN / HU / SK localization audit across all screens and AI system prompts
 
-- [ ] **11. Legal, Privacy & EULA** (Branch: `feat/legal-privacy`)
+- [ ] **12. Legal, Privacy & EULA** (Branch: `feat/legal-privacy`)
   - [ ] `LICENSE` (MIT)
   - [ ] `PRIVACY_POLICY.md` (Play Store required: BYOK architecture, local-only storage, direct Google Gemini API & Health Connect usage)
   - [ ] `DISCLAIMER.md` / EULA & Health Disclaimer (not medical advice, ±15–20% AI estimation tolerance) + in-app link in Onboarding & Settings
 
-- [ ] **12. Store & Marketing Assets + v1.0 Release** (Branch: `feat/release-assets`)
+- [ ] **13. Store & Marketing Assets + v1.0 Release** (Branch: `feat/release-assets`)
   - [ ] Finalize app icon (*Terracotta & Sage* lens/plate concept) & Play Store Feature Graphic (`1024×500`)
   - [ ] Store screenshots (Light & Dark mode, EN / HU / SK)
   - [ ] Production `README.md` (features, screenshots, BYOK setup guide, architecture)
@@ -128,10 +134,11 @@
   - [ ] Optional Open Food Facts community upload (`/cgi/product_jqm2.pl`)
   - [ ] Restaurant menu / receipt photo item & macro extraction
 
-- [ ] **Wear OS & Galaxy Watch Tile** (Branch: `feat/wear-os`)
-  - [ ] `:wear` Compose for Wear OS app (voice dictation + 1-tap templates)
-  - [ ] Galaxy Watch swipeable macro summary Tile
-  - [ ] Wearable Data Layer sync with phone app
+- [ ] **Nutri Index & Food Quality Score** (Branch: `feat/nutri-index`)
+  - [ ] Per-food / per-meal quality score (Nutri Index) evaluating each logged item individually
+  - [ ] Daily, weekly & monthly healthy-eating score statistics and trends integrated into Statistics
+  - [ ] Configurable Nutri Index target goal (how consistently you want to stay at a chosen quality level) with adherence tracking
+  - [ ] Breakdown factors (e.g., protein density, macro balance, processing/added sugar/saturated fat when available, fiber/micronutrient signals)
 
 ---
 

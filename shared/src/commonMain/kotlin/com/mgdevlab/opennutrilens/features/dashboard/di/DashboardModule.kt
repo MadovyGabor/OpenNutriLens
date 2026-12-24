@@ -5,6 +5,7 @@ import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseC
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveWeekStripUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ScaleMealGramsUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardViewModel
+import com.mgdevlab.opennutrilens.features.wear.data.PhoneWearSyncCoordinator
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
@@ -26,6 +27,9 @@ val dashboardModule: Module = module {
             mealRepository = get(),
             profileRepository = get(),
             secureKeyStore = get(),
+            drinkContainerRepository = get(),
+            appPreferencesRepository = get(),
+            wearSyncStatus = get<PhoneWearSyncCoordinator>().status,
         )
     }
 }

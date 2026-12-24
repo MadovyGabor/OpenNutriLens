@@ -11,9 +11,11 @@ import com.mgdevlab.opennutrilens.core.platform.IosHealthConnectBridge
 import com.mgdevlab.opennutrilens.core.platform.IosMealPhotoStorage
 import com.mgdevlab.opennutrilens.core.platform.IosSecureKeyStore
 import com.mgdevlab.opennutrilens.core.platform.IosSpeechRecognizerBridge
+import com.mgdevlab.opennutrilens.core.platform.IosWearSyncBridge
 import com.mgdevlab.opennutrilens.core.platform.MealPhotoStorage
 import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
 import com.mgdevlab.opennutrilens.core.platform.SpeechRecognizerBridge
+import com.mgdevlab.opennutrilens.core.platform.WearSyncBridge
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -25,4 +27,5 @@ actual fun platformModule(): Module = module {
     single<HealthConnectBridge> { IosHealthConnectBridge() }
     single<BackupFileBridge> { IosBackupFileBridge() }
     single<MealPhotoStorage> { IosMealPhotoStorage() }
+    single<WearSyncBridge> { IosWearSyncBridge() }
 }

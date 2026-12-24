@@ -11,14 +11,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -35,24 +40,48 @@ import com.mgdevlab.opennutrilens.core.designsystem.MacroValueStyle
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
 import com.mgdevlab.opennutrilens.features.dashboard.domain.HydrationSummary
+import com.mgdevlab.opennutrilens.features.hydration.domain.DefaultDrinkContainerPreset
+import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainer
 import com.mgdevlab.opennutrilens.features.hydration.domain.WaterLog
 import com.mgdevlab.opennutrilens.resources.Res
+import com.mgdevlab.opennutrilens.resources.dashboard_hydration_add_ml
 import com.mgdevlab.opennutrilens.resources.dashboard_hydration_goal_reached
-import com.mgdevlab.opennutrilens.resources.dashboard_hydration_minus_250
-import com.mgdevlab.opennutrilens.resources.dashboard_hydration_plus_250
-import com.mgdevlab.opennutrilens.resources.dashboard_hydration_plus_500
+import com.mgdevlab.opennutrilens.resources.dashboard_hydration_minus_ml
 import com.mgdevlab.opennutrilens.resources.dashboard_hydration_progress
 import com.mgdevlab.opennutrilens.resources.dashboard_hydration_title
+import com.mgdevlab.opennutrilens.resources.drink_container_bottle
+import com.mgdevlab.opennutrilens.resources.drink_container_glass
+import com.mgdevlab.opennutrilens.resources.drink_container_large_bottle
+import com.mgdevlab.opennutrilens.resources.drink_container_sip
 import org.jetbrains.compose.resources.stringResource
 
+/** Resolves a localized EN/HU/SK display label for built-in presets or returns the custom name. */
+@Composable
+fun DrinkContainer.resolveLocalizedName(): String {
+    val preset = presetKey
+    return if (usesLocalizedDefaultName && preset != null) {
+        when (preset) {
+            DefaultDrinkContainerPreset.SIP -> stringResource(Res.string.drink_container_sip)
+            DefaultDrinkContainerPreset.GLASS -> stringResource(Res.string.drink_container_glass)
+            DefaultDrinkContainerPreset.BOTTLE -> stringResource(Res.string.drink_container_bottle)
+            DefaultDrinkContainerPreset.LARGE_BOTTLE -> stringResource(Res.string.drink_container_large_bottle)
+        }
+    } else {
+        name
+    }
+}
+
 /**
- * Sage-accented daily hydration card positioned below meal sections with animated progress bar
- * and `+250 ml` / `+500 ml` / `-250 ml` quick-action buttons.
+ * Sage-accented daily hydration card positioned below meal sections with animated progress bar,
+ * selectable custom drink container quick-chips, and active-container `-` / `+` buttons.
  */
 @Composable
 fun HydrationCard(
     hydration: HydrationSummary,
     @Suppress("UNUSED_PARAMETER") waterLogs: List<WaterLog> = emptyList(),
+    containers: List<DrinkContainer> = DrinkContainer.DEFAULT_DRINK_CONTAINERS,
+    selectedContainer: DrinkContainer = DrinkContainer.resolveSelected(containers, DefaultDrinkContainerPreset.GLASS.id),
+    onSelectContainer: (String) -> Unit = {},
     onAddWater: (Int) -> Unit,
     onSubtractWater: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -135,13 +164,50 @@ fun HydrationCard(
                 drawStopIndicator = {},
             )
 
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                items(
+                    items = containers,
+                    key = { it.id },
+                ) { container ->
+                    val isSelected = container.id == selectedContainer.id
+                    val displayName = container.resolveLocalizedName()
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { onSelectContainer(container.id) },
+                        shape = MaterialTheme.shapes.small,
+                        label = {
+                            Text(
+                                text = "$displayName · ${container.amountMl} ml",
+                                style = MaterialTheme.typography.labelMedium.withTabularFigures(),
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.secondary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onSecondary,
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f),
+                            selectedBorderColor = MaterialTheme.colorScheme.secondary,
+                        ),
+                        modifier = Modifier.heightIn(min = spacing.touchTargetMin),
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OutlinedButton(
-                    onClick = { onSubtractWater(250) },
+                    onClick = { onSubtractWater(selectedContainer.amountMl) },
                     enabled = hydration.canSubtract,
                     shape = MaterialTheme.shapes.medium,
                     border = BorderStroke(
@@ -154,11 +220,14 @@ fun HydrationCard(
                     ),
                     contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs),
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(0.42f)
                         .heightIn(min = spacing.touchTargetMin),
                 ) {
                     Text(
-                        text = stringResource(Res.string.dashboard_hydration_minus_250),
+                        text = stringResource(
+                            Res.string.dashboard_hydration_minus_ml,
+                            selectedContainer.amountMl,
+                        ),
                         style = MaterialTheme.typography.labelLarge.withTabularFigures(),
                         color = if (hydration.canSubtract) {
                             MaterialTheme.colorScheme.onSecondaryContainer
@@ -169,7 +238,7 @@ fun HydrationCard(
                 }
 
                 Button(
-                    onClick = { onAddWater(250) },
+                    onClick = { onAddWater(selectedContainer.amountMl) },
                     shape = MaterialTheme.shapes.medium,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.secondary,
@@ -177,30 +246,21 @@ fun HydrationCard(
                     ),
                     contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs),
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(0.58f)
                         .heightIn(min = spacing.touchTargetMin),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.dashboard_hydration_plus_250),
-                        style = MaterialTheme.typography.labelLarge.withTabularFigures(),
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
                     )
-                }
-
-                Button(
-                    onClick = { onAddWater(500) },
-                    shape = MaterialTheme.shapes.medium,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary,
-                        contentColor = MaterialTheme.colorScheme.onSecondary,
-                    ),
-                    contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = spacing.touchTargetMin),
-                ) {
                     Text(
-                        text = stringResource(Res.string.dashboard_hydration_plus_500),
+                        text = stringResource(
+                            Res.string.dashboard_hydration_add_ml,
+                            selectedContainer.amountMl,
+                        ).removePrefix("+ "),
                         style = MaterialTheme.typography.labelLarge.withTabularFigures(),
+                        modifier = Modifier.padding(start = spacing.xs),
                     )
                 }
             }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenNutriLens</string>
+    <string name="tile_water_label">Water</string>
+    <string name="tile_water_description">Quick water logging with your last selected drink container.</string>
+    <string name="water_title">Water</string>
+    <string name="water_goal_fmt">/ %1$d ml</string>
+    <string name="water_ml_fmt">%1$d ml</string>
+    <string name="water_add_cd">Add %1$d ml</string>
+    <string name="water_remove_cd">Remove %1$d ml</string>
+    <string name="water_picker_title">Drink Container</string>
+    <string name="water_change_cup">Change cup</string>
+    <string name="macros_title">Today</string>
+    <string name="macro_kcal">Calories</string>
+    <string name="macro_protein">Protein</string>
+    <string name="macro_carbs">Carbs</string>
+    <string name="macro_fat">Fat</string>
+    <string name="macro_left_fmt">%1$d left</string>
+    <string name="macro_over_fmt">+%1$d over</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_syncing">Syncing…</string>
+    <string name="sync_synced">Synced</string>
+    <string name="sync_out_of_date">Out of date</string>
+    <string name="sync_err_unreachable">Phone unreachable</string>
+    <string name="sync_err_timeout">Sync timed out</string>
+    <string name="sync_err_failed">Sync failed</string>
+    <string name="sync_dot_cd">Sync status</string>
+    <string name="close_cd">Close</string>
+    <string name="container_sip">Sip</string>
+    <string name="container_glass">Glass</string>
+    <string name="container_bottle">Bottle</string>
+    <string name="container_large_bottle">Large Bottle</string>
+</resources>

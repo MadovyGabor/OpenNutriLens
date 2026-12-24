@@ -55,9 +55,11 @@ kotlin {
             implementation(libs.sqldelight.android.driver)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.kotlinx.coroutines.android)
+            implementation(libs.kotlinx.coroutines.play.services)
             implementation(libs.androidx.health.connect)
             implementation(libs.play.services.code.scanner)
             implementation(libs.play.services.mlkit.barcode.scanning)
+            implementation(libs.play.services.wearable)
             implementation(libs.androidx.security.crypto)
         }
         commonMain.dependencies {

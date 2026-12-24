@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenNutriLens</string>
+    <string name="tile_water_label">Voda</string>
+    <string name="tile_water_description">Rýchle zapisovanie vody s naposledy zvolenou nádobou.</string>
+    <string name="water_title">Voda</string>
+    <string name="water_goal_fmt">/ %1$d ml</string>
+    <string name="water_ml_fmt">%1$d ml</string>
+    <string name="water_add_cd">Pridať %1$d ml</string>
+    <string name="water_remove_cd">Odobrať %1$d ml</string>
+    <string name="water_picker_title">Nádoba</string>
+    <string name="water_change_cup">Zmeniť pohár</string>
+    <string name="macros_title">Dnes</string>
+    <string name="macro_kcal">Kalórie</string>
+    <string name="macro_protein">Bielkoviny</string>
+    <string name="macro_carbs">Sacharidy</string>
+    <string name="macro_fat">Tuky</string>
+    <string name="macro_left_fmt">%1$d zostáva</string>
+    <string name="macro_over_fmt">+%1$d navyše</string>
+    <string name="sync_now">Synchronizovať</string>
+    <string name="sync_syncing">Synchronizuje sa…</string>
+    <string name="sync_synced">Synchronizované</string>
+    <string name="sync_out_of_date">Neaktuálne</string>
+    <string name="sync_err_unreachable">Telefón nedostupný</string>
+    <string name="sync_err_timeout">Časový limit vypršal</string>
+    <string name="sync_err_failed">Synchronizácia zlyhala</string>
+    <string name="sync_dot_cd">Stav synchronizácie</string>
+    <string name="close_cd">Zavrieť</string>
+    <string name="container_sip">Dúšok</string>
+    <string name="container_glass">Pohár</string>
+    <string name="container_bottle">Fľaša</string>
+    <string name="container_large_bottle">Veľká fľaša</string>
+</resources>

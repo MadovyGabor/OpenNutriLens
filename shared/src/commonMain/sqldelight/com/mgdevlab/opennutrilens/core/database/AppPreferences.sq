@@ -7,7 +7,13 @@ CREATE TABLE app_preferences (
     health_connect_sync_enabled INTEGER NOT NULL DEFAULT 0,
     lite_model_id_override TEXT,
     fast_model_id_override TEXT,
-    complex_model_id_override TEXT
+    complex_model_id_override TEXT,
+    last_selected_container_id TEXT NOT NULL DEFAULT 'preset_glass',
+    wear_theme_mode TEXT NOT NULL DEFAULT 'BASIC_OLED',
+    wear_sync_enabled INTEGER NOT NULL DEFAULT 0,
+    wear_has_connected INTEGER NOT NULL DEFAULT 0,
+    wear_last_synced_epoch_ms INTEGER,
+    wear_sync_seq INTEGER NOT NULL DEFAULT 0
 );
 
 selectPreferences:
@@ -29,9 +35,15 @@ INSERT OR REPLACE INTO app_preferences (
     health_connect_sync_enabled,
     lite_model_id_override,
     fast_model_id_override,
-    complex_model_id_override
+    complex_model_id_override,
+    last_selected_container_id,
+    wear_theme_mode,
+    wear_sync_enabled,
+    wear_has_connected,
+    wear_last_synced_epoch_ms,
+    wear_sync_seq
 )
-VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateLanguageTag:
 UPDATE app_preferences
@@ -61,4 +73,29 @@ WHERE id = 1;
 updateModelOverrides:
 UPDATE app_preferences
 SET lite_model_id_override = ?, fast_model_id_override = ?, complex_model_id_override = ?
+WHERE id = 1;
+
+updateLastSelectedContainerId:
+UPDATE app_preferences
+SET last_selected_container_id = ?
+WHERE id = 1;
+
+updateWearThemeMode:
+UPDATE app_preferences
+SET wear_theme_mode = ?
+WHERE id = 1;
+
+updateWearSyncEnabled:
+UPDATE app_preferences
+SET wear_sync_enabled = ?
+WHERE id = 1;
+
+updateWearHasConnected:
+UPDATE app_preferences
+SET wear_has_connected = ?
+WHERE id = 1;
+
+updateWearSyncMeta:
+UPDATE app_preferences
+SET wear_last_synced_epoch_ms = ?, wear_sync_seq = ?
 WHERE id = 1;

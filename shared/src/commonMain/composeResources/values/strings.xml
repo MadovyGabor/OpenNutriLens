@@ -771,4 +771,74 @@
     <string name="barcode_editor_per_100ml_short">per 100 ml</string>
     <string name="barcode_editor_err_package_weight">Package size must be greater than 0.</string>
     <string name="nutri_portion_ai_badge">AI</string>
+
+    <!-- Custom Drink Containers & Hydration -->
+    <string name="drink_container_sip">Sip</string>
+    <string name="drink_container_glass">Glass</string>
+    <string name="drink_container_bottle">Bottle</string>
+    <string name="drink_container_large_bottle">Large Bottle</string>
+    <string name="dashboard_hydration_add_ml">+ %1$d ml</string>
+    <string name="dashboard_hydration_minus_ml">− %1$d ml</string>
+    <string name="dashboard_wear_sync_cd">Wear OS sync status</string>
+    <string name="dashboard_wear_sync_synced">Synced with watch</string>
+    <string name="dashboard_wear_sync_syncing">Syncing with watch…</string>
+    <string name="dashboard_wear_sync_out_of_date">Watch sync pending</string>
+
+    <!-- Settings: Hydration & Watch -->
+    <string name="settings_section_hydration_watch">Hydration &amp; Watch</string>
+    <string name="settings_drink_containers_title">Drink Containers</string>
+    <string name="settings_drink_containers_subtitle">%1$s · %2$d ml</string>
+    <string name="settings_wear_title">Wear OS Watch</string>
+    <string name="settings_wear_status_connected">Connected</string>
+    <string name="settings_wear_status_pending">Sync pending</string>
+    <string name="settings_wear_status_not_paired">Not paired</string>
+    <string name="settings_wear_status_disconnected">Offline</string>
+
+    <!-- Drink Containers Settings Screen -->
+    <string name="drink_containers_screen_title">Drink Containers</string>
+    <string name="drink_containers_reset_defaults">Reset</string>
+    <string name="drink_containers_add_button">Add drink container</string>
+    <string name="drink_containers_edit_title">Edit container</string>
+    <string name="drink_containers_add_title">New container</string>
+    <string name="drink_containers_name_label">Name</string>
+    <string name="drink_containers_name_hint">e.g. Mug</string>
+    <string name="drink_containers_amount_label">Amount (ml)</string>
+    <string name="drink_containers_save">Save</string>
+    <string name="drink_containers_cancel">Cancel</string>
+    <string name="drink_containers_default_badge">Default</string>
+    <string name="drink_containers_edit_cd">Edit %1$s</string>
+    <string name="drink_containers_delete_cd">Delete %1$s</string>
+    <string name="drink_containers_msg_saved">Container saved</string>
+    <string name="drink_containers_msg_deleted">Container deleted</string>
+    <string name="drink_containers_msg_reset">Default containers restored</string>
+    <string name="drink_containers_err_invalid">Enter a name and amount between 10 and 5000 ml.</string>
+    <string name="drink_containers_err_last">At least one drink container is required.</string>
+    <string name="drink_containers_err_limit">You can keep up to 12 containers.</string>
+    <string name="drink_containers_err_save_failed">Could not save container.</string>
+
+    <!-- Wear OS Settings Screen -->
+    <string name="wear_settings_title">Wear OS Watch</string>
+    <string name="wear_settings_connected_named">Connected · %1$s</string>
+    <string name="wear_settings_connected_generic">Watch connected</string>
+    <string name="wear_settings_unreachable">Watch unreachable</string>
+    <string name="wear_settings_not_paired">No watch paired</string>
+    <string name="wear_settings_not_supported">Not supported on this device</string>
+    <string name="wear_settings_sync_state_synced">Synced</string>
+    <string name="wear_settings_sync_state_syncing">Syncing…</string>
+    <string name="wear_settings_sync_state_out_of_date">Out of date</string>
+    <string name="wear_settings_sync_state_idle">Idle</string>
+    <string name="wear_settings_last_synced">Last synced: %1$s</string>
+    <string name="wear_settings_never_synced">Never synced yet</string>
+    <string name="wear_settings_enable_sync_title">Enable Wear OS sync</string>
+    <string name="wear_settings_enable_sync_subtitle">Push today\'s hydration, macros, and containers automatically when data changes.</string>
+    <string name="wear_settings_sync_now">Sync now</string>
+    <string name="wear_settings_err_unreachable">Watch unreachable — changes will sync when it reconnects.</string>
+    <string name="wear_settings_err_timeout">Sync timed out. Check Bluetooth or tap Sync now.</string>
+    <string name="wear_settings_err_failed">Sync failed. Tap Sync now to retry.</string>
+    <string name="wear_settings_theme_section">Watch theme</string>
+    <string name="wear_settings_theme_oled_title">Basic OLED</string>
+    <string name="wear_settings_theme_oled_subtitle">True black OLED background with high-contrast water blue for maximum battery life.</string>
+    <string name="wear_settings_theme_app_title">App Theme</string>
+    <string name="wear_settings_theme_app_subtitle">Matches OpenNutriLens\'s Terracotta &amp; Sage dark palette.</string>
+    <string name="diag_wear_os">Wear OS</string>
 </resources>

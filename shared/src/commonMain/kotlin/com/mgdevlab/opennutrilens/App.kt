@@ -44,6 +44,7 @@ import com.mgdevlab.opennutrilens.core.platform.BarcodeScannerBridge
 import com.mgdevlab.opennutrilens.core.platform.HealthConnectAvailability
 import com.mgdevlab.opennutrilens.core.platform.HealthConnectBridge
 import com.mgdevlab.opennutrilens.core.platform.SpeechRecognizerBridge
+import com.mgdevlab.opennutrilens.core.platform.WearSyncBridge
 import com.mgdevlab.opennutrilens.core.platform.getPlatformInfo
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.components.AppLoadErrorScreen
@@ -79,8 +80,10 @@ import com.mgdevlab.opennutrilens.features.meallogger.presentation.screens.Templ
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
 import com.mgdevlab.opennutrilens.features.onboarding.presentation.OnboardingRouteScreen
 import com.mgdevlab.opennutrilens.features.settings.presentation.AiSettingsRouteScreen
+import com.mgdevlab.opennutrilens.features.settings.presentation.DrinkContainersSettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.settings.presentation.GoalsSettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.settings.presentation.ProfileSettingsRouteScreen
+import com.mgdevlab.opennutrilens.features.settings.presentation.WearSettingsRouteScreen
 import com.mgdevlab.opennutrilens.features.statistics.presentation.DayDrillDownRouteScreen
 import kotlinx.datetime.LocalDate
 import com.mgdevlab.opennutrilens.resources.Res
@@ -101,6 +104,7 @@ import com.mgdevlab.opennutrilens.resources.diag_database
 import com.mgdevlab.opennutrilens.resources.diag_health_connect
 import com.mgdevlab.opennutrilens.resources.diag_platform
 import com.mgdevlab.opennutrilens.resources.diag_speech
+import com.mgdevlab.opennutrilens.resources.diag_wear_os
 import com.mgdevlab.opennutrilens.resources.diagnostics_title
 import com.mgdevlab.opennutrilens.resources.logger_msg_delete_failed
 import com.mgdevlab.opennutrilens.resources.logger_msg_meal_and_template_saved
@@ -139,6 +143,8 @@ private val AppNavSavedStateConfig = SavedStateConfiguration {
             subclass(AppRoute.ProfileSettings::class, AppRoute.ProfileSettings.serializer())
             subclass(AppRoute.GoalsSettings::class, AppRoute.GoalsSettings.serializer())
             subclass(AppRoute.AiSettings::class, AppRoute.AiSettings.serializer())
+            subclass(AppRoute.DrinkContainersSettings::class, AppRoute.DrinkContainersSettings.serializer())
+            subclass(AppRoute.WearSettings::class, AppRoute.WearSettings.serializer())
         }
     }
 }
@@ -347,6 +353,12 @@ fun App(
                                     },
                                     onOpenAiSettings = {
                                         backStack.add(AppRoute.AiSettings)
+                                    },
+                                    onOpenDrinkContainersSettings = {
+                                        backStack.add(AppRoute.DrinkContainersSettings)
+                                    },
+                                    onOpenWearSettings = {
+                                        backStack.add(AppRoute.WearSettings)
                                     },
                                     onOpenDiagnostics = {
                                         backStack.add(AppRoute.Diagnostics)
@@ -623,6 +635,27 @@ fun App(
                                     },
                                 )
                             }
+                            entry<AppRoute.DrinkContainersSettings> {
+                                DrinkContainersSettingsRouteScreen(
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.WearSettings> {
+                                WearSettingsRouteScreen(
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                    onOpenDrinkContainersSettings = {
+                                        backStack.add(AppRoute.DrinkContainersSettings)
+                                    },
+                                )
+                            }
                             entry<AppRoute.Diagnostics> {
                                 DiagnosticsScreen(
                                     onBack = {
@@ -647,12 +680,14 @@ private fun DiagnosticsScreen(
     healthConnectBridge: HealthConnectBridge = koinInject(),
     speechRecognizerBridge: SpeechRecognizerBridge = koinInject(),
     barcodeScannerBridge: BarcodeScannerBridge = koinInject(),
+    wearSyncBridge: WearSyncBridge = koinInject(),
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val platformInfo = remember { getPlatformInfo() }
     val hcStatus = remember { healthConnectBridge.getAvailability() }
     val speechReady = remember { speechRecognizerBridge.isAvailable() }
     val barcodeReady = remember { barcodeScannerBridge.isAvailable() }
+    val wearSupported = remember { wearSyncBridge.isSupported() }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -714,6 +749,13 @@ private fun DiagnosticsScreen(
                     label = stringResource(Res.string.diag_barcode),
                     value = stringResource(
                         if (barcodeReady) Res.string.status_available else Res.string.status_not_supported,
+                    ),
+                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = spacing.xs))
+                DiagnosticRow(
+                    label = stringResource(Res.string.diag_wear_os),
+                    value = stringResource(
+                        if (wearSupported) Res.string.status_available else Res.string.status_not_supported,
                     ),
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = spacing.xs))

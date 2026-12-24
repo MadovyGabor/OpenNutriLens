@@ -3,9 +3,18 @@ package com.mgdevlab.opennutrilens.features.dashboard.presentation
 import com.mgdevlab.opennutrilens.features.dashboard.domain.DashboardSnapshot
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.domain.WeekDayBadge
+import com.mgdevlab.opennutrilens.features.hydration.domain.DefaultDrinkContainerPreset
+import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainer
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealSlot
+import com.mgdevlab.opennutrilens.features.wear.domain.WearSyncState
 import kotlinx.datetime.LocalDate
+
+/** Discreet Watch sync indicator state displayed in the Today Dashboard OVERVIEW header. */
+data class WearDashboardIndicatorState(
+    val isVisible: Boolean = false,
+    val syncState: WearSyncState = WearSyncState.IDLE,
+)
 
 /** Primary bottom navigation destinations hosted by the Dashboard shell. */
 enum class DashboardTab {
@@ -62,10 +71,15 @@ data class DashboardState(
     val hasGeminiApiKey: Boolean = false,
     val editingMeal: EditMealDraft? = null,
     val selectedTab: DashboardTab = DashboardTab.TODAY,
+    val drinkContainers: List<DrinkContainer> = DrinkContainer.DEFAULT_DRINK_CONTAINERS,
+    val selectedDrinkContainerId: String = DefaultDrinkContainerPreset.GLASS.id,
+    val wearSyncIndicator: WearDashboardIndicatorState = WearDashboardIndicatorState(),
 ) {
     val isTodaySelected: Boolean get() = selectedDate == today
     val canGoPreviousDay: Boolean get() = selectedDate > minDate
     val canGoNextDay: Boolean get() = selectedDate < today
+    val selectedDrinkContainer: DrinkContainer
+        get() = DrinkContainer.resolveSelected(drinkContainers, selectedDrinkContainerId)
 
     /**
      * Smart default expansion: slots with logged meals start expanded unless the user manually
@@ -88,6 +102,7 @@ sealed interface DashboardIntent {
     data class ToggleSlotExpanded(val slot: MealSlot) : DashboardIntent
     data class AddWater(val amountMl: Int) : DashboardIntent
     data class SubtractWater(val amountMl: Int) : DashboardIntent
+    data class SelectDrinkContainer(val containerId: String) : DashboardIntent
     data object ToggleSpeedDial : DashboardIntent
     data object DismissSpeedDial : DashboardIntent
     data class OpenLogger(
