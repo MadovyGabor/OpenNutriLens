@@ -107,6 +107,54 @@ class LocalWaterRepository(
             queries.deleteByUuid(uuid)
         }
 
+    override suspend fun getExternalHealthConnectWaterLogsInRange(
+        startDate: LocalDate,
+        endDate: LocalDate,
+    ): OperationResult<List<WaterLog>, HydrationError> = runRead {
+        queries.selectExternalByDateRange(
+            startDate = startDate.toString(),
+            endDate = endDate.toString(),
+        ).executeAsList().map { row ->
+            WaterLog(
+                uuid = row.uuid,
+                localDate = LocalDate.parse(row.local_date),
+                amountMl = row.amount_ml.toInt(),
+                healthConnectRecordId = row.health_connect_record_id,
+                externalSourceApp = row.external_source_app,
+                isReadOnly = row.is_read_only != 0L,
+                loggedAtEpochMs = row.logged_at_epoch_ms,
+                updatedAtEpochMs = row.updated_at_epoch_ms,
+            )
+        }
+    }
+
+    override suspend fun getEditableWaterLogsForDate(
+        date: LocalDate,
+    ): OperationResult<List<WaterLog>, HydrationError> = runRead {
+        queries.selectEditableByDate(date.toString()).executeAsList().map { it.toDomain() }
+    }
+
+    override suspend fun countExternalHealthConnectWaterLogs(): OperationResult<Int, HydrationError> =
+        runRead {
+            queries.countExternalHealthConnect().executeAsOne().toInt()
+        }
+
+    override suspend fun deleteAllExternalHealthConnectWaterLogs(): OperationResult<Int, HydrationError> =
+        withContext(ioDispatcher) {
+            try {
+                val deletedCount = database.transactionWithResult {
+                    val count = queries.countExternalHealthConnect().executeAsOne().toInt()
+                    queries.deleteAllExternalHealthConnect()
+                    count
+                }
+                OperationResult.Success(deletedCount)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                OperationResult.Error(HydrationError.WRITE_FAILED)
+            }
+        }
+
     override suspend fun clearAll(): OperationResult<Unit, HydrationError> =
         runWrite {
             queries.deleteAll()

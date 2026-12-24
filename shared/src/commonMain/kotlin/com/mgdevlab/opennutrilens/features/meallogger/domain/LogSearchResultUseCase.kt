@@ -1,6 +1,7 @@
 package com.mgdevlab.opennutrilens.features.meallogger.domain
 
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncGateway
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealError
 import com.mgdevlab.opennutrilens.features.meals.domain.MealItem
@@ -22,6 +23,7 @@ class LogSearchResultUseCase(
     private val templateRepository: TemplateRepository,
     private val clock: Clock = Clock.System,
     private val uuidGenerator: () -> String = { Uuid.random().toString() },
+    private val healthConnectSyncGateway: HealthConnectSyncGateway? = null,
 ) {
     suspend operator fun invoke(
         result: FoodSearchResult,
@@ -119,6 +121,7 @@ class LogSearchResultUseCase(
             is OperationResult.Success -> Unit
             is OperationResult.Error -> return OperationResult.Error(writeResult.error)
         }
+        healthConnectSyncGateway?.onMealSaved(meal)
 
         if (result.source == FoodSearchSource.TEMPLATE) {
             val templateUuid = result.templateUuid ?: result.template?.uuid

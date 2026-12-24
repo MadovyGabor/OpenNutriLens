@@ -10,6 +10,7 @@ import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveWeekStripUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ScaleMealGramsUseCase
+import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncGateway
 import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainerRepository
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
 import com.mgdevlab.opennutrilens.features.meals.domain.MealRepository
@@ -61,6 +62,7 @@ class DashboardViewModel(
     private val drinkContainerRepository: DrinkContainerRepository? = null,
     private val appPreferencesRepository: AppPreferencesRepository? = null,
     private val wearSyncStatus: KStateFlow<WearSyncStatusSnapshot>? = null,
+    private val healthConnectSyncGateway: HealthConnectSyncGateway? = null,
     private val clock: Clock = Clock.System,
     private val timeZoneProvider: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
@@ -110,6 +112,7 @@ class DashboardViewModel(
             DashboardIntent.DismissSpeedDial -> _state.update { it.copy(isSpeedDialOpen = false) }
             is DashboardIntent.OpenLogger -> openLogger(intent)
             is DashboardIntent.OpenEditMeal -> openEditMeal(intent.meal)
+            DashboardIntent.DismissReadOnlyMealInfo -> _state.update { it.copy(inspectingReadOnlyMeal = null) }
             DashboardIntent.DismissEditMeal -> _state.update { it.copy(editingMeal = null) }
             is DashboardIntent.UpdateEditGrams -> updateEditGrams(intent.input)
             DashboardIntent.ToggleManualMacroOverride -> toggleManualMacroOverride()
@@ -142,6 +145,7 @@ class DashboardViewModel(
                     )
                 }
                 selectedDateFlow.value = clamped
+                healthConnectSyncGateway?.triggerDateSync(clamped)
             }
         }
     }
@@ -276,6 +280,7 @@ class DashboardViewModel(
             )
         }
         selectedDateFlow.value = clamped
+        healthConnectSyncGateway?.triggerDateSync(clamped)
     }
 
     private fun toggleSlotExpanded(slot: MealSlot) {
@@ -358,7 +363,12 @@ class DashboardViewModel(
 
     private fun openEditMeal(meal: LoggedMeal) {
         if (meal.isReadOnly) {
-            _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.READ_ONLY_MEAL))
+            _state.update {
+                it.copy(
+                    isSpeedDialOpen = false,
+                    inspectingReadOnlyMeal = meal,
+                )
+            }
             return
         }
         _state.update {
@@ -444,6 +454,7 @@ class DashboardViewModel(
         viewModelScope.launch {
             when (mealRepository.upsertMeal(updatedMeal)) {
                 is OperationResult.Success -> {
+                    healthConnectSyncGateway?.onMealSaved(updatedMeal)
                     _state.update { it.copy(editingMeal = null) }
                     _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.MEAL_UPDATED))
                 }
@@ -537,6 +548,7 @@ class DashboardViewModel(
         viewModelScope.launch {
             when (mealRepository.deleteMeal(draft.originalMeal.uuid)) {
                 is OperationResult.Success -> {
+                    healthConnectSyncGateway?.onMealDeleted(draft.originalMeal.uuid)
                     _state.update { it.copy(editingMeal = null) }
                     _effects.trySend(DashboardEffect.ShowMessage(DashboardMessage.MEAL_DELETED))
                 }

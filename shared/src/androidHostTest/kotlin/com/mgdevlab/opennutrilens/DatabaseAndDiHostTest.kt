@@ -7,6 +7,8 @@ import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
 import com.mgdevlab.opennutrilens.core.di.coreModule
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
 import com.mgdevlab.opennutrilens.core.platform.BarcodeScannerBridge
+import com.mgdevlab.opennutrilens.core.platform.HealthConnectAvailability
+import com.mgdevlab.opennutrilens.core.platform.HealthConnectBridge
 import com.mgdevlab.opennutrilens.core.platform.MealPhotoStorage
 import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
 import com.mgdevlab.opennutrilens.core.platform.WearIncomingEvent
@@ -29,6 +31,8 @@ import com.mgdevlab.opennutrilens.features.barcode.domain.SearchOpenFoodFactsUse
 import com.mgdevlab.opennutrilens.features.barcode.presentation.BarcodeViewModel
 import com.mgdevlab.opennutrilens.features.dashboard.di.dashboardModule
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardViewModel
+import com.mgdevlab.opennutrilens.features.healthconnect.di.healthConnectModule
+import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncGateway
 import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
 import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainerRepository
 import com.mgdevlab.opennutrilens.features.hydration.domain.SaveDrinkContainerUseCase
@@ -46,6 +50,7 @@ import com.mgdevlab.opennutrilens.features.profile.di.profileModule
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import com.mgdevlab.opennutrilens.features.settings.di.settingsModule
 import com.mgdevlab.opennutrilens.features.settings.presentation.DrinkContainersSettingsViewModel
+import com.mgdevlab.opennutrilens.features.settings.presentation.HealthConnectSettingsViewModel
 import com.mgdevlab.opennutrilens.features.settings.presentation.WearSettingsViewModel
 import com.mgdevlab.opennutrilens.features.wear.data.PhoneWearSyncCoordinator
 import com.mgdevlab.opennutrilens.features.wear.di.wearModule
@@ -113,6 +118,14 @@ class DatabaseAndDiHostTest {
                     override suspend fun scanBarcode(): Result<String?> = Result.success(null)
                 }
             }
+            single<HealthConnectBridge> {
+                object : HealthConnectBridge {
+                    override fun getAvailability(): HealthConnectAvailability =
+                        HealthConnectAvailability.AVAILABLE
+                    override suspend fun hasNutritionPermissions(): Boolean = false
+                    override fun requiredPermissionStrings(): Set<String> = emptySet()
+                }
+            }
             single<SecureKeyStore> {
                 object : SecureKeyStore {
                     private val store = mutableMapOf<String, String>()
@@ -158,6 +171,7 @@ class DatabaseAndDiHostTest {
                 settingsModule,
                 aiLoggerModule,
                 dashboardModule,
+                healthConnectModule,
                 wearModule,
             )
         }
@@ -190,6 +204,8 @@ class DatabaseAndDiHostTest {
         val phoneWearSyncCoordinator = koinApp.koin.get<PhoneWearSyncCoordinator>()
         val drinkContainersSettingsViewModel = koinApp.koin.get<DrinkContainersSettingsViewModel>()
         val wearSettingsViewModel = koinApp.koin.get<WearSettingsViewModel>()
+        val healthConnectSyncGateway = koinApp.koin.get<HealthConnectSyncGateway>()
+        val healthConnectSettingsViewModel = koinApp.koin.get<HealthConnectSettingsViewModel>()
         assertNotNull(database)
         assertNotNull(httpClient)
         assertNotNull(snackbarController)
@@ -218,6 +234,8 @@ class DatabaseAndDiHostTest {
         assertNotNull(phoneWearSyncCoordinator)
         assertNotNull(drinkContainersSettingsViewModel)
         assertNotNull(wearSettingsViewModel)
+        assertNotNull(healthConnectSyncGateway)
+        assertNotNull(healthConnectSettingsViewModel)
         httpClient.close()
     }
 }

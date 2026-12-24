@@ -111,6 +111,54 @@ class LocalAppPreferencesRepository(
         queries.updateWearSyncMeta(lastSyncedEpochMs, syncSeq)
     }
 
+    override suspend fun setHealthConnectNutritionReadEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateHealthConnectNutritionRead(if (enabled) 1L else 0L)
+    }
+
+    override suspend fun setHealthConnectNutritionWriteEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateHealthConnectNutritionWrite(if (enabled) 1L else 0L)
+    }
+
+    override suspend fun setHealthConnectHydrationReadEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateHealthConnectHydrationRead(if (enabled) 1L else 0L)
+    }
+
+    override suspend fun setHealthConnectHydrationWriteEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateHealthConnectHydrationWrite(if (enabled) 1L else 0L)
+    }
+
+    override suspend fun setHealthConnectWeightReadEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateHealthConnectWeightRead(if (enabled) 1L else 0L)
+    }
+
+    override suspend fun setHealthConnectWeightWriteEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateHealthConnectWeightWrite(if (enabled) 1L else 0L)
+    }
+
+    override suspend fun setHealthConnectAutoRecalcGoalsOnWeight(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateHealthConnectAutoRecalcGoals(if (enabled) 1L else 0L)
+    }
+
+    override suspend fun setHealthConnectLastSyncedEpochMs(
+        epochMs: Long?,
+    ): OperationResult<Unit, AppPreferencesError> = writePreference {
+        queries.updateHealthConnectLastSynced(epochMs)
+    }
+
     private suspend fun writePreference(
         block: () -> Unit,
     ): OperationResult<Unit, AppPreferencesError> = withContext(ioDispatcher) {
@@ -142,6 +190,14 @@ class LocalAppPreferencesRepository(
         wearHasConnected = wear_has_connected != 0L,
         wearLastSyncedEpochMs = wear_last_synced_epoch_ms,
         wearSyncSeq = wear_sync_seq,
+        hcNutritionReadEnabled = hc_nutrition_read_enabled != 0L,
+        hcNutritionWriteEnabled = hc_nutrition_write_enabled != 0L,
+        hcHydrationReadEnabled = hc_hydration_read_enabled != 0L,
+        hcHydrationWriteEnabled = hc_hydration_write_enabled != 0L,
+        hcWeightReadEnabled = hc_weight_read_enabled != 0L,
+        hcWeightWriteEnabled = hc_weight_write_enabled != 0L,
+        hcAutoRecalcGoalsOnWeight = hc_auto_recalc_goals_on_weight != 0L,
+        hcLastSyncedEpochMs = hc_last_synced_epoch_ms,
     )
 
     private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String, default: T): T =

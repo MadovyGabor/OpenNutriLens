@@ -37,6 +37,7 @@ val aiLoggerModule: Module = module {
         SaveAiMealUseCase(
             mealRepository = get(),
             saveMealAsTemplateUseCase = get(),
+            healthConnectSyncGateway = get(),
         )
     }
     viewModel {

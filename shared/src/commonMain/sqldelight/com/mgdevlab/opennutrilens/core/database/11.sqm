@@ -1,0 +1,8 @@
+ALTER TABLE app_preferences ADD COLUMN hc_nutrition_read_enabled INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE app_preferences ADD COLUMN hc_nutrition_write_enabled INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE app_preferences ADD COLUMN hc_hydration_read_enabled INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE app_preferences ADD COLUMN hc_hydration_write_enabled INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE app_preferences ADD COLUMN hc_weight_read_enabled INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE app_preferences ADD COLUMN hc_weight_write_enabled INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE app_preferences ADD COLUMN hc_auto_recalc_goals_on_weight INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE app_preferences ADD COLUMN hc_last_synced_epoch_ms INTEGER;

@@ -35,6 +35,25 @@ interface WaterRepository {
     /** Deletes the [WaterLog] with [uuid]. */
     suspend fun deleteWaterLog(uuid: String): OperationResult<Unit, HydrationError>
 
+    /** Returns all external read-only Health Connect water logs within `[startDate, endDate]`. */
+    suspend fun getExternalHealthConnectWaterLogsInRange(
+        startDate: LocalDate,
+        endDate: LocalDate,
+    ): OperationResult<List<WaterLog>, HydrationError> = OperationResult.Success(emptyList())
+
+    /** Returns all editable (`isReadOnly == false`) water logs for [date]. */
+    suspend fun getEditableWaterLogsForDate(
+        date: LocalDate,
+    ): OperationResult<List<WaterLog>, HydrationError> = OperationResult.Success(emptyList())
+
+    /** Counts all external read-only Health Connect water logs persisted locally. */
+    suspend fun countExternalHealthConnectWaterLogs(): OperationResult<Int, HydrationError> =
+        OperationResult.Success(0)
+
+    /** Deletes all external read-only Health Connect water logs and returns the deleted count. */
+    suspend fun deleteAllExternalHealthConnectWaterLogs(): OperationResult<Int, HydrationError> =
+        OperationResult.Success(0)
+
     /** Deletes all [WaterLog]s. */
     suspend fun clearAll(): OperationResult<Unit, HydrationError>
 }

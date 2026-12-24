@@ -1,6 +1,7 @@
 package com.mgdevlab.opennutrilens.features.settings.domain
 
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncGateway
 import com.mgdevlab.opennutrilens.features.onboarding.domain.NutritionPlan
 import com.mgdevlab.opennutrilens.features.onboarding.domain.OnboardingValidator
 import com.mgdevlab.opennutrilens.features.onboarding.domain.TdeeCalculator
@@ -10,6 +11,7 @@ import com.mgdevlab.opennutrilens.features.profile.domain.DailyGoals
 import com.mgdevlab.opennutrilens.features.profile.domain.NutritionGoalType
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
 import com.mgdevlab.opennutrilens.features.profile.domain.UserProfile
+import kotlin.math.abs
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.datetime.TimeZone
@@ -37,6 +39,7 @@ class UpdateProfileMetricsUseCase(
     private val onboardingValidator: OnboardingValidator,
     private val clock: Clock = Clock.System,
     private val timeZoneProvider: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    private val healthConnectSyncGateway: HealthConnectSyncGateway? = null,
 ) {
     suspend operator fun invoke(
         input: UpdateProfileMetricsInput,
@@ -64,6 +67,14 @@ class UpdateProfileMetricsUseCase(
 
         if (profileRepository.saveProfile(updatedProfile) is OperationResult.Error) {
             return OperationResult.Error(SettingsError.SAVE_FAILED)
+        }
+
+        if (existingProfile == null || abs(updatedProfile.weightKg - existingProfile.weightKg) >= 0.01) {
+            healthConnectSyncGateway?.onWeightUpdated(
+                weightKg = updatedProfile.weightKg,
+                localDate = today,
+                updatedAtEpochMs = nowMs,
+            )
         }
 
         if (!input.recalculateDailyGoals) {

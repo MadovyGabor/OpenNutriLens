@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
 import com.mgdevlab.opennutrilens.core.platform.WearNodeAvailability
+import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncConfig
+import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncStatusSnapshot
 import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainer
 import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainerRepository
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
@@ -29,6 +31,7 @@ class SettingsViewModel(
     private val geminiKeyRepository: GeminiKeyRepository,
     drinkContainerRepository: DrinkContainerRepository? = null,
     wearSyncStatus: StateFlow<WearSyncStatusSnapshot>? = null,
+    healthConnectSyncStatus: StateFlow<HealthConnectSyncStatusSnapshot>? = null,
     clock: Clock = Clock.System,
     timeZoneProvider: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
@@ -37,14 +40,18 @@ class SettingsViewModel(
     private val containersFlow = drinkContainerRepository?.observeContainers()
         ?: flowOf(DrinkContainer.DEFAULT_DRINK_CONTAINERS)
     private val wearFlow = wearSyncStatus ?: MutableStateFlow(WearSyncStatusSnapshot())
+    private val hcFlow = healthConnectSyncStatus ?: MutableStateFlow(HealthConnectSyncStatusSnapshot())
 
     val state: StateFlow<SettingsState> = combine(
         profileRepository.observeProfile(),
         profileRepository.observeDailyGoal(today),
         appPreferencesRepository.observePreferences(),
         geminiKeyRepository.observeHasApiKey(),
-        combine(containersFlow, wearFlow) { containers, wear -> containers to wear },
-    ) { profile, todayGoals, preferences, hasApiKey, (containers, wear) ->
+        combine(containersFlow, wearFlow, hcFlow) { containers, wear, hc ->
+            Triple(containers, wear, hc)
+        },
+    ) { profile, todayGoals, preferences, hasApiKey, (containers, wear, hc) ->
+        val hcConfig = HealthConnectSyncConfig.fromPreferences(preferences)
         SettingsState(
             isLoading = false,
             profile = profile,
@@ -62,6 +69,11 @@ class SettingsViewModel(
                 WearNodeAvailability.NOT_SUPPORTED
             },
             wearSyncState = wear.syncState,
+            healthConnectAvailability = hc.availability,
+            healthConnectEnabled = preferences.healthConnectSyncEnabled,
+            healthConnectPermissionsMissing = preferences.healthConnectSyncEnabled &&
+                !hc.permissionState.hasAllFor(hcConfig),
+            healthConnectLastSyncedEpochMs = hc.lastSyncedEpochMs ?: preferences.hcLastSyncedEpochMs,
         )
     }.stateIn(
         scope = viewModelScope,

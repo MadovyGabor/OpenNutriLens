@@ -1,6 +1,7 @@
 package com.mgdevlab.opennutrilens.features.dashboard.domain
 
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
+import com.mgdevlab.opennutrilens.features.healthconnect.domain.HealthConnectSyncGateway
 import com.mgdevlab.opennutrilens.features.hydration.domain.HydrationError
 import com.mgdevlab.opennutrilens.features.hydration.domain.WaterLog
 import com.mgdevlab.opennutrilens.features.hydration.domain.WaterRepository
@@ -18,6 +19,7 @@ class AdjustWaterIntakeUseCase(
     private val waterRepository: WaterRepository,
     private val clock: Clock = Clock.System,
     private val uuidGenerator: () -> String = { Uuid.random().toString() },
+    private val healthConnectSyncGateway: HealthConnectSyncGateway? = null,
 ) {
     /** Inserts a new positive [WaterLog] entry for [date]. */
     suspend fun addWater(date: LocalDate, amountMl: Int): OperationResult<Unit, HydrationError> {
@@ -32,7 +34,11 @@ class AdjustWaterIntakeUseCase(
             loggedAtEpochMs = now,
             updatedAtEpochMs = now,
         )
-        return waterRepository.upsertWaterLog(log)
+        val result = waterRepository.upsertWaterLog(log)
+        if (result is OperationResult.Success) {
+            healthConnectSyncGateway?.onWaterSaved(log)
+        }
+        return result
     }
 
     /**
@@ -65,6 +71,7 @@ class AdjustWaterIntakeUseCase(
                 when (val result = waterRepository.deleteWaterLog(log.uuid)) {
                     is OperationResult.Error -> return OperationResult.Error(result.error)
                     is OperationResult.Success -> {
+                        healthConnectSyncGateway?.onWaterDeleted(log.uuid)
                         remaining -= log.amountMl
                         totalRemoved += log.amountMl
                     }
@@ -77,6 +84,7 @@ class AdjustWaterIntakeUseCase(
                 when (val result = waterRepository.upsertWaterLog(updated)) {
                     is OperationResult.Error -> return OperationResult.Error(result.error)
                     is OperationResult.Success -> {
+                        healthConnectSyncGateway?.onWaterSaved(updated)
                         totalRemoved += remaining
                         remaining = 0
                     }

@@ -66,7 +66,7 @@ class MealLoggerDomainUseCasesTest {
         val templateRepo = FakeTemplateRepo()
         var idSeq = 1
         val saveAsTemplate = SaveMealAsTemplateUseCase(templateRepo, fixedClock) { "tpl-${idSeq++}" }
-        val logManual = LogManualMealUseCase(mealRepo, saveAsTemplate, fixedClock) { "meal-${idSeq++}" }
+        val logManual = LogManualMealUseCase(mealRepo, saveAsTemplate, fixedClock, uuidGenerator = { "meal-${idSeq++}" })
 
         // Blank name rejected
         val invalid = logManual(
@@ -167,7 +167,7 @@ class MealLoggerDomainUseCasesTest {
         )
         templateRepo.upsertTemplate(template)
         var idSeq = 1
-        val useCase = LogSearchResultUseCase(mealRepo, templateRepo, fixedClock) { "sr-${idSeq++}" }
+        val useCase = LogSearchResultUseCase(mealRepo, templateRepo, fixedClock, uuidGenerator = { "sr-${idSeq++}" })
 
         // Base food scaled to 50g
         val baseRes = useCase(
@@ -240,7 +240,7 @@ class MealLoggerDomainUseCasesTest {
         val templateRepo = FakeTemplateRepo()
         var idSeq = 1
         val saveAsTemplate = SaveMealAsTemplateUseCase(templateRepo, fixedClock) { "gen-${idSeq++}" }
-        val logTemplate = LogTemplateUseCase(mealRepo, templateRepo, fixedClock) { "log-${idSeq++}" }
+        val logTemplate = LogTemplateUseCase(mealRepo, templateRepo, fixedClock, uuidGenerator = { "log-${idSeq++}" })
 
         val originalMeal = LoggedMeal(
             uuid = "orig-1",

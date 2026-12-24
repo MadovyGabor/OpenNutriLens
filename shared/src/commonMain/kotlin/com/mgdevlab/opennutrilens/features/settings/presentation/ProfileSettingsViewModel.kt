@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -107,35 +107,49 @@ class ProfileSettingsViewModel(
 
     private fun loadCurrentProfile() {
         viewModelScope.launch {
-            val profile = profileRepository.observeProfile().firstOrNull()
-            val goals = profileRepository.observeDailyGoal(today).firstOrNull()
+            combine(
+                profileRepository.observeProfile(),
+                profileRepository.observeDailyGoal(today),
+            ) { profile, goals ->
+                profile to goals
+            }.collect { (profile, goals) ->
+                val sex = profile?.sex ?: BiologicalSex.MALE
+                val age = profile?.ageYears ?: 30
+                val height = profile?.heightCm ?: 175.0
+                val weight = profile?.weightKg ?: 70.0
+                val activity = profile?.activityLevel ?: ActivityLevel.MODERATELY_ACTIVE
+                val goalType = profile?.goalType ?: NutritionGoalType.MAINTAIN
 
-            val sex = profile?.sex ?: BiologicalSex.MALE
-            val age = profile?.ageYears ?: 30
-            val height = profile?.heightCm ?: 175.0
-            val weight = profile?.weightKg ?: 70.0
-            val activity = profile?.activityLevel ?: ActivityLevel.MODERATELY_ACTIVE
-            val goalType = profile?.goalType ?: NutritionGoalType.MAINTAIN
-            val preview = tdeeCalculator.calculate(sex, age, height, weight, activity, goalType)
-
-            _state.value = ProfileSettingsState(
-                isLoading = false,
-                biologicalSex = sex,
-                ageYears = age,
-                heightCm = height,
-                weightKg = weight,
-                activityLevel = activity,
-                goalType = goalType,
-                initialSex = sex,
-                initialAgeYears = age,
-                initialHeightCm = height,
-                initialWeightKg = weight,
-                initialActivityLevel = activity,
-                currentGoals = goals,
-                previewPlan = preview,
-                // Protect custom manual macro overrides by defaulting recalculation OFF when active.
-                recalculateGoals = !(goals?.isCustomOverride ?: false),
-            )
+                _state.update { current ->
+                    if (!current.isLoading && current.hasChanges) {
+                        current.copy(currentGoals = goals)
+                    } else {
+                        val preview = tdeeCalculator.calculate(sex, age, height, weight, activity, goalType)
+                        current.copy(
+                            isLoading = false,
+                            biologicalSex = sex,
+                            ageYears = age,
+                            heightCm = height,
+                            weightKg = weight,
+                            activityLevel = activity,
+                            goalType = goalType,
+                            initialSex = sex,
+                            initialAgeYears = age,
+                            initialHeightCm = height,
+                            initialWeightKg = weight,
+                            initialActivityLevel = activity,
+                            currentGoals = goals,
+                            previewPlan = preview,
+                            // Protect custom manual macro overrides by defaulting recalculation OFF when active.
+                            recalculateGoals = if (current.isLoading) {
+                                !(goals?.isCustomOverride ?: false)
+                            } else {
+                                current.recalculateGoals
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 

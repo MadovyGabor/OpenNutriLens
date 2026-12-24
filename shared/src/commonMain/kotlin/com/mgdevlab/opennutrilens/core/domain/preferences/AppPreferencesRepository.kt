@@ -57,4 +57,44 @@ interface AppPreferencesRepository {
         lastSyncedEpochMs: Long?,
         syncSeq: Long,
     ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists whether Health Connect Nutrition read sync is enabled. */
+    suspend fun setHealthConnectNutritionReadEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists whether Health Connect Nutrition write sync is enabled. */
+    suspend fun setHealthConnectNutritionWriteEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists whether Health Connect Hydration read sync is enabled. */
+    suspend fun setHealthConnectHydrationReadEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists whether Health Connect Hydration write sync is enabled. */
+    suspend fun setHealthConnectHydrationWriteEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists whether Health Connect Weight read sync is enabled. */
+    suspend fun setHealthConnectWeightReadEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists whether Health Connect Weight write sync is enabled. */
+    suspend fun setHealthConnectWeightWriteEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists whether external Health Connect weight updates recalculate daily goals. */
+    suspend fun setHealthConnectAutoRecalcGoalsOnWeight(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists the last successful Health Connect sync timestamp. */
+    suspend fun setHealthConnectLastSyncedEpochMs(
+        epochMs: Long?,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
 }

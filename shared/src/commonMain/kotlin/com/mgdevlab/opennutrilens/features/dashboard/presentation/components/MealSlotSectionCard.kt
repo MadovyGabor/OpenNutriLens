@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.DinnerDining
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -35,7 +34,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +45,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriReadOnlySourceBadge
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
 import com.mgdevlab.opennutrilens.features.dashboard.domain.MealSlotSection
 import com.mgdevlab.opennutrilens.features.meals.domain.LoggedMeal
@@ -56,7 +55,6 @@ import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_grams
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_kcal
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_macros_compact
-import com.mgdevlab.opennutrilens.resources.dashboard_meal_readonly_badge
 import com.mgdevlab.opennutrilens.resources.dashboard_meal_source_health_connect
 import com.mgdevlab.opennutrilens.resources.dashboard_slot_add_cd
 import com.mgdevlab.opennutrilens.resources.dashboard_slot_empty
@@ -281,28 +279,7 @@ private fun MealRowItem(
         if (meal.isReadOnly || meal.source == MealSource.HEALTH_CONNECT) {
             val sourceName = meal.externalSourceApp?.takeIf { it.isNotBlank() }
                 ?: stringResource(Res.string.dashboard_meal_source_health_connect)
-            Surface(
-                shape = MaterialTheme.shapes.extraSmall,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lock,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(12.dp),
-                    )
-                    Text(
-                        text = stringResource(Res.string.dashboard_meal_readonly_badge, sourceName),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-            }
+            NutriReadOnlySourceBadge(sourceName = sourceName)
         }
     }
 }

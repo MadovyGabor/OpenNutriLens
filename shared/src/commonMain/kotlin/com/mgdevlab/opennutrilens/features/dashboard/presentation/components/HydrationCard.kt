@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +47,8 @@ import com.mgdevlab.opennutrilens.features.hydration.domain.DrinkContainer
 import com.mgdevlab.opennutrilens.features.hydration.domain.WaterLog
 import com.mgdevlab.opennutrilens.resources.Res
 import com.mgdevlab.opennutrilens.resources.dashboard_hydration_add_ml
+import com.mgdevlab.opennutrilens.resources.dashboard_hydration_external_included
+import com.mgdevlab.opennutrilens.resources.dashboard_hydration_external_included_generic
 import com.mgdevlab.opennutrilens.resources.dashboard_hydration_goal_reached
 import com.mgdevlab.opennutrilens.resources.dashboard_hydration_minus_ml
 import com.mgdevlab.opennutrilens.resources.dashboard_hydration_progress
@@ -78,7 +82,7 @@ fun DrinkContainer.resolveLocalizedName(): String {
 @Composable
 fun HydrationCard(
     hydration: HydrationSummary,
-    @Suppress("UNUSED_PARAMETER") waterLogs: List<WaterLog> = emptyList(),
+    waterLogs: List<WaterLog> = emptyList(),
     containers: List<DrinkContainer> = DrinkContainer.DEFAULT_DRINK_CONTAINERS,
     selectedContainer: DrinkContainer = DrinkContainer.resolveSelected(containers, DefaultDrinkContainerPreset.GLASS.id),
     onSelectContainer: (String) -> Unit = {},
@@ -163,6 +167,48 @@ fun HydrationCard(
                 strokeCap = StrokeCap.Round,
                 drawStopIndicator = {},
             )
+
+            val externalWaterLogs = waterLogs.filter { it.isReadOnly }
+            if (externalWaterLogs.isNotEmpty()) {
+                val externalWaterMl = externalWaterLogs.sumOf { it.amountMl }
+                val sourceLabels = externalWaterLogs
+                    .mapNotNull { it.externalSourceApp?.takeIf(String::isNotBlank) }
+                    .distinct()
+                val attributionText = if (sourceLabels.size == 1) {
+                    stringResource(
+                        Res.string.dashboard_hydration_external_included,
+                        externalWaterMl,
+                        sourceLabels.first(),
+                    )
+                } else {
+                    stringResource(
+                        Res.string.dashboard_hydration_external_included_generic,
+                        externalWaterMl,
+                    )
+                }
+                Surface(
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = attributionText,
+                            style = MaterialTheme.typography.labelSmall.withTabularFigures(),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                }
+            }
 
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),

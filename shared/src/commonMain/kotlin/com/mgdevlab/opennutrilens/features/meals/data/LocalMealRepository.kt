@@ -195,6 +195,80 @@ class LocalMealRepository(
             }
         }
 
+    override suspend fun getExternalHealthConnectMealsInRange(
+        startDate: LocalDate,
+        endDate: LocalDate,
+    ): OperationResult<List<LoggedMeal>, MealError> = runRead {
+        database.transactionWithResult {
+            mealQueries.selectExternalByDateRange(
+                startDate = startDate.toString(),
+                endDate = endDate.toString(),
+            ).executeAsList().map { row ->
+                val items = itemQueries.selectByMealUuid(row.uuid)
+                    .executeAsList()
+                    .map { it.toDomain() }
+                LoggedMeal(
+                    uuid = row.uuid,
+                    localDate = LocalDate.parse(row.local_date),
+                    mealSlot = enumValueOrDefault(row.meal_slot, MealSlot.SNACK),
+                    name = row.name,
+                    source = enumValueOrDefault(row.source, MealSource.HEALTH_CONNECT),
+                    totalGrams = row.total_grams,
+                    totalCaloriesKcal = row.total_calories_kcal,
+                    totalProteinG = row.total_protein_g,
+                    totalCarbsG = row.total_carbs_g,
+                    totalFatG = row.total_fat_g,
+                    aiConfidence = row.ai_confidence?.let { enumValueOrDefault(it, AiConfidence.MEDIUM) },
+                    photoUri = row.photo_uri,
+                    healthConnectRecordId = row.health_connect_record_id,
+                    externalSourceApp = row.external_source_app,
+                    isReadOnly = row.is_read_only != 0L,
+                    loggedAtEpochMs = row.logged_at_epoch_ms,
+                    updatedAtEpochMs = row.updated_at_epoch_ms,
+                    items = items,
+                )
+            }
+        }
+    }
+
+    override suspend fun getEditableMealsForDate(
+        date: LocalDate,
+    ): OperationResult<List<LoggedMeal>, MealError> = runRead {
+        database.transactionWithResult {
+            mealQueries.selectEditableByDate(date.toString()).executeAsList().map { meal ->
+                val items = itemQueries.selectByMealUuid(meal.uuid)
+                    .executeAsList()
+                    .map { it.toDomain() }
+                meal.toDomain(items)
+            }
+        }
+    }
+
+    override suspend fun countExternalHealthConnectMeals(): OperationResult<Int, MealError> =
+        runRead {
+            mealQueries.countExternalHealthConnect().executeAsOne().toInt()
+        }
+
+    override suspend fun deleteAllExternalHealthConnectMeals(): OperationResult<Int, MealError> =
+        withContext(ioDispatcher) {
+            try {
+                val (deletedCount, photoUris) = database.transactionWithResult {
+                    val count = mealQueries.countExternalHealthConnect().executeAsOne().toInt()
+                    val uris = mealQueries.selectAll().executeAsList()
+                        .filter { it.is_read_only != 0L && it.health_connect_record_id != null }
+                        .mapNotNull { it.photo_uri }
+                    mealQueries.deleteAllExternalHealthConnect()
+                    count to uris
+                }
+                photoUris.forEach { uri -> mealPhotoStorage.deleteIfExists(uri) }
+                OperationResult.Success(deletedCount)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                OperationResult.Error(MealError.WRITE_FAILED)
+            }
+        }
+
     override suspend fun clearAll(): OperationResult<Unit, MealError> =
         withContext(ioDispatcher) {
             try {

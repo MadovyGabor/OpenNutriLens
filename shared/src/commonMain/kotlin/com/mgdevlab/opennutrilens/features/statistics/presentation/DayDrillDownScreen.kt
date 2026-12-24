@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriBottomActionBar
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriReadOnlySourceBadge
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriHeroCard
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSecondaryButton
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionCard
@@ -556,28 +557,7 @@ private fun DrillDownMealBlock(meal: LoggedMeal) {
         if (meal.isReadOnly || meal.source == MealSource.HEALTH_CONNECT) {
             val sourceName = meal.externalSourceApp?.takeIf { it.isNotBlank() }
                 ?: stringResource(Res.string.dashboard_meal_source_health_connect)
-            Surface(
-                shape = MaterialTheme.shapes.extraSmall,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lock,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(12.dp),
-                    )
-                    Text(
-                        text = stringResource(Res.string.dashboard_meal_readonly_badge, sourceName),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-            }
+            NutriReadOnlySourceBadge(sourceName = sourceName)
         }
 
         if (meal.items.isNotEmpty()) {

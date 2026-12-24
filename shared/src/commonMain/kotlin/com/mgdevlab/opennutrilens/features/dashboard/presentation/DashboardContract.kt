@@ -70,6 +70,7 @@ data class DashboardState(
     val isSpeedDialOpen: Boolean = false,
     val hasGeminiApiKey: Boolean = false,
     val editingMeal: EditMealDraft? = null,
+    val inspectingReadOnlyMeal: LoggedMeal? = null,
     val selectedTab: DashboardTab = DashboardTab.TODAY,
     val drinkContainers: List<DrinkContainer> = DrinkContainer.DEFAULT_DRINK_CONTAINERS,
     val selectedDrinkContainerId: String = DefaultDrinkContainerPreset.GLASS.id,
@@ -110,6 +111,7 @@ sealed interface DashboardIntent {
         val slot: MealSlot? = null,
     ) : DashboardIntent
     data class OpenEditMeal(val meal: LoggedMeal) : DashboardIntent
+    data object DismissReadOnlyMealInfo : DashboardIntent
     data object DismissEditMeal : DashboardIntent
     data class UpdateEditGrams(val input: String) : DashboardIntent
     data object ToggleManualMacroOverride : DashboardIntent
