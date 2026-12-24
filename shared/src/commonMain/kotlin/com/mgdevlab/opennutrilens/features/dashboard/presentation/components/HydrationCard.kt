@@ -1,8 +1,6 @@
 package com.mgdevlab.opennutrilens.features.dashboard.presentation.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,10 +59,11 @@ fun HydrationCard(
 ) {
     val spacing = OpenNutriLensTheme.spacing
     val statusColors = OpenNutriLensTheme.statusColors
+    val motion = OpenNutriLensTheme.motion
 
     val animatedFraction by animateFloatAsState(
         targetValue = hydration.clampedFraction,
-        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        animationSpec = motion.emphasisTween(),
         label = "hydrationProgress",
     )
 

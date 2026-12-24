@@ -1,8 +1,6 @@
 package com.mgdevlab.opennutrilens.features.statistics.presentation.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +55,7 @@ fun StatsBarChart(
     modifier: Modifier = Modifier,
 ) {
     val spacing = OpenNutriLensTheme.spacing
+    val motion = OpenNutriLensTheme.motion
     val outlineVariant = MaterialTheme.colorScheme.outlineVariant
     val targetLineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
     val guideLineColor = outlineVariant.copy(alpha = 0.3f)
@@ -69,7 +68,7 @@ fun StatsBarChart(
     // Smooth entry/range-switch animation multiplier
     val progress by animateFloatAsState(
         targetValue = 1f,
-        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+        animationSpec = motion.mediumTween(),
         label = "stats_bar_progress",
     )
 

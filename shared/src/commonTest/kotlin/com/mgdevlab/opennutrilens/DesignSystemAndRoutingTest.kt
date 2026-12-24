@@ -2,13 +2,19 @@ package com.mgdevlab.opennutrilens
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import com.mgdevlab.opennutrilens.core.designsystem.AppLayout
+import com.mgdevlab.opennutrilens.core.designsystem.AppMotion
 import com.mgdevlab.opennutrilens.core.designsystem.AppSpacing
 import com.mgdevlab.opennutrilens.core.designsystem.CharcoalBackground
 import com.mgdevlab.opennutrilens.core.designsystem.CreamBackground
+import com.mgdevlab.opennutrilens.core.designsystem.DarkOverlayColors
+import com.mgdevlab.opennutrilens.core.designsystem.LightOverlayColors
 import com.mgdevlab.opennutrilens.core.designsystem.MacroDisplayStyle
 import com.mgdevlab.opennutrilens.core.designsystem.MacroValueStyle
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensShapes
+import com.mgdevlab.opennutrilens.core.designsystem.RingReadoutStyle
 import com.mgdevlab.opennutrilens.core.designsystem.SageSecondary
+import com.mgdevlab.opennutrilens.core.designsystem.SectionHeaderStyle
 import com.mgdevlab.opennutrilens.core.designsystem.TABULAR_FIGURES_FEATURE
 import com.mgdevlab.opennutrilens.core.designsystem.TerracottaPrimary
 import com.mgdevlab.opennutrilens.core.navigation.AppRoute
@@ -49,6 +55,34 @@ class DesignSystemAndRoutingTest {
         assertEquals(RoundedCornerShape(16.dp), OpenNutriLensShapes.medium)
         assertEquals(RoundedCornerShape(24.dp), OpenNutriLensShapes.large)
         assertEquals(RoundedCornerShape(28.dp), OpenNutriLensShapes.extraLarge)
+    }
+
+    @Test
+    fun layoutMotionOverlayAndExtendedTypeTokens() {
+        val layout = AppLayout()
+        assertEquals(48.dp, layout.touchTargetMin)
+        assertEquals(52.dp, layout.buttonHeight)
+        assertEquals(8.dp, layout.progressBarHeight)
+
+        val motion = AppMotion.Default
+        assertEquals(180, motion.shortMs)
+        assertEquals(280, motion.mediumMs)
+        assertEquals(550, motion.emphasisMs)
+        assertEquals(1200, motion.ambientMs)
+
+        val reduced = AppMotion.reduced()
+        assertEquals(0, reduced.shortMs)
+        assertEquals(0, reduced.effectiveDurationMs(280))
+        assertEquals(0.dp, reduced.slideOffset)
+        assertEquals(1.0f, reduced.pressScale)
+
+        assertEquals(0xFF000000L, (LightOverlayColors.scrim.value shr 32).toLong())
+        assertEquals(0xFFFFFFFFL, (LightOverlayColors.onScrim.value shr 32).toLong())
+        assertEquals(0xFF000000L, (DarkOverlayColors.scrim.value shr 32).toLong())
+        assertEquals(0xFFFFFFFFL, (DarkOverlayColors.onScrim.value shr 32).toLong())
+
+        assertEquals(TABULAR_FIGURES_FEATURE, RingReadoutStyle.fontFeatureSettings)
+        assertEquals(0.6f, SectionHeaderStyle.letterSpacing.value, 0.001f)
     }
 
     @Test

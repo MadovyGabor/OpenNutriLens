@@ -1,8 +1,6 @@
 package com.mgdevlab.opennutrilens.core.designsystem.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,7 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 
 /**
  * Animated 2-segment horizontal progress bar displaying already-consumed intake (muted segment)
@@ -30,16 +28,17 @@ fun NutriStackedProgressBar(
     addedColor: Color,
     modifier: Modifier = Modifier,
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    height: Dp = 8.dp,
+    height: Dp = OpenNutriLensTheme.layout.progressBarHeight,
 ) {
+    val motion = OpenNutriLensTheme.motion
     val animatedConsumed by animateFloatAsState(
         targetValue = consumedFraction.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+        animationSpec = motion.emphasisTween(),
         label = "stacked_bar_consumed",
     )
     val animatedTotal by animateFloatAsState(
         targetValue = totalFraction.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+        animationSpec = motion.emphasisTween(),
         label = "stacked_bar_total",
     )
 

@@ -34,12 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriInlineNumberPill
-import com.mgdevlab.opennutrilens.core.designsystem.components.NutriNumberField
+import com.mgdevlab.opennutrilens.core.designsystem.components.NutriMacroEditorCards
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionCard
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriTextAction
 import com.mgdevlab.opennutrilens.core.designsystem.withTabularFigures
@@ -49,10 +48,6 @@ import com.mgdevlab.opennutrilens.resources.ai_logger_delete_item_cd
 import com.mgdevlab.opennutrilens.resources.ai_logger_manual_override_toggle
 import com.mgdevlab.opennutrilens.resources.ai_logger_overridden_badge
 import com.mgdevlab.opennutrilens.resources.ai_logger_reset_proportional
-import com.mgdevlab.opennutrilens.resources.macro_carbs
-import com.mgdevlab.opennutrilens.resources.macro_fat
-import com.mgdevlab.opennutrilens.resources.macro_kcal
-import com.mgdevlab.opennutrilens.resources.macro_protein
 import com.mgdevlab.opennutrilens.resources.unit_grams
 import com.mgdevlab.opennutrilens.resources.unit_kcal
 import kotlin.math.roundToInt
@@ -212,65 +207,40 @@ fun AiIngredientRow(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                ) {
-                    NutriNumberField(
-                        value = kcalText,
-                        onValueChange = { raw ->
-                            val clean = sanitizeDecimalInput(raw)
-                            kcalText = clean
-                            pushManualUpdate(kcal = clean)
-                        },
-                        label = stringResource(Res.string.macro_kcal),
-                        unitSuffix = kcalUnit,
-                        keyboardType = KeyboardType.Decimal,
-                        modifier = Modifier.weight(1f),
-                    )
-                    NutriNumberField(
-                        value = proteinText,
-                        onValueChange = { raw ->
-                            val clean = sanitizeDecimalInput(raw)
-                            proteinText = clean
-                            pushManualUpdate(p = clean)
-                        },
-                        label = stringResource(Res.string.macro_protein),
-                        unitSuffix = gramsUnit,
-                        keyboardType = KeyboardType.Decimal,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                ) {
-                    NutriNumberField(
-                        value = carbsText,
-                        onValueChange = { raw ->
-                            val clean = sanitizeDecimalInput(raw)
-                            carbsText = clean
-                            pushManualUpdate(c = clean)
-                        },
-                        label = stringResource(Res.string.macro_carbs),
-                        unitSuffix = gramsUnit,
-                        keyboardType = KeyboardType.Decimal,
-                        modifier = Modifier.weight(1f),
-                    )
-                    NutriNumberField(
-                        value = fatText,
-                        onValueChange = { raw ->
-                            val clean = sanitizeDecimalInput(raw)
-                            fatText = clean
-                            pushManualUpdate(f = clean)
-                        },
-                        label = stringResource(Res.string.macro_fat),
-                        unitSuffix = gramsUnit,
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Done,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                NutriMacroEditorCards(
+                    caloriesInput = kcalText,
+                    proteinInput = proteinText,
+                    carbsInput = carbsText,
+                    fatInput = fatText,
+                    onCaloriesChange = { raw ->
+                        val clean = sanitizeDecimalInput(raw)
+                        kcalText = clean
+                        pushManualUpdate(kcal = clean)
+                    },
+                    onProteinChange = { raw ->
+                        val clean = sanitizeDecimalInput(raw)
+                        proteinText = clean
+                        pushManualUpdate(p = clean)
+                    },
+                    onCarbsChange = { raw ->
+                        val clean = sanitizeDecimalInput(raw)
+                        carbsText = clean
+                        pushManualUpdate(c = clean)
+                    },
+                    onFatChange = { raw ->
+                        val clean = sanitizeDecimalInput(raw)
+                        fatText = clean
+                        pushManualUpdate(f = clean)
+                    },
+                    caloriesBadgeText = if (item.isMacroOverridden) {
+                        stringResource(Res.string.ai_logger_overridden_badge)
+                    } else {
+                        null
+                    },
+                    caloriesBadgeHighlighted = false,
+                    fatImeAction = ImeAction.Done,
+                    embedded = true,
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

@@ -1,9 +1,7 @@
 package com.mgdevlab.opennutrilens.features.ailogger.presentation.screens
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -293,7 +291,7 @@ fun AiLoggerScreen(
                                 Text(
                                     text = stringResource(Res.string.ai_logger_guide_center_plate),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = Color.White,
+                                    color = OpenNutriLensTheme.overlayColors.onScrim,
                                     modifier = Modifier.padding(
                                         horizontal = spacing.md,
                                         vertical = 6.dp,
@@ -326,7 +324,7 @@ fun AiLoggerScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
                                         contentDescription = stringResource(Res.string.ai_logger_remove_photo),
-                                        tint = Color.White,
+                                        tint = OpenNutriLensTheme.overlayColors.onScrim,
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
@@ -673,13 +671,14 @@ private fun DictationLanguagePill(
 @Composable
 private fun PlateFramingOverlay(modifier: Modifier = Modifier) {
     val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f) }
+    val onScrim = OpenNutriLensTheme.overlayColors.onScrim
 
     Canvas(modifier = modifier) {
         val inset = size.minDimension * 0.08f
         val bracketLength = size.minDimension * 0.11f
         val cornerRadius = 18.dp.toPx()
         val strokeWidth = 3.dp.toPx()
-        val bracketColor = Color.White.copy(alpha = 0.85f)
+        val bracketColor = onScrim.copy(alpha = 0.85f)
 
         val left = inset
         val top = inset
@@ -726,7 +725,7 @@ private fun PlateFramingOverlay(modifier: Modifier = Modifier) {
             y = (size.height - circleDiameter) / 2f,
         )
         drawOval(
-            color = Color.White.copy(alpha = 0.42f),
+            color = onScrim.copy(alpha = 0.42f),
             topLeft = circleTopLeft,
             size = Size(circleDiameter, circleDiameter),
             style = Stroke(
@@ -745,14 +744,12 @@ private fun CameraShutterButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val motion = OpenNutriLensTheme.motion
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.92f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        targetValue = if (isPressed && enabled) motion.pressScale else 1f,
+        animationSpec = motion.tactileSpring(),
         label = "shutter_press_scale",
     )
 

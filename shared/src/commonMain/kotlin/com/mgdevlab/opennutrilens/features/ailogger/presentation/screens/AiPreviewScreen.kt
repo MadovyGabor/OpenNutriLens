@@ -374,7 +374,7 @@ fun AiPreviewScreen(
                 ) {
                     Text(
                         text = stringResource(Res.string.ai_logger_ingredients_title).uppercase(),
-                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.6.sp),
+                        style = com.mgdevlab.opennutrilens.core.designsystem.SectionHeaderStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -440,7 +440,7 @@ fun AiPreviewScreen(
                             )
                             Text(
                                 text = stringResource(Res.string.ai_logger_hidden_fat_title).uppercase(),
-                                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.6.sp),
+                                style = com.mgdevlab.opennutrilens.core.designsystem.SectionHeaderStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
