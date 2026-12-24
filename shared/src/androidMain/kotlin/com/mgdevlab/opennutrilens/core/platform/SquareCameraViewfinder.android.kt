@@ -10,6 +10,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -120,6 +121,7 @@ actual fun SquareCameraViewfinder(
     var cameraUnavailableError by remember { mutableStateOf(false) }
 
     var boundImageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    var boundCamera by remember { mutableStateOf<Camera?>(null) }
 
     val controller = remember(context) {
         lateinit var ref: AndroidSquareCameraController
@@ -173,17 +175,14 @@ actual fun SquareCameraViewfinder(
                 )
             },
             onToggleFlashRequested = {
-                val imageCapture = boundImageCapture ?: return@AndroidSquareCameraController
+                val camera = boundCamera ?: return@AndroidSquareCameraController
                 if (!ref.hasFlash || !ref.isReady || ref.isCapturing) {
                     return@AndroidSquareCameraController
                 }
                 val nextFlash = !ref.isFlashOn
                 ref.isFlashOn = nextFlash
-                imageCapture.flashMode = if (nextFlash) {
-                    ImageCapture.FLASH_MODE_ON
-                } else {
-                    ImageCapture.FLASH_MODE_OFF
-                }
+                camera.cameraControl.enableTorch(nextFlash)
+                boundImageCapture?.flashMode = ImageCapture.FLASH_MODE_OFF
             },
         )
         ref
@@ -306,6 +305,7 @@ actual fun SquareCameraViewfinder(
                                 preview,
                                 imageCapture,
                             )
+                            boundCamera = camera
                             boundImageCapture = imageCapture
                             controller.hasFlash = camera.cameraInfo.hasFlashUnit()
                             controller.isReady = true
@@ -321,6 +321,8 @@ actual fun SquareCameraViewfinder(
 
                 onDispose {
                     disposed = true
+                    runCatching { boundCamera?.cameraControl?.enableTorch(false) }
+                    boundCamera = null
                     boundImageCapture = null
                     controller.isReady = false
                     controller.isCapturing = false
