@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.mgdevlab.opennutrilens.core.domain.error.OperationResult
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
 import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
+import com.mgdevlab.opennutrilens.features.backup.domain.BackupReminderPolicy
+import com.mgdevlab.opennutrilens.features.backup.domain.ObserveBackupBannerStateUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.AdjustWaterIntakeUseCase
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.domain.ObserveDashboardUseCase
@@ -63,6 +65,7 @@ class DashboardViewModel(
     private val appPreferencesRepository: AppPreferencesRepository? = null,
     private val wearSyncStatus: KStateFlow<WearSyncStatusSnapshot>? = null,
     private val healthConnectSyncGateway: HealthConnectSyncGateway? = null,
+    private val observeBackupBannerStateUseCase: ObserveBackupBannerStateUseCase? = null,
     private val clock: Clock = Clock.System,
     private val timeZoneProvider: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
@@ -89,6 +92,7 @@ class DashboardViewModel(
         observeSelectedDateSnapshot()
         observeSelectedWeekStrip()
         observeDrinkContainersAndWearStatus()
+        observeBackupBannerState()
     }
 
     fun onIntent(intent: DashboardIntent) {
@@ -147,6 +151,9 @@ class DashboardViewModel(
                 selectedDateFlow.value = clamped
                 healthConnectSyncGateway?.triggerDateSync(clamped)
             }
+            DashboardIntent.DismissBackupErrorBanner -> dismissBackupErrorBanner()
+            DashboardIntent.SnoozeBackupReminder -> snoozeBackupReminder()
+            DashboardIntent.DisableBackupReminder -> disableBackupReminder()
         }
     }
 
@@ -195,6 +202,45 @@ class DashboardViewModel(
                     }
                 }
             }
+        }
+    }
+
+    private fun observeBackupBannerState() {
+        observeBackupBannerStateUseCase?.let { useCase ->
+            viewModelScope.launch {
+                useCase()
+                    .catch { /* keep previous banner state on transient error */ }
+                    .collect { banner ->
+                        _state.update { it.copy(backupBanner = banner) }
+                    }
+            }
+        }
+    }
+
+    private fun dismissBackupErrorBanner() {
+        val repo = appPreferencesRepository ?: return
+        val errorEpochMs = _state.value.backupBanner.autoBackupErrorEpochMs
+            ?: clock.now().toEpochMilliseconds()
+        viewModelScope.launch {
+            repo.setBackupErrorDismissedEpochMs(errorEpochMs)
+        }
+    }
+
+    private fun snoozeBackupReminder() {
+        val repo = appPreferencesRepository ?: return
+        viewModelScope.launch {
+            val prefs = repo.observePreferences().firstOrNull()
+            val intervalDays = (prefs?.backupReminderIntervalDays ?: 30).coerceAtLeast(1)
+            val snoozeUntil = clock.now().toEpochMilliseconds() +
+                intervalDays.toLong() * BackupReminderPolicy.MILLIS_PER_DAY
+            repo.setBackupReminderSnoozedUntilEpochMs(snoozeUntil)
+        }
+    }
+
+    private fun disableBackupReminder() {
+        val repo = appPreferencesRepository ?: return
+        viewModelScope.launch {
+            repo.setBackupReminderIntervalDays(0)
         }
     }
 

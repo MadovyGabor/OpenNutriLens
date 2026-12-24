@@ -22,6 +22,29 @@ enum class WearThemeMode {
     APP_THEME,
 }
 
+/** Scheduled automatic backup cadence. */
+enum class AutoBackupFrequency {
+    OFF,
+    DAILY,
+    WEEKLY,
+}
+
+/** Mode for encrypted ZIP backup key management. */
+enum class BackupKeyMode {
+    GENERATED,
+    CUSTOM,
+}
+
+/** Typed, language-independent failure reasons for automatic background backups. */
+enum class BackupAutoError {
+    FOLDER_NOT_SELECTED,
+    FOLDER_PERMISSION_REVOKED,
+    FOLDER_NOT_FOUND,
+    ENCRYPTION_KEY_MISSING,
+    STORAGE_OR_IO_ERROR,
+    UNKNOWN,
+}
+
 /** Default drink container ID preselected when no custom container has been chosen yet. */
 const val DEFAULT_DRINK_CONTAINER_ID: String = "preset_glass"
 
@@ -61,6 +84,18 @@ data class AppPreferences(
     val hcWeightWriteEnabled: Boolean = true,
     val hcAutoRecalcGoalsOnWeight: Boolean = false,
     val hcLastSyncedEpochMs: Long? = null,
+    val backupEncryptionEnabled: Boolean = false,
+    val backupKeyMode: BackupKeyMode = BackupKeyMode.GENERATED,
+    val backupAutoFrequency: AutoBackupFrequency = AutoBackupFrequency.OFF,
+    val backupAutoFolderUri: String? = null,
+    val backupAutoFolderDisplayName: String? = null,
+    val backupLastManualEpochMs: Long? = null,
+    val backupLastAutoEpochMs: Long? = null,
+    val backupLastAutoErrorCode: BackupAutoError? = null,
+    val backupLastAutoErrorEpochMs: Long? = null,
+    val backupErrorDismissedEpochMs: Long? = null,
+    val backupReminderIntervalDays: Int = 30,
+    val backupReminderSnoozedUntilEpochMs: Long? = null,
 )
 
 /** Typed domain errors for [AppPreferencesRepository] operations. */

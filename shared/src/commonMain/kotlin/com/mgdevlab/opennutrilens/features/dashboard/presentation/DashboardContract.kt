@@ -1,5 +1,6 @@
 package com.mgdevlab.opennutrilens.features.dashboard.presentation
 
+import com.mgdevlab.opennutrilens.features.backup.domain.DashboardBackupBannerState
 import com.mgdevlab.opennutrilens.features.dashboard.domain.DashboardSnapshot
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.domain.WeekDayBadge
@@ -75,6 +76,7 @@ data class DashboardState(
     val drinkContainers: List<DrinkContainer> = DrinkContainer.DEFAULT_DRINK_CONTAINERS,
     val selectedDrinkContainerId: String = DefaultDrinkContainerPreset.GLASS.id,
     val wearSyncIndicator: WearDashboardIndicatorState = WearDashboardIndicatorState(),
+    val backupBanner: DashboardBackupBannerState = DashboardBackupBannerState(),
 ) {
     val isTodaySelected: Boolean get() = selectedDate == today
     val canGoPreviousDay: Boolean get() = selectedDate > minDate
@@ -125,6 +127,9 @@ sealed interface DashboardIntent {
     data object DeleteEditedMeal : DashboardIntent
     data class SelectTab(val tab: DashboardTab) : DashboardIntent
     data class JumpToDateOnToday(val date: LocalDate) : DashboardIntent
+    data object DismissBackupErrorBanner : DashboardIntent
+    data object SnoozeBackupReminder : DashboardIntent
+    data object DisableBackupReminder : DashboardIntent
 }
 
 /** One-shot side effects emitted by [DashboardViewModel]. */

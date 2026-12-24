@@ -148,3 +148,11 @@ WHERE is_read_only = 1
 
 deleteAll:
 DELETE FROM logged_meals;
+
+countAll:
+SELECT COUNT(*)
+FROM logged_meals;
+
+selectEarliestLoggedAt:
+SELECT MIN(logged_at_epoch_ms)
+FROM logged_meals;

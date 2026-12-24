@@ -103,9 +103,9 @@
   - [x] Write `NutritionRecord` on meal save
   - [x] Bidirectional read (`readRecords`) with `clientRecordId` deduplication; external-app records shown as read-only with a source badge and included in daily totals
 
-- [ ] **10. Backup Export & Import** (Branch: `feat/backup-export`)
-  - [ ] 1-tap JSON Export & Import via `BackupFileBridge` (meals, templates, goals, cached barcodes) with **Merge (by UUID) vs. Full Overwrite** option
-  - [ ] 1-tap CSV Export for spreadsheet analysis
+- [x] **10. Backup Export & Import** (Branch: `feat/backup-export`)
+  - [x] 1-tap JSON Export & Import via `BackupFileBridge` (meals, templates, goals, cached barcodes) with **Merge (by UUID) vs. Full Overwrite** option
+  - [x] 1-tap CSV Export for spreadsheet analysis
 
 - [ ] **11. QA, Bugfix & Localization Pass** (Branch: `feat/qa-localization`)
   - [ ] End-to-end emulator & physical device QA pass (offline states, invalid API key, empty days, edge-case inputs)

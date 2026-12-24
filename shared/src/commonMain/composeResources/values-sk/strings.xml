@@ -907,4 +907,146 @@
     <string name="hc_rationale_weight_title">Hmotnosť</string>
     <string name="hc_rationale_weight_body">Udržiava hmotnosť v profile synchronizovanú s váhami a aplikáciami a voliteľne prepočítava denné ciele.</string>
     <string name="hc_rationale_privacy_note">Jednotlivé povolenia môžete kedykoľvek odvolať v Nastaveniach OpenNutriLens alebo v Android Health Connect.</string>
+
+    <!-- Backup & Export -->
+    <string name="settings_section_data_backup">Dáta a zálohovanie</string>
+    <string name="settings_backup_title">Záloha a export</string>
+    <string name="settings_backup_subtitle_default">JSON, šifrovaný ZIP a CSV</string>
+    <string name="settings_backup_subtitle_error">Automatická záloha zlyhala — ťuknite pre opravu</string>
+    <string name="settings_backup_badge_error">Chyba</string>
+
+    <string name="backup_screen_title">Záloha a export</string>
+    <string name="backup_manual_section_title">Manuálna záloha a obnova</string>
+    <string name="backup_format_encrypted">Šifrovaný ZIP (AES-256)</string>
+    <string name="backup_format_plain">Obyčajný JSON</string>
+    <string name="backup_last_manual">Posledná záloha: %1$s</string>
+    <string name="backup_last_manual_never">Zatiaľ žiadna manuálna záloha</string>
+    <string name="backup_export_cta">Exportovať zálohu</string>
+    <string name="backup_import_cta">Importovať</string>
+    <string name="backup_csv_export_cta">Exportovať CSV</string>
+    <string name="backup_share_last_export">Zdieľať posledný export</string>
+    <string name="backup_export_success">Záloha bola úspešne uložená.</string>
+    <string name="backup_csv_export_success">CSV bolo úspešne exportované.</string>
+    <string name="backup_export_failed">Nepodarilo sa uložiť súbor zálohy.</string>
+    <string name="backup_share_failed">Nepodarilo sa zdieľať exportovaný súbor.</string>
+
+    <string name="backup_encryption_section_title">Šifrovanie a kľúč obnovy</string>
+    <string name="backup_encryption_switch_title">Šifrovať zálohy (AES-256 ZIP)</string>
+    <string name="backup_encryption_switch_subtitle">Štandardný WinZip AES-256 archív. Otvoriteľný v 7-Zip alebo WinRAR.</string>
+    <string name="backup_key_mode_generated">Kľúč obnovy</string>
+    <string name="backup_key_mode_custom">Vlastné heslo</string>
+    <string name="backup_key_copy">Kopírovať</string>
+    <string name="backup_key_copied_msg">Kľúč obnovy skopírovaný do schránky.</string>
+    <string name="backup_key_save_txt">Uložiť .txt</string>
+    <string name="backup_key_saved_txt_msg">Kľúč obnovy uložený ako .txt súbor.</string>
+    <string name="backup_key_regenerate">Obnoviť kľúč</string>
+    <string name="backup_key_regenerated_msg">Vygenerovaný nový kľúč obnovy.</string>
+    <string name="backup_key_missing_error">Pre šifrovanú zálohu zadajte alebo vygenerujte kľúč/heslo.</string>
+    <string name="backup_key_export_warning_title">Uložte kľúč na oddelené miesto</string>
+    <string name="backup_key_export_warning_message">NEUKLADAJTE tento kľúč do rovnakého cloudového priečinka ako zálohy. Uložte ho do správcu hesiel alebo na iné bezpečné miesto.</string>
+    <string name="backup_key_export_warning_confirm">Uložiť .txt</string>
+    <string name="backup_key_regenerate_title">Vygenerovať nový kľúč obnovy?</string>
+    <string name="backup_key_regenerate_message">Nové šifrované zálohy použijú nový kľúč. Pre staršie šifrované zálohy budete stále potrebovať starý kľúč.</string>
+    <string name="backup_key_regenerate_confirm">Vygenerovať</string>
+
+    <string name="backup_custom_password_label">Vlastné heslo</string>
+    <string name="backup_custom_password_blank_error">Heslo nesmie byť prázdne.</string>
+    <string name="backup_custom_password_min_length_error">Zadajte aspoň 8 znakov.</string>
+    <string name="backup_custom_password_save">Uložiť heslo</string>
+    <string name="backup_password_saved_msg">Šifrovacie heslo bezpečne uložené v tomto zariadení.</string>
+    <string name="backup_password_not_saved_auto_warning">Heslo nie je uložené v zariadení. Automatická záloha vyžaduje uložený kľúč alebo heslo.</string>
+    <string name="backup_remember_password_title">Zapamätať v tomto zariadení</string>
+    <string name="backup_remember_password_subtitle">Uložené v hardvérovo šifrovanom úložisku pre automatické zálohy.</string>
+    <string name="backup_encryption_loss_warning">Ak stratíte tento kľúč alebo heslo, šifrované zálohy nie je možné obnoviť. Váš Gemini API kľúč sa do záloh nikdy nezahŕňa.</string>
+    <string name="backup_show_password_cd">Zobraziť</string>
+    <string name="backup_hide_password_cd">Skryť</string>
+
+    <string name="backup_auto_section_title">Automatická záloha</string>
+    <string name="backup_auto_freq_off">Vyp.</string>
+    <string name="backup_auto_freq_daily">Denne</string>
+    <string name="backup_auto_freq_weekly">Týždenne</string>
+    <string name="backup_auto_folder_title">Priečinok záloh</string>
+    <string name="backup_auto_choose_folder">Vybrať priečinok záloh</string>
+    <string name="backup_auto_change_folder">Zmeniť priečinok</string>
+    <string name="backup_auto_retention_note">Uchováva posledné 3 automatické zálohy vo vybranom priečinku.</string>
+    <string name="backup_auto_last_run">Posledná automatická záloha: %1$s</string>
+    <string name="backup_auto_never_run">Automatická záloha ešte neprebehla</string>
+    <string name="backup_auto_run_now">Spustiť automatickú zálohu teraz</string>
+    <string name="backup_auto_retry">Skúsiť znova</string>
+    <string name="backup_auto_success_msg">Automatická záloha dokončená.</string>
+    <string name="backup_auto_folder_selected_msg">Priečinok automatických záloh bol aktualizovaný.</string>
+    <string name="backup_auto_error_banner_title">Automatická záloha zlyhala</string>
+    <string name="backup_auto_error_folder_not_selected">Zatiaľ nie je vybraný priečinok záloh.</string>
+    <string name="backup_auto_error_permission_revoked">Povolenie pre priečinok bolo odvolané. Vyberte priečinok znova.</string>
+    <string name="backup_auto_error_folder_missing">Vybraný priečinok záloh sa nenašiel.</string>
+    <string name="backup_auto_error_key_missing">Šifrovanie je zapnuté, ale v zariadení nie je uložený kľúč ani heslo.</string>
+    <string name="backup_auto_error_io">Súbor zálohy sa nepodarilo zapísať kvôli chybe úložiska alebo I/O.</string>
+    <string name="backup_auto_error_unknown">Automatická záloha zlyhala z neočakávaného dôvodu.</string>
+
+    <string name="backup_reminder_section_title">Pripomienka zálohy</string>
+    <string name="backup_reminder_interval_title">Frekvencia pripomienok</string>
+    <string name="backup_reminder_interval_off">Vyp.</string>
+    <string name="backup_reminder_interval_days">Každých %1$d dní</string>
+    <string name="backup_reminder_paused_note">Pozastavené, kým je automatická záloha zapnutá.</string>
+    <string name="backup_reminder_title">Zálohujte si históriu stravy</string>
+    <string name="backup_reminder_message">Uchovajte si bezpečnú kópiu jedál, šablón a cieľov na vlastnom úložisku alebo cloude.</string>
+    <string name="backup_reminder_action_setup">Nastaviť</string>
+    <string name="backup_reminder_action_later">Neskôr</string>
+    <string name="backup_reminder_action_disable">Už nezobrazovať</string>
+
+    <string name="backup_android_auto_title">Android Auto Backup</string>
+    <string name="backup_android_auto_subtitle">Aktívne (API kľúč a kľúč záloh vylúčené)</string>
+
+    <string name="backup_dashboard_error_title">Automatická záloha zlyhala</string>
+    <string name="backup_dashboard_error_fix">Opraviť v Záloha a export</string>
+    <string name="backup_dashboard_error_dismiss_cd">Zavrieť</string>
+
+    <string name="backup_decrypt_title">Odomknúť šifrovanú zálohu</string>
+    <string name="backup_decrypt_message">Zadajte kľúč obnovy alebo heslo použité pri vytvorení tejto zálohy.</string>
+    <string name="backup_decrypt_saved_key_failed">Uložený kľúč nepasuje k tejto zálohe. Zadajte kľúč alebo heslo ručne.</string>
+    <string name="backup_decrypt_password_label">Kľúč obnovy alebo heslo</string>
+    <string name="backup_decrypt_wrong_password">Nesprávny kľúč alebo heslo.</string>
+    <string name="backup_decrypt_unlock">Odomknúť</string>
+
+    <string name="backup_import_preview_title">Náhľad importu</string>
+    <string name="backup_import_preview_meta">Exportované: %1$s · App v%2$s</string>
+    <string name="backup_import_count_meals">Jedlá: %1$d</string>
+    <string name="backup_import_count_meals_external">Jedlá: %1$d (%2$d externých Health Connect)</string>
+    <string name="backup_import_count_templates">Šablóny: %1$d</string>
+    <string name="backup_import_count_barcodes">Čiarové kódy: %1$d</string>
+    <string name="backup_import_count_water">Záznamy vody: %1$d</string>
+    <string name="backup_import_count_goals">Denné ciele: %1$d</string>
+    <string name="backup_import_count_profile">Profil používateľa: %1$s</string>
+    <string name="backup_yes">Áno</string>
+    <string name="backup_no">Nie</string>
+    <string name="backup_import_mode_merge_title">Zlúčiť (podľa UUID)</string>
+    <string name="backup_import_mode_merge_desc">Ponechá existujúce dáta a pridá alebo aktualizuje novšie záznamy.</string>
+    <string name="backup_import_mode_overwrite_title">Úplné prepísanie</string>
+    <string name="backup_import_mode_overwrite_desc">Nahradí všetky lokálne dáta v tomto zariadení touto zálohou.</string>
+    <string name="backup_import_restore_prefs_title">Obnoviť aj nastavenia aplikácie</string>
+    <string name="backup_import_restore_prefs_desc">Jazyk, téma, AI model a podvoľby Health Connect/Wear.</string>
+    <string name="backup_import_preview_merge_cta">Zlúčiť zálohu</string>
+    <string name="backup_import_preview_continue">Pokračovať</string>
+
+    <string name="backup_overwrite_confirm_title">Nahradiť všetky lokálne dáta?</string>
+    <string name="backup_overwrite_confirm_message">Týmto sa natrvalo vymaže %1$d jedál, %2$d šablón, %3$d čiarových kódov, %4$d záznamov vody a %5$d cieľov v tomto zariadení. Táto akcia je nevratná.</string>
+    <string name="backup_overwrite_confirm_cta">Prepísať všetko</string>
+
+    <string name="backup_import_result_title">Import dokončený</string>
+    <string name="backup_import_result_summary">Jedlá: +%1$d pridaných, %2$d aktualizovaných, %3$d preskočených\nŠablóny: %4$d\nČiarové kódy: %5$d\nZáznamy vody: %6$d\nDenné ciele: %7$d</string>
+    <string name="backup_import_result_hc_wear_note">Poznámka: Ak používate Health Connect alebo Wear OS, povoľte ich znova v Nastaveniach tohto zariadenia.</string>
+    <string name="backup_import_result_ok">Hotovo</string>
+
+    <string name="backup_import_error_invalid_format">Vybraný súbor nie je platná záloha OpenNutriLens.</string>
+    <string name="backup_import_error_unsupported_version">Táto záloha používa novšiu verziu schémy (v%1$d). Aktualizujte aplikáciu.</string>
+    <string name="backup_import_error_too_large">Súbor zálohy je príliš veľký (max. 50 MB).</string>
+    <string name="backup_import_error_read_failed">Vybraný súbor sa nepodarilo načítať.</string>
+    <string name="backup_import_error_wrong_password">Nesprávny kľúč alebo heslo.</string>
+    <string name="backup_import_error_corrupted">ZIP archív je poškodený alebo nebezpečný.</string>
+    <string name="backup_import_error_missing_entry">V ZIP archíve sa nenašiel súbor backup.json.</string>
+    <string name="backup_import_error_unsupported_platform">Import záloh na tejto platforme zatiaľ nie je podporovaný.</string>
+
+    <string name="backup_notification_channel_name">Upozornenia záloh</string>
+    <string name="backup_notification_failed_title">Automatická záloha zlyhala</string>
+    <string name="backup_notification_failed_body">Ťuknite pre otvorenie Záloha a export a opravu problému.</string>
 </resources>

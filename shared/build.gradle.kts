@@ -61,6 +61,9 @@ kotlin {
             implementation(libs.play.services.mlkit.barcode.scanning)
             implementation(libs.play.services.wearable)
             implementation(libs.androidx.security.crypto)
+            implementation(libs.androidx.documentfile)
+            implementation(libs.androidx.work.runtime.ktx)
+            implementation(libs.zip4j)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)

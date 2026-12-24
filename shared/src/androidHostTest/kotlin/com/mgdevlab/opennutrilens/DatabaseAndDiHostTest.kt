@@ -6,6 +6,14 @@ import com.mgdevlab.opennutrilens.core.database.DatabaseDriverFactory
 import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
 import com.mgdevlab.opennutrilens.core.di.coreModule
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
+import com.mgdevlab.opennutrilens.core.platform.BackupArchiveKind
+import com.mgdevlab.opennutrilens.core.platform.BackupCryptoBridge
+import com.mgdevlab.opennutrilens.core.platform.BackupCryptoError
+import com.mgdevlab.opennutrilens.core.platform.BackupCryptoResult
+import com.mgdevlab.opennutrilens.core.platform.BackupFileBridge
+import com.mgdevlab.opennutrilens.core.platform.BackupIoError
+import com.mgdevlab.opennutrilens.core.platform.BackupIoResult
+import com.mgdevlab.opennutrilens.core.platform.BackupSchedulerBridge
 import com.mgdevlab.opennutrilens.core.platform.BarcodeScannerBridge
 import com.mgdevlab.opennutrilens.core.platform.HealthConnectAvailability
 import com.mgdevlab.opennutrilens.core.platform.HealthConnectBridge
@@ -22,6 +30,11 @@ import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarContr
 import com.mgdevlab.opennutrilens.features.ailogger.di.aiLoggerModule
 import com.mgdevlab.opennutrilens.features.ailogger.domain.GeminiMealAnalyzer
 import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerViewModel
+import com.mgdevlab.opennutrilens.features.backup.di.backupModule
+import com.mgdevlab.opennutrilens.features.backup.domain.BackupRepository
+import com.mgdevlab.opennutrilens.features.backup.domain.ObserveBackupBannerStateUseCase
+import com.mgdevlab.opennutrilens.features.backup.domain.RunAutoBackupUseCase
+import com.mgdevlab.opennutrilens.features.backup.presentation.BackupSettingsViewModel
 import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
 import com.mgdevlab.opennutrilens.features.barcode.domain.GeminiLabelAnalyzer
@@ -156,6 +169,42 @@ class DatabaseAndDiHostTest {
                     override fun dispatchCapabilityChanged(status: WearNodeStatus) = Unit
                 }
             }
+            single<BackupFileBridge> {
+                object : BackupFileBridge {
+                    override fun isSupported(): Boolean = true
+                    override suspend fun writeBytesToUri(uriString: String, bytes: ByteArray) =
+                        BackupIoResult.Success(Unit)
+                    override suspend fun readBytesFromUri(uriString: String, maxBytes: Long) =
+                        BackupIoResult.Failure(BackupIoError.READ_FAILED)
+                    override suspend fun writeAutoBackupToFolder(
+                        treeUriString: String,
+                        fileName: String,
+                        mimeType: String,
+                        bytes: ByteArray,
+                        rotationPrefix: String,
+                        maxRetainedFiles: Int,
+                    ) = BackupIoResult.Success(Unit)
+                    override fun hasPersistedFolderAccess(treeUriString: String): Boolean = false
+                    override fun releaseFolderPermission(treeUriString: String) = Unit
+                }
+            }
+            single<BackupCryptoBridge> {
+                object : BackupCryptoBridge {
+                    override fun generateRecoveryKey(): String = "ONL-AAAA-BBBB-CCCC-DDDD-EEEE"
+                    override suspend fun inspectBytes(bytes: ByteArray) = BackupArchiveKind.INVALID
+                    override suspend fun createEncryptedZip(jsonContent: String, password: String) =
+                        BackupCryptoResult.Failure(BackupCryptoError.UnsupportedPlatform)
+                    override suspend fun extractBackupJsonFromZip(zipBytes: ByteArray, password: String?) =
+                        BackupCryptoResult.Failure(BackupCryptoError.UnsupportedPlatform)
+                }
+            }
+            single<BackupSchedulerBridge> {
+                object : BackupSchedulerBridge {
+                    override suspend fun syncSchedule(
+                        frequency: com.mgdevlab.opennutrilens.core.domain.preferences.AutoBackupFrequency,
+                    ) = Unit
+                }
+            }
         }
 
         val koinApp = startKoin {
@@ -173,6 +222,7 @@ class DatabaseAndDiHostTest {
                 dashboardModule,
                 healthConnectModule,
                 wearModule,
+                backupModule,
             )
         }
 
@@ -206,6 +256,10 @@ class DatabaseAndDiHostTest {
         val wearSettingsViewModel = koinApp.koin.get<WearSettingsViewModel>()
         val healthConnectSyncGateway = koinApp.koin.get<HealthConnectSyncGateway>()
         val healthConnectSettingsViewModel = koinApp.koin.get<HealthConnectSettingsViewModel>()
+        val backupRepository = koinApp.koin.get<BackupRepository>()
+        val runAutoBackupUseCase = koinApp.koin.get<RunAutoBackupUseCase>()
+        val observeBackupBannerStateUseCase = koinApp.koin.get<ObserveBackupBannerStateUseCase>()
+        val backupSettingsViewModel = koinApp.koin.get<BackupSettingsViewModel>()
         assertNotNull(database)
         assertNotNull(httpClient)
         assertNotNull(snackbarController)
@@ -236,6 +290,10 @@ class DatabaseAndDiHostTest {
         assertNotNull(wearSettingsViewModel)
         assertNotNull(healthConnectSyncGateway)
         assertNotNull(healthConnectSettingsViewModel)
+        assertNotNull(backupRepository)
+        assertNotNull(runAutoBackupUseCase)
+        assertNotNull(observeBackupBannerStateUseCase)
+        assertNotNull(backupSettingsViewModel)
         httpClient.close()
     }
 }

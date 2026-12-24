@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DarkMode
@@ -36,6 +37,7 @@ import com.mgdevlab.opennutrilens.core.designsystem.OpenNutriLensTheme
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionCard
 import com.mgdevlab.opennutrilens.core.designsystem.components.NutriSectionHeader
 import com.mgdevlab.opennutrilens.core.domain.preferences.AiModelTier
+import com.mgdevlab.opennutrilens.core.domain.preferences.AutoBackupFrequency
 import com.mgdevlab.opennutrilens.core.domain.preferences.ThemeMode
 import com.mgdevlab.opennutrilens.core.platform.HealthConnectAvailability
 import com.mgdevlab.opennutrilens.core.platform.WearNodeAvailability
@@ -81,6 +83,16 @@ import com.mgdevlab.opennutrilens.resources.hc_status_off
 import com.mgdevlab.opennutrilens.resources.hc_status_permissions_needed
 import com.mgdevlab.opennutrilens.resources.settings_hc_title
 import com.mgdevlab.opennutrilens.resources.settings_section_health_connect
+import com.mgdevlab.opennutrilens.resources.settings_section_data_backup
+import com.mgdevlab.opennutrilens.resources.settings_backup_title
+import com.mgdevlab.opennutrilens.resources.settings_backup_subtitle_default
+import com.mgdevlab.opennutrilens.resources.settings_backup_subtitle_error
+import com.mgdevlab.opennutrilens.resources.settings_backup_badge_error
+import com.mgdevlab.opennutrilens.resources.backup_auto_freq_daily
+import com.mgdevlab.opennutrilens.resources.backup_auto_freq_weekly
+import com.mgdevlab.opennutrilens.resources.backup_auto_last_run
+import com.mgdevlab.opennutrilens.resources.backup_last_manual
+import com.mgdevlab.opennutrilens.features.backup.presentation.components.formatBackupDateTime
 import com.mgdevlab.opennutrilens.resources.settings_section_hydration_watch
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -121,6 +133,7 @@ fun SettingsRouteScreen(
     onOpenDrinkContainersSettings: () -> Unit = {},
     onOpenWearSettings: () -> Unit = {},
     onOpenHealthConnectSettings: () -> Unit = {},
+    onOpenBackupSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
@@ -142,6 +155,7 @@ fun SettingsRouteScreen(
         onOpenDrinkContainersSettings = onOpenDrinkContainersSettings,
         onOpenWearSettings = onOpenWearSettings,
         onOpenHealthConnectSettings = onOpenHealthConnectSettings,
+        onOpenBackupSettings = onOpenBackupSettings,
         onOpenDiagnostics = onOpenDiagnostics,
     )
 }
@@ -163,6 +177,7 @@ fun SettingsScreen(
     onOpenDrinkContainersSettings: () -> Unit = {},
     onOpenWearSettings: () -> Unit = {},
     onOpenHealthConnectSettings: () -> Unit = {},
+    onOpenBackupSettings: () -> Unit = {},
     onOpenDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -374,6 +389,63 @@ fun SettingsScreen(
                     iconContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f),
                     iconTint = MaterialTheme.colorScheme.secondary,
                     onClick = onOpenHealthConnectSettings,
+                )
+            }
+        }
+
+        // Data & Backup
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            NutriSectionHeader(title = stringResource(Res.string.settings_section_data_backup))
+            NutriSectionCard(contentPadding = PaddingValues(0.dp)) {
+                val hasBackupError = state.backupAutoError != null
+                val backupSubtitle = when {
+                    hasBackupError -> stringResource(Res.string.settings_backup_subtitle_error)
+                    state.backupAutoFrequency != AutoBackupFrequency.OFF && state.backupLastAutoEpochMs != null ->
+                        stringResource(
+                            Res.string.backup_auto_last_run,
+                            formatBackupDateTime(state.backupLastAutoEpochMs),
+                        )
+                    state.backupLastManualEpochMs != null ->
+                        stringResource(
+                            Res.string.backup_last_manual,
+                            formatBackupDateTime(state.backupLastManualEpochMs),
+                        )
+                    else -> stringResource(Res.string.settings_backup_subtitle_default)
+                }
+                val backupBadge: String? = when {
+                    hasBackupError -> stringResource(Res.string.settings_backup_badge_error)
+                    state.backupAutoFrequency == AutoBackupFrequency.DAILY ->
+                        stringResource(Res.string.backup_auto_freq_daily)
+                    state.backupAutoFrequency == AutoBackupFrequency.WEEKLY ->
+                        stringResource(Res.string.backup_auto_freq_weekly)
+                    else -> null
+                }
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.settings_backup_title),
+                    subtitle = backupSubtitle,
+                    badgeText = backupBadge,
+                    badgeContainerColor = if (hasBackupError) {
+                        OpenNutriLensTheme.statusColors.errorContainer
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    },
+                    badgeContentColor = if (hasBackupError) {
+                        OpenNutriLensTheme.statusColors.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    },
+                    icon = Icons.Rounded.Backup,
+                    iconContainerColor = if (hasBackupError) {
+                        OpenNutriLensTheme.statusColors.errorContainer
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                    },
+                    iconTint = if (hasBackupError) {
+                        OpenNutriLensTheme.statusColors.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    onClick = onOpenBackupSettings,
                 )
             }
         }

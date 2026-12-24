@@ -97,4 +97,56 @@ interface AppPreferencesRepository {
     suspend fun setHealthConnectLastSyncedEpochMs(
         epochMs: Long?,
     ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists whether manual and automatic backups are encrypted as AES-256 ZIP archives. */
+    suspend fun setBackupEncryptionEnabled(
+        enabled: Boolean,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists the active encryption key mode (generated recovery key vs custom password). */
+    suspend fun setBackupKeyMode(
+        mode: BackupKeyMode,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists the scheduled automatic backup frequency. */
+    suspend fun setBackupAutoFrequency(
+        frequency: AutoBackupFrequency,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists the SAF tree URI and display name of the automatic backup folder. */
+    suspend fun setBackupAutoFolder(
+        uri: String?,
+        displayName: String?,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists the timestamp of the last successful manual backup export. */
+    suspend fun setBackupLastManualEpochMs(
+        epochMs: Long?,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Records a successful automatic backup and clears any prior automatic backup error. */
+    suspend fun recordAutoBackupSuccess(
+        epochMs: Long,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Records a failed automatic backup error code and timestamp. */
+    suspend fun recordAutoBackupError(
+        error: BackupAutoError,
+        epochMs: Long,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists the timestamp up to which the Dashboard auto-backup error banner was dismissed. */
+    suspend fun setBackupErrorDismissedEpochMs(
+        epochMs: Long?,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists the soft backup reminder interval in days (`0` disables reminders). */
+    suspend fun setBackupReminderIntervalDays(
+        days: Int,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
+
+    /** Persists the epoch timestamp until which the soft backup reminder is snoozed. */
+    suspend fun setBackupReminderSnoozedUntilEpochMs(
+        epochMs: Long?,
+    ): OperationResult<Unit, AppPreferencesError> = OperationResult.Success(Unit)
 }

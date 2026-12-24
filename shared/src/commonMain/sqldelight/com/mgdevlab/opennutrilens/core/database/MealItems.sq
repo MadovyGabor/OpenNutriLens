@@ -47,3 +47,11 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 deleteByMealUuid:
 DELETE FROM meal_items
 WHERE meal_uuid = ?;
+
+selectAll:
+SELECT *
+FROM meal_items
+ORDER BY meal_uuid, sort_order ASC;
+
+deleteAll:
+DELETE FROM meal_items;

@@ -2,10 +2,14 @@ package com.mgdevlab.opennutrilens.core.di
 
 import com.mgdevlab.opennutrilens.core.database.DatabaseDriverFactory
 import com.mgdevlab.opennutrilens.core.database.IosDatabaseDriverFactory
+import com.mgdevlab.opennutrilens.core.platform.BackupCryptoBridge
 import com.mgdevlab.opennutrilens.core.platform.BackupFileBridge
+import com.mgdevlab.opennutrilens.core.platform.BackupSchedulerBridge
 import com.mgdevlab.opennutrilens.core.platform.BarcodeScannerBridge
 import com.mgdevlab.opennutrilens.core.platform.HealthConnectBridge
+import com.mgdevlab.opennutrilens.core.platform.IosBackupCryptoBridge
 import com.mgdevlab.opennutrilens.core.platform.IosBackupFileBridge
+import com.mgdevlab.opennutrilens.core.platform.IosBackupSchedulerBridge
 import com.mgdevlab.opennutrilens.core.platform.IosBarcodeScannerBridge
 import com.mgdevlab.opennutrilens.core.platform.IosHealthConnectBridge
 import com.mgdevlab.opennutrilens.core.platform.IosMealPhotoStorage
@@ -26,6 +30,8 @@ actual fun platformModule(): Module = module {
     single<BarcodeScannerBridge> { IosBarcodeScannerBridge() }
     single<HealthConnectBridge> { IosHealthConnectBridge() }
     single<BackupFileBridge> { IosBackupFileBridge() }
+    single<BackupCryptoBridge> { IosBackupCryptoBridge() }
+    single<BackupSchedulerBridge> { IosBackupSchedulerBridge() }
     single<MealPhotoStorage> { IosMealPhotoStorage() }
     single<WearSyncBridge> { IosWearSyncBridge() }
 }
