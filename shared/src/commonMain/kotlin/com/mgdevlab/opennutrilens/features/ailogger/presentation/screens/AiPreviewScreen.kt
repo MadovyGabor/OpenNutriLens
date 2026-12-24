@@ -201,14 +201,31 @@ fun AiPreviewScreen(
         },
         bottomBar = {
             if (draft != null) {
-                NutriBottomActionBar {
-                    NutriPrimaryButton(
-                        text = stringResource(Res.string.ai_logger_save_meal),
-                        onClick = { onIntent(AiLoggerIntent.SaveMeal) },
-                        enabled = state.canSave,
-                        isLoading = state.isSaving,
+                NutriBottomActionBar(
+                    modifier = Modifier.imePadding(),
+                ) {
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                    )
+                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        AiRefinementBar(
+                            value = state.refinementInput,
+                            isRefining = state.isRefining,
+                            canSubmit = state.canSubmitRefinement,
+                            isSpeechAvailable = speechLauncher.isAvailable,
+                            onValueChange = { onIntent(AiLoggerIntent.UpdateRefinementInput(it)) },
+                            onMicClick = { speechLauncher.launch(state.effectiveDictationLanguageTag) },
+                            onSubmit = { onIntent(AiLoggerIntent.SubmitRefinement) },
+                            showHeader = true,
+                        )
+                        NutriPrimaryButton(
+                            text = stringResource(Res.string.ai_logger_save_meal),
+                            onClick = { onIntent(AiLoggerIntent.SaveMeal) },
+                            enabled = state.canSave,
+                            isLoading = state.isSaving,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         },
@@ -445,40 +462,7 @@ fun AiPreviewScreen(
                 }
             }
 
-            // 6. Scrollable "Adjust with AI" section
-            item(key = "adjust_with_ai") {
-                Column(
-                    modifier = Modifier.padding(top = spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        NutriSectionHeader(
-                            title = stringResource(Res.string.ai_logger_refine_label),
-                        )
-                    }
-                    AiRefinementBar(
-                        value = state.refinementInput,
-                        isRefining = state.isRefining,
-                        canSubmit = state.canSubmitRefinement,
-                        isSpeechAvailable = speechLauncher.isAvailable,
-                        onValueChange = { onIntent(AiLoggerIntent.UpdateRefinementInput(it)) },
-                        onMicClick = { speechLauncher.launch(state.effectiveDictationLanguageTag) },
-                        onSubmit = { onIntent(AiLoggerIntent.SubmitRefinement) },
-                        showHeader = false,
-                    )
-                }
-            }
-
-            // 7. Save Options section
+            // 6. Save Options section
             item(key = "save_as_template") {
                 Column(
                     modifier = Modifier.padding(top = spacing.sm),
