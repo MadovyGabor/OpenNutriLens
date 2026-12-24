@@ -95,20 +95,27 @@ fun AiRefinementBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = spacing.md, end = spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(width = 18.dp, height = spacing.touchTargetMin),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
 
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = spacing.xs, vertical = spacing.sm),
+                        .defaultMinSize(minHeight = spacing.touchTargetMin)
+                        .padding(horizontal = spacing.xs, vertical = spacing.md),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (value.isEmpty()) {
@@ -123,7 +130,9 @@ fun AiRefinementBar(
                     BasicTextField(
                         value = value,
                         onValueChange = onValueChange,
-                        singleLine = true,
+                        singleLine = false,
+                        minLines = 1,
+                        maxLines = 4,
                         enabled = !isRefining,
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface,
@@ -154,29 +163,34 @@ fun AiRefinementBar(
                     }
                 }
 
-                IconButton(
-                    onClick = onSubmit,
-                    enabled = canSubmit,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    ),
-                    modifier = Modifier.size(38.dp),
+                Box(
+                    modifier = Modifier.size(spacing.touchTargetMin),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    if (isRefining) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.Send,
-                            contentDescription = stringResource(Res.string.ai_logger_refine_send_cd),
-                            modifier = Modifier.size(18.dp),
-                        )
+                    IconButton(
+                        onClick = onSubmit,
+                        enabled = canSubmit,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        ),
+                        modifier = Modifier.size(38.dp),
+                    ) {
+                        if (isRefining) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Send,
+                                contentDescription = stringResource(Res.string.ai_logger_refine_send_cd),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
             }

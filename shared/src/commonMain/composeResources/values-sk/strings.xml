@@ -638,6 +638,16 @@
     <string name="ai_logger_flash_cd">Prepnúť blesk</string>
     <string name="ai_logger_shutter_cd">Odfotiť</string>
     <string name="ai_logger_gallery_cd">Nahrať fotku z galérie</string>
+    <string name="ai_logger_tip_1">Pridaj k fotke krátku poznámku pre presnejší odhad.</string>
+    <string name="ai_logger_tip_2">Uveď, ak sa jedlo pripravovalo na oleji alebo masle, skryté tuky robia veľa.</string>
+    <string name="ai_logger_tip_3">Spomeň omáčky, smotanu alebo dresing, ktoré na fotke nemusia byť vidieť.</string>
+    <string name="ai_logger_tip_4">Ak poznáš množstvo, napríklad 2 vajcia alebo 150 g ryže, napíš ho tam.</string>
+    <string name="ai_logger_tip_5">Foť v dobrom svetle a mierne zhora, aby bolo vidieť všetky suroviny.</string>
+    <string name="ai_logger_tip_6">Uveď, ak bolo jedlo robené v teplovzdušnej fritéze, na grile alebo bez oleja.</string>
+    <string name="ai_logger_tip_7">Ponáhľaš sa? Namiesto fotky jednoducho nadiktuj, čo si zjedol.</string>
+    <string name="ai_logger_tip_8">Ak si zjedol len polovicu porcie, napíš to a odhad sa upraví.</string>
+    <string name="ai_logger_tip_9">Nápoje s mliekom alebo cukrom sa tiež rátajú, pokojne ich spomeň.</string>
+    <string name="ai_logger_tip_10">Odhady AI sú orientačné. Pred uložením si zoznam radšej skontroluj.</string>
     <string name="ai_logger_refine_label">Upraviť pomocou AI</string>
     <string name="ai_logger_dictation_lang_cd">Jazyk hlasového vstupu</string>
     <string name="ai_logger_search_food_placeholder">Hľadať jedlá, históriu alebo šablóny…</string>

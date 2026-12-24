@@ -61,6 +61,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -121,7 +122,18 @@ import com.mgdevlab.opennutrilens.resources.ai_logger_remove_photo
 import com.mgdevlab.opennutrilens.resources.ai_logger_retake
 import com.mgdevlab.opennutrilens.resources.ai_logger_retry
 import com.mgdevlab.opennutrilens.resources.ai_logger_shutter_cd
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_1
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_10
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_2
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_3
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_4
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_5
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_6
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_7
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_8
+import com.mgdevlab.opennutrilens.resources.ai_logger_tip_9
 import com.mgdevlab.opennutrilens.resources.ai_logger_title
+import kotlin.random.Random
 import com.mgdevlab.opennutrilens.resources.back_label
 import org.jetbrains.compose.resources.stringResource
 
@@ -509,7 +521,65 @@ fun AiLoggerScreen(
                         onOpenSettings = { onIntent(AiLoggerIntent.OpenAiSettings) },
                     )
                 }
+
+                // Subtle rotating tip filling the breathing room above Analyze with AI
+                AiRotatingTipRow(
+                    modifier = Modifier.padding(top = spacing.xs),
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun AiRotatingTipRow(
+    modifier: Modifier = Modifier,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+    val tips = remember {
+        listOf(
+            Res.string.ai_logger_tip_1,
+            Res.string.ai_logger_tip_2,
+            Res.string.ai_logger_tip_3,
+            Res.string.ai_logger_tip_4,
+            Res.string.ai_logger_tip_5,
+            Res.string.ai_logger_tip_6,
+            Res.string.ai_logger_tip_7,
+            Res.string.ai_logger_tip_8,
+            Res.string.ai_logger_tip_9,
+            Res.string.ai_logger_tip_10,
+        )
+    }
+    var tipIndex by remember { mutableIntStateOf(Random.nextInt(tips.size)) }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable { tipIndex = (tipIndex + 1) % tips.size }
+            .padding(horizontal = spacing.xs, vertical = spacing.xs),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.AutoAwesome,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .size(14.dp),
+        )
+        AnimatedContent(
+            targetState = tipIndex,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "ai_logger_tip_rotation",
+            modifier = Modifier.weight(1f),
+        ) { index ->
+            Text(
+                text = stringResource(tips[index]),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

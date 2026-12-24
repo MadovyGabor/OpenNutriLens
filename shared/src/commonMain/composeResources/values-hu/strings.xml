@@ -638,6 +638,16 @@
     <string name="ai_logger_flash_cd">Vaku kapcsolása</string>
     <string name="ai_logger_shutter_cd">Fotó készítése</string>
     <string name="ai_logger_gallery_cd">Kép feltöltése galériából</string>
+    <string name="ai_logger_tip_1">Írj egy rövid megjegyzést a fotóhoz a pontosabb becslésért.</string>
+    <string name="ai_logger_tip_2">Írd oda, ha olajban vagy vajon sült, mert a rejtett zsírok sokat számítanak.</string>
+    <string name="ai_logger_tip_3">Említsd meg a szószt, tejfölt vagy öntetet, ha nem látszik jól a képen.</string>
+    <string name="ai_logger_tip_4">Ha tudod a mennyiséget, például 2 tojás vagy 150 g rizs, írd bele.</string>
+    <string name="ai_logger_tip_5">Jó fényben és kissé felülről fotózd a tányért, hogy minden jól látszódjon.</string>
+    <string name="ai_logger_tip_6">Jelezd, ha air fryerben, roston vagy olaj nélkül készült az étel.</string>
+    <string name="ai_logger_tip_7">Sietsz? Fotó helyett diktáld be egyszerűen, mit ettél.</string>
+    <string name="ai_logger_tip_8">Ha csak a felét etted meg az adagnak, írd oda, és arányosan igazítja.</string>
+    <string name="ai_logger_tip_9">A tejes vagy cukros italok is számítanak, nyugodtan add hozzá őket.</string>
+    <string name="ai_logger_tip_10">Az AI becslése csak tájékoztató. Mentés előtt érdemes átnézni a tételeket.</string>
     <string name="ai_logger_refine_label">Finomítás AI-val</string>
     <string name="ai_logger_dictation_lang_cd">Diktálás nyelve</string>
     <string name="ai_logger_search_food_placeholder">Ételek, előzmények vagy sablonok keresése…</string>

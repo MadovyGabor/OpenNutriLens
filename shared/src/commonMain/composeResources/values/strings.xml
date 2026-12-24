@@ -638,6 +638,16 @@
     <string name="ai_logger_flash_cd">Toggle flash</string>
     <string name="ai_logger_shutter_cd">Take photo</string>
     <string name="ai_logger_gallery_cd">Upload photo from gallery</string>
+    <string name="ai_logger_tip_1">Add a short note with your photo for a closer estimate.</string>
+    <string name="ai_logger_tip_2">Mention cooking oil or butter because hidden fats add up quickly.</string>
+    <string name="ai_logger_tip_3">Include sauces, sour cream or dressings that may not show in the photo.</string>
+    <string name="ai_logger_tip_4">Add counts or weights like 2 eggs or 150 g rice when you know them.</string>
+    <string name="ai_logger_tip_5">Take photos in good lighting from slightly above so every item is visible.</string>
+    <string name="ai_logger_tip_6">Mention if the meal was air fried, grilled or cooked without oil.</string>
+    <string name="ai_logger_tip_7">In a hurry? Skip the photo and simply dictate what you ate.</string>
+    <string name="ai_logger_tip_8">If you only ate half the plate, write it down to scale the estimate.</string>
+    <string name="ai_logger_tip_9">Drinks with milk or sugar count too, so feel free to mention them.</string>
+    <string name="ai_logger_tip_10">AI estimates can be approximate. Always review the breakdown before saving.</string>
     <string name="ai_logger_refine_label">Adjust with AI</string>
     <string name="ai_logger_dictation_lang_cd">Voice input language</string>
     <string name="ai_logger_search_food_placeholder">Search foods, history or templates…</string>
