@@ -594,7 +594,7 @@
     <string name="ai_logger_confidence_high">High confidence</string>
     <string name="ai_logger_confidence_medium">Medium confidence</string>
     <string name="ai_logger_confidence_low">Low confidence</string>
-    <string name="ai_logger_assumptions_prefix">Note:</string>
+    <string name="ai_logger_assumptions_prefix">AI note</string>
     <string name="ai_logger_ingredients_title">Ingredients</string>
     <string name="ai_logger_add_ingredient">Add</string>
     <string name="ai_logger_hidden_fat_title">Hidden Fat &amp; Cooking Oil</string>

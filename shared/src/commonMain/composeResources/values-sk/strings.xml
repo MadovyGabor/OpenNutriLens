@@ -594,7 +594,7 @@
     <string name="ai_logger_confidence_high">Vysoká spoľahlivosť</string>
     <string name="ai_logger_confidence_medium">Stredná spoľahlivosť</string>
     <string name="ai_logger_confidence_low">Nízka spoľahlivosť</string>
-    <string name="ai_logger_assumptions_prefix">Poznámka:</string>
+    <string name="ai_logger_assumptions_prefix">Poznámka AI</string>
     <string name="ai_logger_ingredients_title">Ingrediencie</string>
     <string name="ai_logger_add_ingredient">Pridať</string>
     <string name="ai_logger_hidden_fat_title">Skrytý tuk a olej</string>

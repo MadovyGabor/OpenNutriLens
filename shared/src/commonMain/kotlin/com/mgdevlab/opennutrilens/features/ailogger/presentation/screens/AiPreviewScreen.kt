@@ -100,6 +100,7 @@ import com.mgdevlab.opennutrilens.resources.ai_logger_add_hidden_fat
 import com.mgdevlab.opennutrilens.resources.ai_logger_add_hidden_fat_title
 import com.mgdevlab.opennutrilens.resources.ai_logger_add_ingredient
 import com.mgdevlab.opennutrilens.resources.ai_logger_add_item_title
+import com.mgdevlab.opennutrilens.resources.ai_logger_assumptions_prefix
 import com.mgdevlab.opennutrilens.resources.ai_logger_back_to_search
 import com.mgdevlab.opennutrilens.resources.ai_logger_hidden_fat_title
 import com.mgdevlab.opennutrilens.resources.ai_logger_ingredients_title
@@ -262,14 +263,7 @@ fun AiPreviewScreen(
                         )
 
                         if (!draft.assumptions.isNullOrBlank()) {
-                            Text(
-                                text = draft.assumptions,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = spacing.xs),
-                            )
+                            AiAssumptionsNote(text = draft.assumptions)
                         }
 
                         if (state.showReanalyzeWithComplex) {
@@ -298,13 +292,7 @@ fun AiPreviewScreen(
                                 AiConfidenceBadge(confidence = draft.confidence)
                             }
                             if (!draft.assumptions.isNullOrBlank()) {
-                                Text(
-                                    text = draft.assumptions,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                AiAssumptionsNote(text = draft.assumptions)
                             }
                             if (state.showReanalyzeWithComplex) {
                                 ReanalyzeWithComplexButton(
@@ -1061,6 +1049,41 @@ private fun AddAiIngredientSheet(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun AiAssumptionsNote(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = OpenNutriLensTheme.spacing
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        ),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.md, vertical = spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.ai_logger_assumptions_prefix),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

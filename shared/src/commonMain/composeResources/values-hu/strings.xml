@@ -594,7 +594,7 @@
     <string name="ai_logger_confidence_high">Magas bizonyosság</string>
     <string name="ai_logger_confidence_medium">Közepes bizonyosság</string>
     <string name="ai_logger_confidence_low">Alacsony bizonyosság</string>
-    <string name="ai_logger_assumptions_prefix">Megjegyzés:</string>
+    <string name="ai_logger_assumptions_prefix">AI megjegyzés</string>
     <string name="ai_logger_ingredients_title">Összetevők</string>
     <string name="ai_logger_add_ingredient">Hozzáadás</string>
     <string name="ai_logger_hidden_fat_title">Rejtett zsír és olaj</string>
