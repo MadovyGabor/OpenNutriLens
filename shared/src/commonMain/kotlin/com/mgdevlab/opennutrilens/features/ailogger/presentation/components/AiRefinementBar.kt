@@ -81,11 +81,11 @@ fun AiRefinementBar(
         }
 
         Surface(
-            shape = MaterialTheme.shapes.large,
+            shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
             ),
             modifier = Modifier
                 .fillMaxWidth()

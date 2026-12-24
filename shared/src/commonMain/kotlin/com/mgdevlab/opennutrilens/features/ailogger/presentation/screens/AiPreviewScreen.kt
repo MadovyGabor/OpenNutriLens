@@ -755,18 +755,21 @@ private fun MacroBreakdownSummaryCard(
                     label = stringResource(Res.string.macro_protein_title),
                     value = "${formatCompactNumber(proteinG)} $gramsUnit",
                     dotColor = macroColors.protein,
+                    horizontalAlignment = Alignment.Start,
                     modifier = Modifier.weight(1f),
                 )
                 MacroMiniStatCard(
                     label = stringResource(Res.string.macro_carbs_title),
                     value = "${formatCompactNumber(carbsG)} $gramsUnit",
                     dotColor = macroColors.carbs,
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.weight(1f),
                 )
                 MacroMiniStatCard(
                     label = stringResource(Res.string.macro_fat_title),
                     value = "${formatCompactNumber(fatG)} $gramsUnit",
                     dotColor = macroColors.fat,
+                    horizontalAlignment = Alignment.End,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -779,6 +782,7 @@ private fun MacroMiniStatCard(
     label: String,
     value: String,
     dotColor: Color,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     modifier: Modifier = Modifier,
 ) {
     val spacing = OpenNutriLensTheme.spacing
@@ -789,7 +793,10 @@ private fun MacroMiniStatCard(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.sm),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.sm, vertical = spacing.sm),
+            horizontalAlignment = horizontalAlignment,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Row(
