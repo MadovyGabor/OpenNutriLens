@@ -249,7 +249,7 @@ fun AiLoggerScreen(
             ) {
                 val cameraSize = minOf(
                     maxWidth - (spacing.lg * 2),
-                    maxHeight - 248.dp,
+                    maxHeight - 252.dp,
                     360.dp,
                 ).coerceAtLeast(220.dp)
 
@@ -257,7 +257,7 @@ fun AiLoggerScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = spacing.lg, vertical = spacing.xs),
+                        .padding(start = spacing.lg, end = spacing.lg, top = 0.dp, bottom = spacing.xs),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(spacing.sm),
                 ) {
@@ -342,7 +342,7 @@ fun AiLoggerScreen(
                     label = "camera_controls_transition",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(64.dp),
+                        .height(74.dp),
                 ) { showingLiveCamera ->
                     if (showingLiveCamera) {
                         Row(
@@ -361,12 +361,12 @@ fun AiLoggerScreen(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     contentColor = MaterialTheme.colorScheme.onSurface,
                                 ),
-                                modifier = Modifier.size(52.dp),
+                                modifier = Modifier.size(56.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PhotoLibrary,
                                     contentDescription = stringResource(Res.string.ai_logger_gallery_cd),
-                                    modifier = Modifier.size(24.dp),
+                                    modifier = Modifier.size(26.dp),
                                 )
                             }
 
@@ -396,7 +396,7 @@ fun AiLoggerScreen(
                                             MaterialTheme.colorScheme.onSurface
                                         },
                                     ),
-                                    modifier = Modifier.size(52.dp),
+                                    modifier = Modifier.size(56.dp),
                                 ) {
                                     Icon(
                                         imageVector = if (isFlashOn) {
@@ -405,11 +405,11 @@ fun AiLoggerScreen(
                                             Icons.Rounded.FlashOff
                                         },
                                         contentDescription = stringResource(Res.string.ai_logger_flash_cd),
-                                        modifier = Modifier.size(24.dp),
+                                        modifier = Modifier.size(26.dp),
                                     )
                                 }
                             } else {
-                                Spacer(modifier = Modifier.size(52.dp))
+                                Spacer(modifier = Modifier.size(56.dp))
                             }
                         }
                     } else {
@@ -561,62 +561,41 @@ private fun AiRotatingTipRow(
     }
     var tipIndex by remember { mutableIntStateOf(Random.nextInt(tips.size)) }
 
-    Surface(
-        onClick = { tipIndex = (tipIndex + 1) % tips.size },
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-        ),
-        modifier = modifier.fillMaxWidth(),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable { tipIndex = (tipIndex + 1) % tips.size }
+            .padding(horizontal = spacing.xs, vertical = spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.md, vertical = spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        text = stringResource(Res.string.ai_logger_tip_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-            AnimatedContent(
-                targetState = tipIndex,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "ai_logger_tip_rotation",
-                modifier = Modifier.fillMaxWidth(),
-            ) { index ->
-                Text(
-                    text = stringResource(tips[index]),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = stringResource(Res.string.ai_logger_tip_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        AnimatedContent(
+            targetState = tipIndex,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "ai_logger_tip_rotation",
+            modifier = Modifier.fillMaxWidth(),
+        ) { index ->
+            Text(
+                text = stringResource(tips[index]),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
