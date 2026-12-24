@@ -53,6 +53,12 @@ import com.mgdevlab.opennutrilens.core.presentation.utils.UiText
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarEvent
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarKind
+import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerEffect
+import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerIntent
+import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerMessage
+import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerViewModel
+import com.mgdevlab.opennutrilens.features.ailogger.presentation.screens.AiLoggerScreen
+import com.mgdevlab.opennutrilens.features.ailogger.presentation.screens.AiPreviewScreen
 import com.mgdevlab.opennutrilens.features.dashboard.domain.LoggerEntryMode
 import com.mgdevlab.opennutrilens.features.dashboard.presentation.DashboardRouteScreen
 import com.mgdevlab.opennutrilens.features.meallogger.presentation.MealLoggerEffect
@@ -73,6 +79,13 @@ import com.mgdevlab.opennutrilens.features.settings.presentation.ProfileSettings
 import com.mgdevlab.opennutrilens.features.statistics.presentation.DayDrillDownRouteScreen
 import kotlinx.datetime.LocalDate
 import com.mgdevlab.opennutrilens.resources.Res
+import com.mgdevlab.opennutrilens.resources.ai_logger_error_camera_unavailable
+import com.mgdevlab.opennutrilens.resources.ai_logger_error_invalid_item
+import com.mgdevlab.opennutrilens.resources.ai_logger_error_photo_processing
+import com.mgdevlab.opennutrilens.resources.ai_logger_error_speech_no_match
+import com.mgdevlab.opennutrilens.resources.ai_logger_error_speech_unavailable
+import com.mgdevlab.opennutrilens.resources.ai_logger_msg_saved
+import com.mgdevlab.opennutrilens.resources.ai_logger_msg_saved_with_template
 import com.mgdevlab.opennutrilens.resources.back_label
 import com.mgdevlab.opennutrilens.resources.diag_barcode
 import com.mgdevlab.opennutrilens.resources.diag_database
@@ -111,6 +124,8 @@ private val AppNavSavedStateConfig = SavedStateConfiguration {
             subclass(AppRoute.Templates::class, AppRoute.Templates.serializer())
             subclass(AppRoute.TemplateComposer::class, AppRoute.TemplateComposer.serializer())
             subclass(AppRoute.ComingSoonLogger::class, AppRoute.ComingSoonLogger.serializer())
+            subclass(AppRoute.AiLogger::class, AppRoute.AiLogger.serializer())
+            subclass(AppRoute.AiPreview::class, AppRoute.AiPreview.serializer())
             subclass(AppRoute.StatsDayDetail::class, AppRoute.StatsDayDetail.serializer())
             subclass(AppRoute.ProfileSettings::class, AppRoute.ProfileSettings.serializer())
             subclass(AppRoute.GoalsSettings::class, AppRoute.GoalsSettings.serializer())
@@ -164,7 +179,35 @@ fun App(
             var pendingTodayJumpDate by remember { mutableStateOf<LocalDate?>(null) }
             val mealLoggerViewModel: MealLoggerViewModel = koinViewModel()
             val loggerState by mealLoggerViewModel.state.collectAsState()
+            val aiLoggerViewModel: AiLoggerViewModel = koinViewModel()
+            val aiLoggerState by aiLoggerViewModel.state.collectAsState()
             val snackbarController: SnackbarController = koinInject()
+
+            LaunchedEffect(aiLoggerViewModel) {
+                aiLoggerViewModel.effects.collect { effect ->
+                    when (effect) {
+                        AiLoggerEffect.NavigateToPreview -> {
+                            backStack.add(AppRoute.AiPreview)
+                        }
+                        AiLoggerEffect.NavigateToAiSettings -> {
+                            backStack.add(AppRoute.AiSettings)
+                        }
+                        AiLoggerEffect.PopPreview -> {
+                            if (backStack.lastOrNull() == AppRoute.AiPreview && backStack.size > 1) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                        }
+                        AiLoggerEffect.PopToDashboard -> {
+                            while (backStack.size > 1 && backStack.lastOrNull() != AppRoute.Dashboard) {
+                                backStack.removeAt(backStack.lastIndex)
+                            }
+                        }
+                        is AiLoggerEffect.ShowMessage -> {
+                            snackbarController.showSnackbar(effect.toSnackbarEvent())
+                        }
+                    }
+                }
+            }
 
             LaunchedEffect(mealLoggerViewModel) {
                 mealLoggerViewModel.effects.collect { effect ->
@@ -195,12 +238,15 @@ fun App(
                 val effectiveLocale = loadedState.languageTag ?: LocalAppLocale.current
                 LaunchedEffect(effectiveLocale) {
                     mealLoggerViewModel.onIntent(MealLoggerIntent.UpdateLanguageTag(effectiveLocale))
+                    aiLoggerViewModel.onIntent(AiLoggerIntent.UpdateLanguageTag(effectiveLocale))
                 }
                 key(if (LocalAppLocale.rebuildsTreeOnChange) loadedState.languageTag else null) {
                     NavDisplay(
                         backStack = backStack,
                         onBack = {
-                            if (backStack.size > 1) {
+                            if (backStack.lastOrNull() == AppRoute.AiPreview && aiLoggerState.draft != null) {
+                                aiLoggerViewModel.onIntent(AiLoggerIntent.RequestLeavePreview)
+                            } else if (backStack.size > 1) {
                                 backStack.removeAt(backStack.lastIndex)
                             }
                         },
@@ -264,7 +310,19 @@ fun App(
                                                 dateIso = date.toString(),
                                                 slotName = resolvedSlot.name,
                                             )
-                                            LoggerEntryMode.AI_PHOTO_VOICE,
+                                            LoggerEntryMode.AI_PHOTO_VOICE -> {
+                                                aiLoggerViewModel.onIntent(
+                                                    AiLoggerIntent.StartSession(
+                                                        slot = resolvedSlot,
+                                                        date = date,
+                                                        languageTag = effectiveLocale,
+                                                    ),
+                                                )
+                                                AppRoute.AiLogger(
+                                                    dateIso = date.toString(),
+                                                    slotName = resolvedSlot.name,
+                                                )
+                                            }
                                             LoggerEntryMode.BARCODE,
                                             -> AppRoute.ComingSoonLogger(modeName = mode.name)
                                         }
@@ -401,6 +459,29 @@ fun App(
                                         if (backStack.size > 1) {
                                             backStack.removeAt(backStack.lastIndex)
                                         }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.AiLogger> {
+                                AiLoggerScreen(
+                                    state = aiLoggerState,
+                                    onIntent = aiLoggerViewModel::onIntent,
+                                    onPlatformMessage = aiLoggerViewModel::emitMessage,
+                                    onBack = {
+                                        aiLoggerViewModel.onIntent(AiLoggerIntent.DiscardSession)
+                                        if (backStack.size > 1) {
+                                            backStack.removeAt(backStack.lastIndex)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<AppRoute.AiPreview> {
+                                AiPreviewScreen(
+                                    state = aiLoggerState,
+                                    onIntent = aiLoggerViewModel::onIntent,
+                                    onPlatformMessage = aiLoggerViewModel::emitMessage,
+                                    onBack = {
+                                        aiLoggerViewModel.onIntent(AiLoggerIntent.RequestLeavePreview)
                                     },
                                 )
                             }
@@ -621,6 +702,47 @@ private fun MealLoggerEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when
     )
     MealLoggerMessage.DELETE_FAILED -> SnackbarEvent(
         message = UiText.StringRes(Res.string.logger_msg_delete_failed),
+        kind = SnackbarKind.ERROR,
+    )
+}
+
+private fun AiLoggerEffect.ShowMessage.toSnackbarEvent(): SnackbarEvent = when (message) {
+    AiLoggerMessage.MEAL_SAVED -> SnackbarEvent(
+        message = UiText.StringRes(
+            Res.string.ai_logger_msg_saved,
+            arrayOf(mealName.orEmpty(), caloriesKcal ?: 0),
+        ),
+        kind = SnackbarKind.SUCCESS,
+    )
+    AiLoggerMessage.MEAL_SAVED_WITH_TEMPLATE -> SnackbarEvent(
+        message = UiText.StringRes(
+            Res.string.ai_logger_msg_saved_with_template,
+            arrayOf(mealName.orEmpty()),
+        ),
+        kind = SnackbarKind.SUCCESS,
+    )
+    AiLoggerMessage.SAVE_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.logger_msg_save_failed),
+        kind = SnackbarKind.ERROR,
+    )
+    AiLoggerMessage.CAMERA_UNAVAILABLE -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.ai_logger_error_camera_unavailable),
+        kind = SnackbarKind.ERROR,
+    )
+    AiLoggerMessage.PHOTO_PROCESSING_FAILED -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.ai_logger_error_photo_processing),
+        kind = SnackbarKind.ERROR,
+    )
+    AiLoggerMessage.SPEECH_UNAVAILABLE -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.ai_logger_error_speech_unavailable),
+        kind = SnackbarKind.INFO,
+    )
+    AiLoggerMessage.SPEECH_NO_MATCH -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.ai_logger_error_speech_no_match),
+        kind = SnackbarKind.INFO,
+    )
+    AiLoggerMessage.INVALID_ITEM_INPUT -> SnackbarEvent(
+        message = UiText.StringRes(Res.string.ai_logger_error_invalid_item),
         kind = SnackbarKind.ERROR,
     )
 }

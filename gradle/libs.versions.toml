@@ -10,6 +10,7 @@ androidx-health-connect = "1.1.0"
 androidx-lifecycle = "2.11.1"
 androidx-security-crypto = "1.1.0"
 androidx-testRunner = "1.7.0"
+camerax = "1.4.2"
 coil3 = "3.7.0"
 compose-material-icons-extended = "1.7.3"
 composeMultiplatform = "1.13.0"
@@ -26,6 +27,10 @@ sqldelight = "2.4.1"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-core-splashscreen" }
 androidx-health-connect = { module = "androidx.health.connect:connect-client", version.ref = "androidx-health-connect" }
 androidx-lifecycle-runtimeCompose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }

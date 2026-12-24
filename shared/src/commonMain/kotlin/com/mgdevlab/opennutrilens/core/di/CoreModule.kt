@@ -6,6 +6,7 @@ import com.mgdevlab.opennutrilens.core.database.OpenNutriLensDatabase
 import com.mgdevlab.opennutrilens.core.domain.preferences.AppPreferencesRepository
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
+import com.mgdevlab.opennutrilens.features.ailogger.di.aiLoggerModule
 import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
 import com.mgdevlab.opennutrilens.features.dashboard.di.dashboardModule
 import com.mgdevlab.opennutrilens.features.hydration.di.hydrationModule
@@ -16,6 +17,7 @@ import com.mgdevlab.opennutrilens.features.profile.di.profileModule
 import com.mgdevlab.opennutrilens.features.settings.di.settingsModule
 import com.mgdevlab.opennutrilens.features.statistics.di.statisticsModule
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
@@ -35,6 +37,11 @@ val coreModule: Module = module {
     single {
         val json = get<Json>()
         HttpClient {
+            install(HttpTimeout) {
+                requestTimeoutMillis = 90_000L
+                connectTimeoutMillis = 20_000L
+                socketTimeoutMillis = 90_000L
+            }
             install(ContentNegotiation) {
                 json(json)
             }
@@ -66,6 +73,7 @@ fun appModules(): List<Module> = listOf(
     hydrationModule,
     onboardingModule,
     mealLoggerModule,
+    aiLoggerModule,
     dashboardModule,
     statisticsModule,
     settingsModule,

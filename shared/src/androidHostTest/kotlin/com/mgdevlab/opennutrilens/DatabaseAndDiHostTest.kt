@@ -11,6 +11,9 @@ import com.mgdevlab.opennutrilens.core.platform.SecureKeyStore
 import com.mgdevlab.opennutrilens.core.presentation.AppViewModel
 import com.mgdevlab.opennutrilens.core.presentation.DashboardPlaceholderViewModel
 import com.mgdevlab.opennutrilens.core.presentation.utils.snackbar.SnackbarController
+import com.mgdevlab.opennutrilens.features.ailogger.di.aiLoggerModule
+import com.mgdevlab.opennutrilens.features.ailogger.domain.GeminiMealAnalyzer
+import com.mgdevlab.opennutrilens.features.ailogger.presentation.AiLoggerViewModel
 import com.mgdevlab.opennutrilens.features.barcode.di.barcodeModule
 import com.mgdevlab.opennutrilens.features.barcode.domain.BarcodeCacheRepository
 import com.mgdevlab.opennutrilens.features.dashboard.di.dashboardModule
@@ -28,6 +31,7 @@ import com.mgdevlab.opennutrilens.features.onboarding.di.onboardingModule
 import com.mgdevlab.opennutrilens.features.onboarding.presentation.OnboardingViewModel
 import com.mgdevlab.opennutrilens.features.profile.di.profileModule
 import com.mgdevlab.opennutrilens.features.profile.domain.ProfileRepository
+import com.mgdevlab.opennutrilens.features.settings.di.settingsModule
 import io.ktor.client.HttpClient
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -80,6 +84,8 @@ class DatabaseAndDiHostTest {
             single<MealPhotoStorage> {
                 object : MealPhotoStorage {
                     override suspend fun deleteIfExists(relativePath: String) = Unit
+                    override suspend fun readBytes(relativePath: String): ByteArray? = null
+                    override fun resolveDisplayModel(relativePath: String): Any? = null
                 }
             }
             single<SecureKeyStore> {
@@ -106,6 +112,8 @@ class DatabaseAndDiHostTest {
                 hydrationModule,
                 onboardingModule,
                 mealLoggerModule,
+                settingsModule,
+                aiLoggerModule,
                 dashboardModule,
             )
         }
@@ -126,6 +134,8 @@ class DatabaseAndDiHostTest {
         val createTemplateUseCase = koinApp.koin.get<CreateTemplateUseCase>()
         val mealLoggerViewModel = koinApp.koin.get<MealLoggerViewModel>()
         val dashboardViewModel = koinApp.koin.get<DashboardViewModel>()
+        val geminiMealAnalyzer = koinApp.koin.get<GeminiMealAnalyzer>()
+        val aiLoggerViewModel = koinApp.koin.get<AiLoggerViewModel>()
         assertNotNull(database)
         assertNotNull(httpClient)
         assertNotNull(snackbarController)
@@ -142,6 +152,8 @@ class DatabaseAndDiHostTest {
         assertNotNull(createTemplateUseCase)
         assertNotNull(mealLoggerViewModel)
         assertNotNull(dashboardViewModel)
+        assertNotNull(geminiMealAnalyzer)
+        assertNotNull(aiLoggerViewModel)
         httpClient.close()
     }
 }

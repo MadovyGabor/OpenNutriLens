@@ -80,11 +80,11 @@
   - [x] 2-way model toggle (*Fast* vs. *Complex* with model IDs managed in code)
   - [x] Daily calorie & macro goal editor (plus profile/TDEE recalculation), language selector (EN / HU / SK), and light/dark theme toggle
 
-- [ ] **6. AI Logger — Photo & Speech** (Branch: `feat/ai-logger`)
-  - [ ] Photo capture / gallery picker with 1024px max-width JPEG (80%) compression
-  - [ ] Native `RecognizerIntent` microphone dictation button alongside text input
-  - [ ] Gemini API Structured Output (`kotlinx.serialization` JSON schema)
-  - [ ] Live editable AI Preview Card (editable ingredient rows + separate hidden fat/oil row + confidence badge + proportional gram scaling with manual macro override)
+- [x] **6. AI Logger — Photo & Speech** (Branch: `feat/ai-logger`)
+  - [x] Photo capture / gallery picker with 1024px max-width JPEG (80%) compression
+  - [x] Native `RecognizerIntent` microphone dictation button alongside text input
+  - [x] Gemini API Structured Output (`kotlinx.serialization` JSON schema)
+  - [x] Live editable AI Preview Card (editable ingredient rows + separate hidden fat/oil row + confidence badge + proportional gram scaling with manual macro override)
 
 - [ ] **7. Barcode Scanner & Self-Learning Label Reader** (Branch: `feat/barcode-scanner`)
   - [ ] `GmsBarcodeScanner` integration via `BarcodeScannerBridge`

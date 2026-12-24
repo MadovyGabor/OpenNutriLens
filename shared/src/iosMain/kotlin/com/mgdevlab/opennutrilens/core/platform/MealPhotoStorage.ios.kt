@@ -29,4 +29,21 @@ class IosMealPhotoStorage : MealPhotoStorage {
             }
         }
     }
+
+    override suspend fun readBytes(relativePath: String): ByteArray? = null
+
+    @OptIn(ExperimentalForeignApi::class)
+    override fun resolveDisplayModel(relativePath: String): Any? {
+        val trimmed = relativePath.trim()
+        if (trimmed.isEmpty() || trimmed.startsWith("/") || trimmed.contains("..")) return null
+        val fileManager = NSFileManager.defaultManager
+        val docsUrl = fileManager.URLForDirectory(
+            directory = NSDocumentDirectory,
+            inDomain = NSUserDomainMask,
+            appropriateForURL = null,
+            create = false,
+            error = null,
+        ) ?: return null
+        return docsUrl.URLByAppendingPathComponent(trimmed)?.path
+    }
 }
